@@ -4,53 +4,55 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-11-03. **Paused** — see the next section. The iOS app was
-submitted to App Review on 2026-10-27 as build `7fd3229`; the outcome is not
-recorded here. The site is at `bfd1f18` (`index-MlUuBW-3.js`), one web change
-ahead of that build. Every finding in the audit plan is fixed except 52 (left as
-is on purpose). Mood art is on hold (your call, 2026-09-30) — don't raise it.
+Last rewritten 2026-12-10. **App Review rejected 1.0 (2)** with three
+launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
+iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Build 1.0 (3) is archived and
+signed (a local `.ipa`); it is **not uploaded** — you declined that step on
+2026-12-10 — so the upload and the resubmission are still to do (see "Next"). The site is at `2223156` (`index-MlUuBW-3.js`, the same web bundle as
+`bfd1f18`). Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
 
-## Paused since 2026-11-03 — read this first when you come back
+## Next — in this order
 
-You ended Claude Pro on 2026-11-03 and may pick this up again later. The repo
-was left clean and pushed; nothing is half-done.
+1. **Upload 1.0 (3) — only when you say so.** The signed `.ipa` (8.3 MB,
+   build 3, `2223156`, SDK iphoneos27.2, scene manifest present, "Cloud Managed
+   Apple Distribution") is at
+   `~/Library/Developer/Xcode/Archives/2026-12-10/export-1.0-3/App.ipa`, and its
+   `ExportOptions.plist` (`destination` `export`) sits beside it. The archive is
+   `.../2026-12-10/App 2026-12-10 1.0 (3).xcarchive`. To upload, rerun the
+   export with `destination` `upload` (guide Part 1), or open the archive in
+   Xcode's Organizer → Distribute App. Export first failed with "PLA Update
+   available" until your new Program License Agreement reached Xcode (about 15
+   minutes after you accepted it).
+2. **App Store Connect:** attach 1.0 (3) to version 1.0, send the reply below in
+   Resolution Center, and resubmit. You submit; an agent doesn't.
+3. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`.** It was
+   paused when this session started (see "Where the project is"); you restored
+   it on 2026-12-10, and `retrodemo`'s public page (3 entries) answered again.
 
-**Runs by itself while you're away**
+**Resolution Center reply (draft — edit freely):**
 
-- The daily `keep-supabase-awake` ping keeps the free Supabase project from
-  pausing. Once the repo has had no commit for 45 days, the same job pushes an
-  empty commit ("Keep scheduled workflows on: …"), because GitHub switches off a
-  public repo's schedules after 60 quiet days. Tested 2026-11-03 (`d023f18`).
-  Those commits are expected; each one redeploys the same site.
-- retrowaveblog.com (Cloudflare Workers), sign-in emails (Resend free plan) and
-  report emails to you (`notify-report`).
-- The domain is registered at Cloudflare until **2029-07-13**.
+> Hello, and thank you for the crash logs.
+>
+> The app was terminated at launch on iPadOS 27.2 because it had not yet adopted
+> the UIScene lifecycle, which iOS 27 requires of apps built with its SDK. Build
+> 1.0 (3) adopts it. We reproduced the crash with the previous build on iPadOS
+> 27.2 and iOS 27.2, and confirmed that 1.0 (3) launches normally on both,
+> including when it is opened from a link.
+>
+> Build 1.0 (3) is attached to this submission. The demo account in the review
+> notes is unchanged.
+>
+> Thank you.
 
-**Can lapse — nothing here renews it for you**
+Your App Store Connect decisions, not recorded as made: the Digital Services
+Act trader declaration (App Information); Pricing and Availability — untick
+**China mainland** (ICP licence; YouTube blocked), **Australia** is your call;
+automatic vs manual release after approval.
 
-- **Apple Developer Program** is yearly; if it lapses, the app leaves the App
-  Store. Renewal date: developer.apple.com → Account → Membership.
-- **Supabase**, if the ping ever stops: it pauses after about a week idle.
-  Restore from the dashboard within **90 days** of pausing; after that only a
-  backup download is left (Supabase docs: "Restore project after 90-day pause").
-- If the app is live, people can post and report. Reports email you; act on
-  them in the app signed in as `ldonald0234` (Moderation).
-
-**Coming back, in this order**
-
-1. GitHub → Actions → "Keep Supabase awake": recent runs green? If it says
-   disabled, click "Enable workflow".
-2. Supabase dashboard: project status. If paused, Restore.
-3. App Store Connect: the app's status and Resolution Center; check the
-   membership hasn't lapsed.
-4. On the Mac: if Xcode updated, `git` fails until `sudo xcodebuild -license`.
-   Then `npm ci` and `npm run check`.
-5. With Claude again: `CLAUDE.md`, then this file. Claude's memory for this
-   project lives on this Mac in
-   `~/.claude/projects/-Users-beyonce-Desktop-retrowave-blog/memory/` — keep
-   that folder if you clean up.
+After approval: the real-device checks under "Waiting for you" need your iPhone
+registered with the team (plug it in with Xcode open).
 
 ## Keep sessions lean — you are hitting usage limits
 
@@ -67,40 +69,29 @@ and limits arrive too soon. Every session:
 - No subagents. Don't re-verify what this file says is verified.
 - Finish one task per chat; hand off and start fresh rather than running long.
 
-## Next
-
-**App Review's outcome.** You submitted the app (you said on 2026-10-27 that
-Apple is reviewing it); check App Store Connect for the result. The build to review is **1.0 (2)** — uploaded
-2026-10-22, `7fd3229`, `index-CzrxaNnZ.js`. 1.0 (1) predates the Glass fix;
-confirm in App Store Connect which one is attached. If Apple rejects or asks a
-question (Resolution Center, plus email), paste the message into a new chat.
-
-While in review:
-
-- **Don't touch `retrodemo`** (`appreview@retrowaveblog.com`) or prod schema.
-  Checked 2026-10-22: confirmed, public page on, 3 public entries, not admin.
-- **Supabase stays awake on its own** — see "Where the project is".
-- **A push does not change the reviewed app**: its UI is bundled in the build.
-  It does change what reviewers can open from it — the terms, privacy and
-  support pages on retrowaveblog.com go live about 1–2 minutes after a push.
-- A fix to the app itself needs a new build: bump `CURRENT_PROJECT_VERSION`
-  (now 2), then guide Part 1's recipe.
-
-Your decisions, not recorded as made (all in App Store Connect):
-
-- Digital Services Act trader declaration (App Information) — needed to sell in
-  the EU. If you declare trader, your address and phone are shown on EU pages.
-- Pricing and Availability: untick **China mainland** (needs an ICP licence;
-  YouTube is blocked there). **Australia** is your call — its under-16
-  social-media law probably doesn't cover a private-by-default diary, but that
-  was a reading, not a certainty.
-- Automatic vs manual release after approval.
-
-After approval: the real-device checks under "Waiting for you" need your iPhone
-registered with the team (plug it in with Xcode open).
-
 ## Last done
 
+- **2026-12-10, App Review crash → build 1.0 (3)** (`2223156`). All three logs:
+  `EXC_BREAKPOINT` in
+  `___UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption_block_invoke`
+  0.05–0.09s after launch. iOS 27 asserts when an app built with its SDK has no
+  scene manifest. Our simulators never showed it because the only runtime was
+  **iOS 26.5**, which just logs "`UIScene` lifecycle will soon be required". The
+  iOS 27.2 runtime is now installed, and on it the old `main` crashed on an iPad
+  Air 11 M3 (= iPad15,3) and an iPhone 17 Pro with the same frames.
+  Fix: `UIApplicationSceneManifest` (one scene, storyboard `Main`) plus
+  `SceneDelegate.swift`, which forwards URL opens (cold start via
+  `connectionOptions`, and while running) and universal links to
+  `ApplicationDelegateProxy`. Capacitor 8.5 ships a `SceneDelegateProxy`; we are
+  on 8.1, so the fix uses the app-level proxy (see "Open work").
+  **Seen on iOS 27.2, iPad and iPhone:** cold launch; `#/u/retrodemo` at cold
+  start and while running; the expired-link toast; background → resume
+  (`appStateChange` false → true); status bar; one bridge per launch. With
+  Supabase back, the cold-start link showed `retrodemo`'s live page.
+- **2026-12-10, Supabase was paused** (`INACTIVE`; its hostname stopped
+  resolving on 2026-12-04) although the daily pings passed through 2026-12-03,
+  so the keep-awake ping no longer guarantees it. Pings failed 12-04 to 12-10.
+  You restored it the same day; why it paused is not known.
 - **2026-11-03:** the keep-awake job now commits when the repo has been quiet
   for 45 days (`24e692b`); a manual run with `idle_days=0` pushed `d023f18`,
   proving it. Daily pings 10-28 to 11-03 all passed, 19:20–23:10 UTC.
@@ -152,23 +143,28 @@ placeholder — a shot reads "Hi, Yes!", so recapture if you rename it.
 
 ## Where the project is
 
-Web app and backend are live at https://retrowaveblog.com; the iOS app is in
-review. `docs/app-store-submission-guide.md` is the source of truth for the
+Web app and backend are live at https://retrowaveblog.com. The iOS app was
+rejected (1.0 (2), launch crash) and the fix is waiting to be resubmitted as
+1.0 (3). `docs/app-store-submission-guide.md` is the source of truth for the
 store side.
 
-- **Signing works** (2026-10-22): your Apple ID is in Xcode, team `VUHVZ7V5M8`
-  (paid, Individual) is set on the App target (`efddcaa`), and an Apple
-  Distribution certificate exists. The team has **no registered devices**, so a
-  normal archive fails; the recipe that works is in guide Part 1.
-- **Supabase is on the free plan, which pauses after about a week idle** (it was
-  `INACTIVE` on 2026-09-15). The daily `keep-supabase-awake` workflow (15:17 UTC)
-  prevents that, and keeps itself enabled with an empty commit after 45 quiet
-  days (GitHub disables a public repo's schedules at 60). Status:
-  `ACTIVE_HEALTHY` (2026-10-27); pings green through 2026-11-03.
-- iOS deployment target 16.4 (the CSS needs it).
+- **Signing** (2026-10-22): your Apple ID is in Xcode, team `VUHVZ7V5M8`
+  (paid, Individual) is set on the App target, and an Apple Distribution
+  certificate exists. The team has **no registered devices**, so a normal
+  archive fails; archive unsigned and let the export sign (guide Part 1).
+- **Supabase free plan.** It paused around 2026-12-04 despite the daily
+  `keep-supabase-awake` ping (green through 12-03) — the ping is not enough.
+  Watch the workflow: a run that fails with `Could not resolve host` means
+  paused. Restore from the dashboard within **90 days** of pausing. The job
+  also pushes an empty commit after 45 quiet days so GitHub keeps the schedule.
+- **Can lapse:** the Apple Developer Program (yearly; renewal date at
+  developer.apple.com → Account → Membership); Apple's license agreement
+  updates (they block signing until accepted). The domain is registered at
+  Cloudflare until 2029-07-13.
+- iOS deployment target 16.4 (the CSS needs it). Capacitor 8.1, UIScene
+  lifecycle since build 3.
 - **CI green, 420 tests across 49 files.** `npm run check` = CI.
-- Pushing to `main` deploys the site (Cloudflare Workers build — it failed once
-  during a Cloudflare incident on 2026-09-30; a later push fixed it).
+- Pushing to `main` deploys the site (Cloudflare Workers).
 
 ## Prod state worth knowing (checked by query)
 
@@ -212,10 +208,19 @@ store side.
   where the layouts stop truncating; checked 2026-10-28, no device test needed).
   Claiming it means raising the cap and reworking every layout that truncates —
   a 1.0.1+ project. VoiceOver needs a full manual pass.
+- **iPad window controls cover the header's left edge** on iPadOS 27.2 (the
+  iPhone app runs in a window there; "✨ welcome 2 ur journal" loses its first
+  letters under the three dots). Cosmetic; seen 2026-12-10 on the iPad Air 11
+  M3 simulator, not fixed — a `/mobile` task if you want it.
+- **Capacitor 8.5+ moved its iOS template to UIScene** (`SceneDelegateProxy`,
+  removes the frame-only `tmpWindow` that `bridge.presentVC` uses for
+  non-popover sheets). We stay on 8.1: `Browser.open` uses `popover`, so the
+  app never hits that path. Upgrade when convenient; then swap the forwarding
+  in `SceneDelegate.swift` for `SceneDelegateProxy`.
 
 ## Waiting for you
 
-- App Review's outcome, and the App Store Connect decisions listed under "Next".
+- The upload of 1.0 (3) and the resubmission — "Next".
 - Prod writes (SQL, dashboard switches) — you paste/flip, the agent verifies
   read-only; email template pushes work from here (with your OK).
 - Real-device only: offline banner, and finding 82 (background >1h, Airplane
@@ -239,26 +244,30 @@ Gmail `+` addresses reach the same inbox and count as new accounts.
 
 ## Simulators
 
-The Pro Max stays on the **reviewed build** `7fd3229` (`index-CzrxaNnZ.js`) so
-anything Apple reports can be reproduced as they saw it. The other five are on
-`bfd1f18` (`index-MlUuBW-3.js`, installed 2026-10-28). All six were shut down
-on 2026-11-03. Sessions live in `UserDefaults` and survive
-reboots and in-place installs; simulators shut down between sessions, so boot
-first and re-check the installed build.
+Two runtimes now: **iOS 26.5** (the original six iPhones and the iPads) and
+**iOS 27.2** (downloaded 2026-12-10). Anything about launch or lifecycle must be
+checked on 27.2 — 26.5 hides the crash Apple saw. Sessions live in
+`UserDefaults` and survive reboots and in-place installs; boot first and
+re-check the installed build. All were shut down at the end of 2026-12-10.
 
-| Simulator                  | Session      |
-| -------------------------- | ------------ |
-| iPhone 17 Pro Max          | `retrodemo`  |
-| iPhone 17 Pro              | signed out   |
-| iPhone 17                  | signed out   |
-| iPhone Air                 | signed out   |
-| iPhone 17e                 | `ldonald234` |
-| iPhone SE (3rd generation) | signed out   |
+| Simulator                  | Runtime | Build                          | Session      |
+| -------------------------- | ------- | ------------------------------ | ------------ |
+| iPhone 17 Pro Max          | 26.5    | reviewed `7fd3229`             | `retrodemo`  |
+| iPhone 17 Pro              | 26.5    | `bfd1f18`                      | signed out   |
+| iPhone 17                  | 26.5    | `bfd1f18`                      | signed out   |
+| iPhone Air                 | 26.5    | `bfd1f18`                      | signed out   |
+| iPhone 17e                 | 26.5    | `bfd1f18`                      | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
+| iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | scene fix (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | scene fix (Debug) — = iPad15,3 | signed out   |
 
-Use the Pro, 17 or Air for signed-out screens. Simulator.app is not installed in
-this Xcode; the software keyboard still appears (seen 2026-10-01). On the 17e,
-the ⚙ icon opens Settings (export, **delete account**); the 👤 icon opens the
-profile editor.
+"Scene fix (Debug)" is `2223156`'s code built before the bump to 3. The Pro Max
+on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
+that. Simulator.app is not installed in this Xcode. On the 17e, the ⚙ icon opens
+Settings (export, **delete account**); the 👤 icon opens the profile editor.
+`simctl openurl` raises "Open in “My Journal”?" — tap Open (centre of the
+alert) through the simulator panel, which needs your access grant.
 
 ## Traps that cost a session
 
@@ -278,3 +287,5 @@ profile editor.
   the `profile` object sees it.
 - In the browser pane, a local `public/*.html` opens as a `data:` URL — never
   return `location.href` from `javascript_tool` there; it echoes the whole page.
+- **A new Xcode does not install a new simulator runtime.** Check
+  `xcrun simctl runtime list` before every release build.
