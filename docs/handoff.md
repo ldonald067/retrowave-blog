@@ -71,6 +71,23 @@ and limits arrive too soon. Every session:
 
 ## Last done
 
+- **2026-12-10, Capacitor 8.1 → 8.6.3** (every `@capacitor/*` at its latest
+  8.x). Fixes the critical GHSA-rvm3-566m-v7fv ("remote content can be loaded at
+  the app origin"): `@capacitor/ios` 8.0.0–8.4.2 and 8.5.0 are affected, 8.4.3
+  and 8.5.1+ patched. `npm audit --omit=dev` no longer lists it (`ws`, high, via
+  supabase-js, remains). The native code is `capacitor-swift-pm`, pinned `exact`
+  in `CapApp-SPM/Package.swift`; `npx cap sync ios` moves the pin. Xcode then
+  kept reusing 8.1's precompiled module ("cannot find 'SceneDelegateProxy'")
+  until `ios/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules`
+  was deleted. `SceneDelegate.swift` is now 8.5's template: window and the one
+  `CAPBridgeViewController` made in code, callbacks to `SceneDelegateProxy`;
+  Info.plist drops `UISceneStoryboardFile` (with it iOS builds a second, unused
+  bridge). **Seen on iOS 27.2, iPhone 17 Pro and iPad Air 11 M3 (Debug, build
+  still 3):** one `Loading app at` per launch; `#/u/retrodemo` cold and warm;
+  the expired-link toast; `appStateChange` false → true; a song link opens the
+  Safari sheet; status bar. The launch `JS Eval error` is gone on iPhone (iPad
+  still logs two). **The signed 1.0 (3) archive predates this and still ships
+  8.1: re-archive before any upload** (3 was never uploaded, so it can stay 3).
 - **2026-12-10, App Review crash → build 1.0 (3)** (`2223156`). All three logs:
   `EXC_BREAKPOINT` in
   `___UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption_block_invoke`
@@ -161,7 +178,7 @@ store side.
   developer.apple.com → Account → Membership); Apple's license agreement
   updates (they block signing until accepted). The domain is registered at
   Cloudflare until 2029-07-13.
-- iOS deployment target 16.4 (the CSS needs it). Capacitor 8.1, UIScene
+- iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
 - **CI green, 420 tests across 49 files.** `npm run check` = CI.
 - Pushing to `main` deploys the site (Cloudflare Workers).
@@ -212,11 +229,15 @@ store side.
   iPhone app runs in a window there; "✨ welcome 2 ur journal" loses its first
   letters under the three dots). Cosmetic; seen 2026-12-10 on the iPad Air 11
   M3 simulator, not fixed — a `/mobile` task if you want it.
-- **Capacitor 8.5+ moved its iOS template to UIScene** (`SceneDelegateProxy`,
-  removes the frame-only `tmpWindow` that `bridge.presentVC` uses for
-  non-popover sheets). We stay on 8.1: `Browser.open` uses `popover`, so the
-  app never hits that path. Upgrade when convenient; then swap the forwarding
-  in `SceneDelegate.swift` for `SceneDelegateProxy`.
+- **Capacitor 9 — not done; 8.x is fine.** It boots from a SwiftUI `App`
+  struct: new `App.swift` + `CapacitorView.swift`, `AppDelegate` becomes a
+  `@UIApplicationDelegateAdaptor` (drop `@UIApplicationMain`), `SceneDelegate`
+  is emptied, `Main.storyboard` deleted, the scene manifest cut to
+  `UIApplicationSupportsMultipleScenes`. SPM compiles Capacitor from
+  `node_modules/@capacitor/ios` instead of `capacitor-swift-pm` binaries (slower
+  first build). Needs Node 24+, Xcode 27, iOS 16.0 (all met) and 9.x of every
+  plugin. `npx cap migrate` does most of it (capacitorjs.com/docs/updating/9-0).
+  A task of its own, re-verified on 27.2 like the 8.6.3 bump.
 
 ## Waiting for you
 
@@ -259,10 +280,11 @@ re-check the installed build. All were shut down at the end of 2026-12-10.
 | iPhone 17e                 | 26.5    | `bfd1f18`                      | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
 | iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | scene fix (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | scene fix (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | Cap 8.6.3 (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | Cap 8.6.3 (Debug) — = iPad15,3 | signed out   |
 
-"Scene fix (Debug)" is `2223156`'s code built before the bump to 3. The Pro Max
+"Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
+(Debug)" is the Capacitor 8.6.3 commit, build 3. The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
 that. Simulator.app is not installed in this Xcode. On the 17e, the ⚙ icon opens
 Settings (export, **delete account**); the 👤 icon opens the profile editor.
