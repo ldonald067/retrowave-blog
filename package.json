@@ -61,11 +61,16 @@
     "globals": "^16.5.0",
     "jsdom": "^27.4.0",
     "prettier": "^3.8.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "supabase": "^2.109.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.62.1",
     "vite": "^7.2.4",
     "vitest": "^4.0.18"
+  },
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "^8.1.7"
+    }
   }
 }
