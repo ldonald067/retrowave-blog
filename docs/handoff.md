@@ -6,25 +6,26 @@ pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 
 Last rewritten 2026-12-10. **App Review rejected 1.0 (2)** with three
 launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
-iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Build 1.0 (3) is archived and
-signed (a local `.ipa`); it is **not uploaded** — you declined that step on
-2026-12-10 — so the upload and the resubmission are still to do (see "Next"). The site is at `2223156` (`index-MlUuBW-3.js`, the same web bundle as
+iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Capacitor is now 8.6.3
+(`cce15ee`), which fixes a critical `@capacitor/ios` advisory, so the 1.0 (3)
+`.ipa` signed on 2026-12-10 is stale: it must be archived again before any
+upload (see "Next"). Nothing is uploaded. The site is at `2223156` (`index-MlUuBW-3.js`, the same web bundle as
 `bfd1f18`). Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
 
 ## Next — in this order
 
-1. **Upload 1.0 (3) — only when you say so.** The signed `.ipa` (8.3 MB,
-   build 3, `2223156`, SDK iphoneos27.2, scene manifest present, "Cloud Managed
-   Apple Distribution") is at
-   `~/Library/Developer/Xcode/Archives/2026-12-10/export-1.0-3/App.ipa`, and its
-   `ExportOptions.plist` (`destination` `export`) sits beside it. The archive is
-   `.../2026-12-10/App 2026-12-10 1.0 (3).xcarchive`. To upload, rerun the
-   export with `destination` `upload` (guide Part 1), or open the archive in
-   Xcode's Organizer → Distribute App. Export first failed with "PLA Update
-   available" until your new Program License Agreement reached Xcode (about 15
-   minutes after you accepted it).
+1. **Archive 1.0 (3) again, then upload — only when you say so.** **Do not
+   upload** `~/Library/Developer/Xcode/Archives/2026-12-10/export-1.0-3/App.ipa`
+   or its `.xcarchive`: they were built from `2223156` and carry Capacitor 8.1,
+   which has GHSA-rvm3-566m-v7fv (critical; fixed from 8.4.3/8.5.1). Build 3 was
+   never uploaded, so the new archive can stay build 3. Recipe: guide Part 1
+   (`npm run build && npx cap sync ios`, unsigned Release archive, export with
+   `-allowProvisioningUpdates`; `ExportOptions.plist` with `destination` `export`
+   sits beside the old `.ipa`). Before archiving, run the iOS 27.2 launch check
+   again. If export says "PLA Update available", accept Apple's new agreement
+   first; in December it took about 15 minutes to reach Xcode.
 2. **App Store Connect:** attach 1.0 (3) to version 1.0, send the reply below in
    Resolution Center, and resubmit. You submit; an agent doesn't.
 3. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`.** It was
