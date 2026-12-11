@@ -9,8 +9,10 @@ launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
 iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Capacitor is now 8.6.3
 (`cce15ee`), which fixes a critical `@capacitor/ios` advisory, so the 1.0 (3)
 `.ipa` signed on 2026-12-10 is stale: it must be archived again before any
-upload (see "Next"). Nothing is uploaded. The site is at `2223156` (`index-MlUuBW-3.js`, the same web bundle as
-`bfd1f18`). Mood art is on hold (your call, 2026-09-30) — don't raise it.
+upload (see "Next"). Nothing is uploaded. `npm audit` is clean (`5f2993a`). The
+site serves `index-BJwVo4fj.js` — the 8.6.3 build, the same bundle as on the
+27.2 simulators (checked 2026-12-10). Mood art is on hold (your call,
+2026-09-30) — don't raise it.
 
 ---
 
@@ -72,11 +74,17 @@ and limits arrive too soon. Every session:
 
 ## Last done
 
+- **2026-12-10, `npm audit` 26 → 0** (`5f2993a`). In-range fixes (`ws` 8.23.2,
+  vite, vitest, …); rimraf 6.1.4 within the Capacitor CLI's range; `tar`
+  overridden to `^8.1.7` for `@capacitor/cli` only, since even its 9.1.1 asks
+  for `^7` — drop the `overrides` block once a CLI release takes tar 8; sharp
+  0.35.6. The built bundle is unchanged, so no reinstall was needed.
+  **`scripts/generate-icons.mjs` would overwrite the themed splash** from
+  `32138fe` with its old flat one — run it only for the icons.
 - **2026-12-10, Capacitor 8.1 → 8.6.3** (every `@capacitor/*` at its latest
   8.x). Fixes the critical GHSA-rvm3-566m-v7fv ("remote content can be loaded at
   the app origin"): `@capacitor/ios` 8.0.0–8.4.2 and 8.5.0 are affected, 8.4.3
-  and 8.5.1+ patched. `npm audit --omit=dev` no longer lists it (`ws`, high, via
-  supabase-js, remains). The native code is `capacitor-swift-pm`, pinned `exact`
+  and 8.5.1+ patched. `npm audit --omit=dev` no longer lists it. The native code is `capacitor-swift-pm`, pinned `exact`
   in `CapApp-SPM/Package.swift`; `npx cap sync ios` moves the pin. Xcode then
   kept reusing 8.1's precompiled module ("cannot find 'SceneDelegateProxy'")
   until `ios/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules`
