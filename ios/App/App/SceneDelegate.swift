@@ -21,7 +21,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        window?.rootViewController = BridgeViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
@@ -33,5 +33,26 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+    }
+}
+
+/// On iPadOS 26+ this iPhone-only app runs in a window whose controls (the
+/// three dots) sit over its top-left corner, where the safe area is 0: they
+/// covered the start of the header ("✨ welco…"). The web side pads for the
+/// notch with `env(safe-area-inset-top)` and cannot see the controls, so the
+/// top safe area is extended past them here — once, for every screen.
+///
+/// The corner-adapted region equals the plain safe area wherever nothing
+/// overlaps it, which is every iPhone, so this is a no-op there. It only ever
+/// grows the inset: once applied, the two agree and the next pass adds nothing.
+class BridgeViewController: CAPBridgeViewController {
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard #available(iOS 26.0, *) else { return }
+        let adapted = view.edgeInsets(for: .safeArea(cornerAdaptation: .vertical))
+        let extra = adapted.top - view.safeAreaInsets.top
+        if extra > 0.5 {
+            additionalSafeAreaInsets.top += extra
+        }
     }
 }
