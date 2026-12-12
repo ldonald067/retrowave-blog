@@ -4,14 +4,16 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-10. **App Review rejected 1.0 (2)** with three
+Last rewritten 2026-12-12. **App Review rejected 1.0 (2)** with three
 launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
 iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Capacitor is now 8.6.3
 (`cce15ee`), which fixes a critical `@capacitor/ios` advisory, so the 1.0 (3)
 `.ipa` signed on 2026-12-10 is stale: it must be archived again before any
 upload (see "Next"). Nothing is uploaded. `npm audit` is clean (`5f2993a`). The
 site serves `index-BJwVo4fj.js` — the 8.6.3 build, the same bundle as on the
-27.2 simulators (checked 2026-12-10). Mood art is on hold (your call,
+27.2 simulators (checked 2026-12-10). A `/mobile` audit on 27.2 (2026-12-12)
+passed the keyboard inset, Dynamic Type and safe areas; its one finding (iPad
+window controls) is under "Open work, smaller". Mood art is on hold (your call,
 2026-09-30) — don't raise it.
 
 ---
@@ -234,10 +236,18 @@ store side.
   where the layouts stop truncating; checked 2026-10-28, no device test needed).
   Claiming it means raising the cap and reworking every layout that truncates —
   a 1.0.1+ project. VoiceOver needs a full manual pass.
-- **iPad window controls cover the header's left edge** on iPadOS 27.2 (the
-  iPhone app runs in a window there; "✨ welcome 2 ur journal" loses its first
-  letters under the three dots). Cosmetic; seen 2026-12-10 on the iPad Air 11
-  M3 simulator, not fixed — a `/mobile` task if you want it.
+- **iPad window controls cover the header's top-left corner** on iPadOS 27.2 —
+  `/mobile` finding, MEDIUM, not fixed (needs your OK). The iPhone app runs in a
+  window there and `env(safe-area-inset-top)` is 0, so the intro title
+  (`OnboardingFlow.tsx:175`) loses "✨ welco" under the three dots; the
+  signed-in greeting (`Header.tsx:121`) sits in the same corner. Text only, no
+  control is covered. A fix is native (iOS 26+: a bridge view controller that
+  adds the controls' height to `additionalSafeAreaInsets.top`), so it means
+  re-running the 27.2 launch check before archiving.
+- **Modals with the keyboard not yet seen on 27.2.** The composer and profile
+  modal need a session on the iPhone 17 Pro (27.2), which only you can sign in
+  to. Both pass on the 17e (26.5) with the current bundle, the composer also at
+  the largest text size; the sign-in screens prove the keyboard plugin on 27.2.
 - **Capacitor 9 — not done; 8.x is fine.** It boots from a SwiftUI `App`
   struct: new `App.swift` + `CapacitorView.swift`, `AppDelegate` becomes a
   `@UIApplicationDelegateAdaptor` (drop `@UIApplicationMain`), `SceneDelegate`
@@ -278,7 +288,7 @@ Two runtimes now: **iOS 26.5** (the original six iPhones and the iPads) and
 **iOS 27.2** (downloaded 2026-12-10). Anything about launch or lifecycle must be
 checked on 27.2 — 26.5 hides the crash Apple saw. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
-re-check the installed build. All were shut down at the end of 2026-12-10.
+re-check the installed build. All were shut down at the end of 2026-12-12.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
@@ -286,7 +296,7 @@ re-check the installed build. All were shut down at the end of 2026-12-10.
 | iPhone 17 Pro              | 26.5    | `bfd1f18`                      | signed out   |
 | iPhone 17                  | 26.5    | `bfd1f18`                      | signed out   |
 | iPhone Air                 | 26.5    | `bfd1f18`                      | signed out   |
-| iPhone 17e                 | 26.5    | `bfd1f18`                      | `ldonald234` |
+| iPhone 17e                 | 26.5    | Cap 8.6.3 (Debug)              | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
 | iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
 | iPhone 17 Pro (iOS 27.2)   | 27.2    | Cap 8.6.3 (Debug)              | signed out   |
@@ -295,7 +305,10 @@ re-check the installed build. All were shut down at the end of 2026-12-10.
 "Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
 (Debug)" is the Capacitor 8.6.3 commit, build 3. The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
-that. Simulator.app is not installed in this Xcode. On the 17e, the ⚙ icon opens
+that. Simulator.app is not installed in this Xcode, yet the software keyboard
+appears if you boot with `simctl` and tap through the simulator tool without
+attaching its panel (seen 2026-12-12 on 27.2 and 26.5; the gotchas bullet that
+says Simulator.app is required predates this). On the 17e, the ⚙ icon opens
 Settings (export, **delete account**); the 👤 icon opens the profile editor.
 `simctl openurl` raises "Open in “My Journal”?" — tap Open (centre of the
 alert) through the simulator panel, which needs your access grant.
