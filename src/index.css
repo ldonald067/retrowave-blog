@@ -1099,6 +1099,12 @@ select:focus-visible {
   z-index: 80;
   display: grid;
   place-items: center;
+  /* A fixed-width track, so a frame wider than the screen overflows both sides
+     equally, as the launch image's crop does. An auto track grew to the frame
+     and pinned it left: on iPad, where the iPhone app gets a window narrower
+     than 42dvh, the icon jumped right at the hand-off. */
+  grid-template-columns: 100%;
+  overflow: hidden;
   background: linear-gradient(to bottom right, #ffe4ec, #f3e8ff, #e8f4ff);
   opacity: 1;
   transition: opacity var(--splash-fade, 400ms) ease-out;
