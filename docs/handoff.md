@@ -12,8 +12,9 @@ iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Capacitor is now 8.6.3
 upload (see "Next"). Nothing is uploaded. `npm audit` is clean (`5f2993a`). The
 site serves `index-BJwVo4fj.js` — the 8.6.3 build, the same bundle as on the
 27.2 simulators (checked 2026-12-10). A `/mobile` audit on 27.2 (2026-12-12)
-passed the keyboard inset, Dynamic Type and safe areas; its one finding (iPad
-window controls) is under "Open work, smaller". Mood art is on hold (your call,
+passed the keyboard inset, Dynamic Type and safe areas, and fixed its finding:
+on iPad the window controls covered the header (`56383be`, native — the new
+archive must include it). Mood art is on hold (your call,
 2026-09-30) — don't raise it.
 
 ---
@@ -28,7 +29,8 @@ window controls) is under "Open work, smaller". Mood art is on hold (your call,
    (`npm run build && npx cap sync ios`, unsigned Release archive, export with
    `-allowProvisioningUpdates`; `ExportOptions.plist` with `destination` `export`
    sits beside the old `.ipa`). Before archiving, run the iOS 27.2 launch check
-   again. If export says "PLA Update available", accept Apple's new agreement
+   again on iPhone and iPad (`56383be` changed native code; its Debug build
+   launched on both). If export says "PLA Update available", accept Apple's new agreement
    first; in December it took about 15 minutes to reach Xcode.
 2. **App Store Connect:** attach 1.0 (3) to version 1.0, send the reply below in
    Resolution Center, and resubmit. You submit; an agent doesn't.
@@ -236,14 +238,13 @@ store side.
   where the layouts stop truncating; checked 2026-10-28, no device test needed).
   Claiming it means raising the cap and reworking every layout that truncates —
   a 1.0.1+ project. VoiceOver needs a full manual pass.
-- **iPad window controls cover the header's top-left corner** on iPadOS 27.2 —
-  `/mobile` finding, MEDIUM, not fixed (needs your OK). The iPhone app runs in a
-  window there and `env(safe-area-inset-top)` is 0, so the intro title
-  (`OnboardingFlow.tsx:175`) loses "✨ welco" under the three dots; the
-  signed-in greeting (`Header.tsx:121`) sits in the same corner. Text only, no
-  control is covered. A fix is native (iOS 26+: a bridge view controller that
-  adds the controls' height to `additionalSafeAreaInsets.top`), so it means
-  re-running the 27.2 launch check before archiving.
+- **The iPad splash curtain jumps sideways at hand-off** — `/mobile` finding,
+  MEDIUM, not fixed (your call). `.splash-frame` is `42dvh` wide
+  (`src/index.css:1116`), wider than the narrow window the iPhone app gets on
+  iPad, so its grid track overflows to the right while the native launch image
+  is centred and cropped: the icon shifts right when the web curtain takes
+  over. Seen 2026-12-12 on the iPad Air 11 M3 (27.2); iPhones fit. Pre-existing
+  and CSS only — the window-controls fix (`56383be`) did not cause it.
 - **Modals with the keyboard not yet seen on 27.2.** The composer and profile
   modal need a session on the iPhone 17 Pro (27.2), which only you can sign in
   to. Both pass on the 17e (26.5) with the current bundle, the composer also at
@@ -296,14 +297,16 @@ re-check the installed build. All were shut down at the end of 2026-12-12.
 | iPhone 17 Pro              | 26.5    | `bfd1f18`                      | signed out   |
 | iPhone 17                  | 26.5    | `bfd1f18`                      | signed out   |
 | iPhone Air                 | 26.5    | `bfd1f18`                      | signed out   |
-| iPhone 17e                 | 26.5    | Cap 8.6.3 (Debug)              | `ldonald234` |
+| iPhone 17e                 | 26.5    | `56383be` (Debug)              | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
 | iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | Cap 8.6.3 (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | Cap 8.6.3 (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `56383be` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `56383be` (Debug) — = iPad15,3 | signed out   |
 
 "Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
-(Debug)" is the Capacitor 8.6.3 commit, build 3. The Pro Max
+(Debug)" is the Capacitor 8.6.3 commit, build 3; "`56383be` (Debug)" adds the
+iPad window-controls fix on top of it (same web bundle, `index-BJwVo4fj.js`).
+The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
 that. Simulator.app is not installed in this Xcode, yet the software keyboard
 appears if you boot with `simctl` and tap through the simulator tool without
