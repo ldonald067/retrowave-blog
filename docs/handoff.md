@@ -11,12 +11,12 @@ iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Capacitor is now 8.6.3
 `.ipa` signed on 2026-12-10 is stale: it must be archived again before any
 upload (see "Next"). Nothing is uploaded. `npm audit` is clean (`5f2993a`). The
 site serves `index-CK2fTV8H.js` (`f478a9f`, checked 2026-12-12), the same
-bundle as on the 27.2 simulators and the 17e. A `/mobile` audit on 27.2 (2026-12-12) passed the keyboard inset,
+bundle as on the 27.2 simulators and the 17e. A `/mobile` audit on 27.2
+(2026-12-12) passed the keyboard inset (sign-in, composer, profile modal),
 Dynamic Type and safe areas, and fixed both its findings, each iPad-only: the
 window controls covered the header (`56383be`, native) and the splash jumped
 sideways at hand-off (`f478a9f`, CSS). The new archive must include both. Mood
-art is on hold (your call,
-2026-09-30) — don't raise it.
+art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
 
@@ -239,10 +239,6 @@ store side.
   where the layouts stop truncating; checked 2026-10-28, no device test needed).
   Claiming it means raising the cap and reworking every layout that truncates —
   a 1.0.1+ project. VoiceOver needs a full manual pass.
-- **Modals with the keyboard not yet seen on 27.2.** The composer and profile
-  modal need a session on the iPhone 17 Pro (27.2), which only you can sign in
-  to. Both pass on the 17e (26.5) with the current bundle, the composer also at
-  the largest text size; the sign-in screens prove the keyboard plugin on 27.2.
 - **Capacitor 9 — not done; 8.x is fine.** It boots from a SwiftUI `App`
   struct: new `App.swift` + `CapacitorView.swift`, `AppDelegate` becomes a
   `@UIApplicationDelegateAdaptor` (drop `@UIApplicationMain`), `SceneDelegate`
@@ -283,18 +279,19 @@ Two runtimes now: **iOS 26.5** (the original six iPhones and the iPads) and
 **iOS 27.2** (downloaded 2026-12-10). Anything about launch or lifecycle must be
 checked on 27.2 — 26.5 hides the crash Apple saw. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
-re-check the installed build. All were shut down at the end of 2026-12-12.
+re-check the installed build. At the end of 2026-12-12 all were shut down
+except the iPhone 17 Pro (26.5), which you left booted.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
 | iPhone 17 Pro Max          | 26.5    | reviewed `7fd3229`             | `retrodemo`  |
-| iPhone 17 Pro              | 26.5    | `bfd1f18`                      | signed out   |
+| iPhone 17 Pro              | 26.5    | `bfd1f18`                      | `ldonald234` |
 | iPhone 17                  | 26.5    | `bfd1f18`                      | signed out   |
 | iPhone Air                 | 26.5    | `bfd1f18`                      | signed out   |
 | iPhone 17e                 | 26.5    | `f478a9f` (Debug)              | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
 | iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `f478a9f` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `f478a9f` (Debug)              | `ldonald234` |
 | iPad Air 11 M3 (iOS 27.2)  | 27.2    | `f478a9f` (Debug) — = iPad15,3 | signed out   |
 
 "Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
@@ -304,7 +301,7 @@ The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
 that. Simulator.app is not installed in this Xcode, yet the software keyboard
 appears if you boot with `simctl` and tap through the simulator tool without
-attaching its panel (seen 2026-12-12 on 27.2 and 26.5; the gotchas bullet that
+attaching its panel, or after `detach` (seen 2026-12-12 on 27.2 and 26.5; the gotchas bullet that
 says Simulator.app is required predates this). On the 17e, the ⚙ icon opens
 Settings (export, **delete account**); the 👤 icon opens the profile editor.
 `simctl openurl` raises "Open in “My Journal”?" — tap Open (centre of the
