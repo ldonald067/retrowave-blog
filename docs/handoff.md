@@ -9,25 +9,31 @@ launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
 iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Capacitor is now 8.6.3
 (`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (3) is uploaded
 to App Store Connect (2026-12-15, archived from `65855c0`), not yet attached or
-resubmitted** — see "Next". `npm audit` is clean (`5f2993a`). The site serves `index-CK2fTV8H.js`
-(`f478a9f`, checked 2026-12-12), the same bundle as in that `.ipa`, on the 27.2
-simulators and on the 17e. A `/mobile` audit on 27.2 (2026-12-12) passed the
-keyboard inset (sign-in, composer, profile modal), Dynamic Type and safe areas,
-and fixed both its findings, each iPad-only: the window controls covered the
-header (`56383be`, native) and the splash jumped sideways at hand-off
-(`f478a9f`, CSS). Mood art is on hold (your call, 2026-09-30) — don't raise it.
+resubmitted** — see "Next". `npm audit` is clean (`5f2993a`). The site serves
+`index-CK2fTV8H.js` (`f478a9f`, checked 2026-12-12), the same bundle as in that
+upload and on every 27.x simulator. A `/mobile` audit on 27.2 (2026-12-12)
+passed the keyboard inset (sign-in, composer, profile modal), Dynamic Type and
+safe areas, and fixed both its findings, each iPad-only: the window controls
+covered the header (`56383be`, native) and the splash jumped sideways at
+hand-off (`f478a9f`, CSS). A third iPad fix came after the upload: iPadOS
+27.3's enlarge/rotate buttons covered "new entry" (`ad2b270`, native — **not in
+build 3**). Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
 
 ## Next — in this order
 
-1. **App Store Connect — you do this.** Once build 1.0 (3) has finished
+1. **Decide: resubmit build 3, or ship `ad2b270` as build 4 first.** Build 3
+   lacks the iPadOS 27.3 fix (system buttons over "new entry"; the header's 📝
+   still works). Build 4 means bumping `CURRENT_PROJECT_VERSION` to 4, then
+   archive, launch check and upload as for 3, and attaching 4 instead.
+2. **App Store Connect — you do this.** Once the build (3, or 4) has finished
    processing (it shows under TestFlight / the version's Build section; Apple
    emails when it is ready), attach it to version 1.0, send the reply below in
    Resolution Center, and resubmit. You submit; an agent doesn't. If a Missing
    Compliance prompt appears, the answer is no non-exempt encryption (already
    `ITSAppUsesNonExemptEncryption` NO).
-2. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
+3. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
    on 2026-12-15 (management API); it paused once this month, and the
    reviewer's `retrodemo` account depends on it.
 
@@ -39,8 +45,7 @@ signed Apple Distribution (VUHVZ7V5M8), Xcode 27.3 with the iOS 27.3 SDK, bundle
 `export-1.0-3/App.ipa` beside it. Launch check, Debug build from the same Xcode:
 iPhone 17 Pro and iPad Air cold-launch on iOS **27.2 and 27.3** (runtime 24C64);
 on the iPhones, warm deep links (27.2, 27.3) and a cold one (27.3) show the
-expired-link toast. The open iPad item below (system buttons over "new entry")
-was judged not to block it. Build 3 is now used: **any later upload needs
+expired-link toast. Build 3 is now used: **any later upload needs
 `CURRENT_PROJECT_VERSION` 4.** Re-archive recipe: guide Part 1. Ignore
 `Archives/2026-12-10/` (Capacitor 8.1, GHSA-rvm3-566m-v7fv).
 
@@ -234,17 +239,6 @@ store side.
 
 ## Open work, smaller
 
-- **iPadOS 27.3 draws two system buttons over the "new entry" button** —
-  MEDIUM, not fixed, not seen signed in. 27.3 adds persistent enlarge/rotate
-  buttons (48pt circles) to the bottom-right of the iPhone app's window; 27.2
-  has none. Measured on the iPad Air 11 M3 (27.3): they sit 22–67pt above the
-  window's bottom, 10–59pt and 86–134pt from its right. The floating button
-  (`App.tsx:1739`, `right-4`, `bottom: 1rem + safe-area-bottom`, which is 20pt
-  there) spans about 16–136pt × 36–80pt, so both its ends are covered over its
-  lower two-thirds; its centre falls in the gap. iOS does not report the buttons
-  as safe area, even with corner adaptation (bottom stays 20pt; logged), so a fix
-  would have to detect the iPad itself. The header's 📝 button does the same
-  job. To confirm: sign in on "iPad Air 11 M3 (iOS 27.3)" and look at the feed.
 - Left as is: finding 52 (SE feed slot); SE max-text composer can scroll the
   field away. Ban not implemented (restore finding 43's sentence only if built).
 - Never exercised: a long feed. (YouTube playback was seen 2026-10-28 from the
@@ -309,13 +303,15 @@ re-check the installed build. All were shut down at the end of 2026-12-15.
 | iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
 | iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
 | iPhone 17 Pro (iOS 27.2)   | 27.2    | `f478a9f` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `f478a9f` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `f478a9f` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `f478a9f` (Debug) — = iPad15,3 | signed out   |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `ad2b270` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `ad2b270` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `ad2b270` (Debug) — = iPad15,3 | `ldonald234` |
 
 "Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
 (Debug)" is the Capacitor 8.6.3 commit, build 3; "`f478a9f` (Debug)" adds both
-iPad fixes on top of it (web bundle `index-CK2fTV8H.js`).
+iPad fixes on top of it (web bundle `index-CK2fTV8H.js`); "`ad2b270` (Debug)"
+adds the iPadOS 27.3 bottom-buttons fix (same bundle). The 27.3 iPad shows the
+enlarge/rotate buttons; the 27.2 one does not.
 The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
 that. Simulator.app is not installed in this Xcode, yet the software keyboard
