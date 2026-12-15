@@ -7,9 +7,9 @@ pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 Last rewritten 2026-12-15. **App Review rejected 1.0 (2)** with three
 launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
 iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Capacitor is now 8.6.3
-(`cce15ee`, fixes a critical `@capacitor/ios` advisory). **A fresh 1.0 (3) is
-archived and exported (2026-12-15, from `65855c0`); nothing is uploaded** — see
-"Next". `npm audit` is clean (`5f2993a`). The site serves `index-CK2fTV8H.js`
+(`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (3) is uploaded
+to App Store Connect (2026-12-15, archived from `65855c0`), not yet attached or
+resubmitted** — see "Next". `npm audit` is clean (`5f2993a`). The site serves `index-CK2fTV8H.js`
 (`f478a9f`, checked 2026-12-12), the same bundle as in that `.ipa`, on the 27.2
 simulators and on the 17e. A `/mobile` audit on 27.2 (2026-12-12) passed the
 keyboard inset (sign-in, composer, profile modal), Dynamic Type and safe areas,
@@ -21,27 +21,28 @@ header (`56383be`, native) and the splash jumped sideways at hand-off
 
 ## Next — in this order
 
-1. **Upload the new 1.0 (3) — you do this.** The file is
-   `~/Library/Developer/Xcode/Archives/2026-12-15/export-1.0-3/App.ipa`: signed
-   Apple Distribution (VUHVZ7V5M8), Xcode 27.3 with the iOS 27.3 SDK, bundle
-   `index-CK2fTV8H.js`, Capacitor 8.6.3, both iPad fixes. Upload it with Apple's
-   Transporter app, or in Xcode → Window → Organizer → "App 2026-12-15 1.0 (3)"
-   → Distribute App → App Store Connect → Upload. **Do not upload** anything
-   under `Archives/2026-12-10/`: built from `2223156`, Capacitor 8.1, which has
-   GHSA-rvm3-566m-v7fv (critical). Launch check, 2026-12-15, Debug build from
-   the same Xcode: iPhone 17 Pro and iPad Air cold-launch on iOS **27.2 and
-   27.3** (runtime 24C64, downloaded that day); on the iPhones, warm deep links
-   (27.2, 27.3) and a cold one (27.3) show the expired-link toast. The one open
-   iPad item (system buttons over "new entry", below) does not block upload.
-   Re-archive recipe: guide Part 1; `ExportOptions.plist`
-   (`destination` `export`) sits beside the `.ipa`. Any later upload needs
-   `CURRENT_PROJECT_VERSION` 4. If export says "PLA Update available", accept
-   Apple's new agreement first.
-2. **App Store Connect:** attach 1.0 (3) to version 1.0, send the reply below in
-   Resolution Center, and resubmit. You submit; an agent doesn't.
-3. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`.** It was
-   paused when this session started (see "Where the project is"); you restored
-   it on 2026-12-10, and `retrodemo`'s public page (3 entries) answered again.
+1. **App Store Connect — you do this.** Once build 1.0 (3) has finished
+   processing (it shows under TestFlight / the version's Build section; Apple
+   emails when it is ready), attach it to version 1.0, send the reply below in
+   Resolution Center, and resubmit. You submit; an agent doesn't. If a Missing
+   Compliance prompt appears, the answer is no non-exempt encryption (already
+   `ITSAppUsesNonExemptEncryption` NO).
+2. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
+   on 2026-12-15 (management API); it paused once this month, and the
+   reviewer's `retrodemo` account depends on it.
+
+What was uploaded (2026-12-15 14:21, `xcodebuild -exportArchive` with
+`destination` `upload`, log said "Upload succeeded."):
+`~/Library/Developer/Xcode/Archives/2026-12-15/App 2026-12-15 1.0 (3).xcarchive`,
+signed Apple Distribution (VUHVZ7V5M8), Xcode 27.3 with the iOS 27.3 SDK, bundle
+`index-CK2fTV8H.js`, Capacitor 8.6.3, both iPad fixes; the same signing as
+`export-1.0-3/App.ipa` beside it. Launch check, Debug build from the same Xcode:
+iPhone 17 Pro and iPad Air cold-launch on iOS **27.2 and 27.3** (runtime 24C64);
+on the iPhones, warm deep links (27.2, 27.3) and a cold one (27.3) show the
+expired-link toast. The open iPad item below (system buttons over "new entry")
+was judged not to block it. Build 3 is now used: **any later upload needs
+`CURRENT_PROJECT_VERSION` 4.** Re-archive recipe: guide Part 1. Ignore
+`Archives/2026-12-10/` (Capacitor 8.1, GHSA-rvm3-566m-v7fv).
 
 **Resolution Center reply (draft — edit freely):**
 
@@ -51,7 +52,7 @@ header (`56383be`, native) and the splash jumped sideways at hand-off
 > the UIScene lifecycle, which iOS 27 requires of apps built with its SDK. Build
 > 1.0 (3) adopts it. We reproduced the crash with the previous build on iPadOS
 > 27.2 and iOS 27.2, and confirmed that 1.0 (3) launches normally on both,
-> including when it is opened from a link.
+> including when it is opened from a link, and on iPadOS and iOS 27.3.
 >
 > Build 1.0 (3) is attached to this submission. The demo account in the review
 > notes is unchanged.

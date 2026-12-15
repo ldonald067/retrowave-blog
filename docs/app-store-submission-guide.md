@@ -18,9 +18,12 @@ the screenshot plan.
 confirmation (Resend SMTP), AI moderation, RLS, security headers, HTTPS
 redirect, and the hosted legal/support pages are all verified in production.
 
-**Submitted; in App Review as of 2026-10-27.** Signing works, and builds 1.0 (1)
-and 1.0 (2) were uploaded on 2026-10-22 (review 1.0 (2)). The answers given in
-App Store Connect are recorded in Parts 2–4 and 6.
+**1.0 (2) was rejected; 1.0 (3) is uploaded, not yet resubmitted.** Builds
+1.0 (1) and 1.0 (2) were uploaded on 2026-10-22 and 1.0 (2) went to review on
+2026-10-27. App Review rejected it for a launch crash on iPadOS 27.2 (no UIScene
+lifecycle); 1.0 (3) fixes that and was uploaded on 2026-12-15. Current steps:
+`docs/handoff.md` → "Next". The answers given in App Store Connect are recorded
+in Parts 2–4 and 6.
 
 Already handled in code and backend:
 
