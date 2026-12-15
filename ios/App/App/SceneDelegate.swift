@@ -37,15 +37,22 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 /// On iPadOS 26+ this iPhone-only app runs in a window whose controls (the
-/// three dots) sit over its top-left corner, where the safe area is 0: they
-/// covered the start of the header ("✨ welco…"). The web side pads for the
-/// notch with `env(safe-area-inset-top)` and cannot see the controls, so the
-/// top safe area is extended past them here — once, for every screen.
+/// three dots) sit over its top-left corner, below the top of the safe area:
+/// they covered the start of the header ("✨ welco…"). The web side pads with
+/// `env(safe-area-inset-*)` and cannot see the window's chrome, so the safe
+/// area is extended past it here — once, for every screen.
 ///
 /// The corner-adapted region equals the plain safe area wherever nothing
 /// overlaps it, which is every iPhone, so this is a no-op there. It only ever
 /// grows the inset: once applied, the two agree and the next pass adds nothing.
 class BridgeViewController: CAPBridgeViewController {
+    /// iPadOS 27.3 adds two round system buttons (enlarge, rotate; 48pt) over
+    /// the bottom-right corner of an iPhone app's window, their tops 67pt above
+    /// its bottom edge (iPad Air 11 M3, 2026-12-15). They covered the floating
+    /// "new entry" button. Unlike the window controls they appear in no safe
+    /// area or layout region, so the bottom inset is raised to clear them by hand.
+    private static let systemButtonsClearance: CGFloat = 68
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         guard #available(iOS 26.0, *) else { return }
@@ -53,6 +60,12 @@ class BridgeViewController: CAPBridgeViewController {
         let extra = adapted.top - view.safeAreaInsets.top
         if extra > 0.5 {
             additionalSafeAreaInsets.top += extra
+        }
+        // A grown top inset means window controls, so an iPad window.
+        guard additionalSafeAreaInsets.top > 0, #available(iOS 27.3, *) else { return }
+        let missing = Self.systemButtonsClearance - view.safeAreaInsets.bottom
+        if missing > 0.5 {
+            additionalSafeAreaInsets.bottom += missing
         }
     }
 }
