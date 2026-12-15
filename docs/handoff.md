@@ -6,47 +6,46 @@ pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 
 Last rewritten 2026-12-15. **App Review rejected 1.0 (2)** with three
 launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
-iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Capacitor is now 8.6.3
-(`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (3) is uploaded
-to App Store Connect (2026-12-15, archived from `65855c0`), not yet attached or
-resubmitted** — see "Next". `npm audit` is clean (`5f2993a`). The site serves
+iOS 27.2 simulators (`2223156`, UIScene lifecycle since build 3). Capacitor is
+now 8.6.3 (`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (4) is
+uploaded to App Store Connect (2026-12-15 15:59, archived from `855c22c`), not
+yet attached or resubmitted** — see "Next". 1.0 (3) went up earlier that day
+without `ad2b270`; don't attach it. `npm audit` is clean (`5f2993a`). The site serves
 `index-CK2fTV8H.js` (`f478a9f`, checked 2026-12-12), the same bundle as in that
 upload and on every 27.x simulator. A `/mobile` audit on 27.2 (2026-12-12)
 passed the keyboard inset (sign-in, composer, profile modal), Dynamic Type and
 safe areas, and fixed both its findings, each iPad-only: the window controls
 covered the header (`56383be`, native) and the splash jumped sideways at
-hand-off (`f478a9f`, CSS). A third iPad fix came after the upload: iPadOS
-27.3's enlarge/rotate buttons covered "new entry" (`ad2b270`, native — **not in
-build 3**). Mood art is on hold (your call, 2026-09-30) — don't raise it.
+hand-off (`f478a9f`, CSS). A third iPad fix, in build 4: iPadOS 27.3's
+enlarge/rotate buttons covered "new entry" (`ad2b270`, native). Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
 
 ## Next — in this order
 
-1. **Decide: resubmit build 3, or ship `ad2b270` as build 4 first.** Build 3
-   lacks the iPadOS 27.3 fix (system buttons over "new entry"; the header's 📝
-   still works). Build 4 means bumping `CURRENT_PROJECT_VERSION` to 4, then
-   archive, launch check and upload as for 3, and attaching 4 instead.
-2. **App Store Connect — you do this.** Once the build (3, or 4) has finished
+1. **App Store Connect — you do this.** Once build 1.0 (4) has finished
    processing (it shows under TestFlight / the version's Build section; Apple
-   emails when it is ready), attach it to version 1.0, send the reply below in
+   emails when it is ready), attach **4, not 3**, to version 1.0, send the reply below in
    Resolution Center, and resubmit. You submit; an agent doesn't. If a Missing
    Compliance prompt appears, the answer is no non-exempt encryption (already
    `ITSAppUsesNonExemptEncryption` NO).
-3. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
+2. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
    on 2026-12-15 (management API); it paused once this month, and the
    reviewer's `retrodemo` account depends on it.
 
-What was uploaded (2026-12-15 14:21, `xcodebuild -exportArchive` with
+What was uploaded (2026-12-15 15:59, `xcodebuild -exportArchive` with
 `destination` `upload`, log said "Upload succeeded."):
-`~/Library/Developer/Xcode/Archives/2026-12-15/App 2026-12-15 1.0 (3).xcarchive`,
+`~/Library/Developer/Xcode/Archives/2026-12-15/App 2026-12-15 1.0 (4).xcarchive`,
 signed Apple Distribution (VUHVZ7V5M8), Xcode 27.3 with the iOS 27.3 SDK, bundle
-`index-CK2fTV8H.js`, Capacitor 8.6.3, both iPad fixes; the same signing as
-`export-1.0-3/App.ipa` beside it. Launch check, Debug build from the same Xcode:
-iPhone 17 Pro and iPad Air cold-launch on iOS **27.2 and 27.3** (runtime 24C64);
-on the iPhones, warm deep links (27.2, 27.3) and a cold one (27.3) show the
-expired-link toast. Build 3 is now used: **any later upload needs
-`CURRENT_PROJECT_VERSION` 4.** Re-archive recipe: guide Part 1. Ignore
+`index-CK2fTV8H.js`, Capacitor 8.6.3, all three iPad fixes; the same signing as
+`export-1.0-4/App.ipa` beside it (signature valid, `get-task-allow` false).
+Launch check, Debug build 4 from the same Xcode: iPhone 17 Pro and iPad Air
+cold-launch on iOS **27.2 and 27.3** (runtime 24C64); on both iPhones, warm and
+cold deep links show the expired-link toast (it lasts 5 s — screenshot within
+that); on the 27.3 iPad, signed in, "new entry" and the composer's and profile
+editor's buttons sit above the system buttons. Build 4 is now used: **any later
+upload needs `CURRENT_PROJECT_VERSION` 5.** Re-archive recipe: guide Part 1.
+Ignore 1.0 (3) (uploaded 14:21 from `65855c0`; its archive is beside 4's) and
 `Archives/2026-12-10/` (Capacitor 8.1, GHSA-rvm3-566m-v7fv).
 
 **Resolution Center reply (draft — edit freely):**
@@ -55,11 +54,11 @@ expired-link toast. Build 3 is now used: **any later upload needs
 >
 > The app was terminated at launch on iPadOS 27.2 because it had not yet adopted
 > the UIScene lifecycle, which iOS 27 requires of apps built with its SDK. Build
-> 1.0 (3) adopts it. We reproduced the crash with the previous build on iPadOS
-> 27.2 and iOS 27.2, and confirmed that 1.0 (3) launches normally on both,
+> 1.0 (4) adopts it. We reproduced the crash with the previous build on iPadOS
+> 27.2 and iOS 27.2, and confirmed that 1.0 (4) launches normally on both,
 > including when it is opened from a link, and on iPadOS and iOS 27.3.
 >
-> Build 1.0 (3) is attached to this submission. The demo account in the review
+> Build 1.0 (4) is attached to this submission. The demo account in the review
 > notes is unchanged.
 >
 > Thank you.
@@ -186,7 +185,7 @@ placeholder — a shot reads "Hi, Yes!", so recapture if you rename it.
 
 Web app and backend are live at https://retrowaveblog.com. The iOS app was
 rejected (1.0 (2), launch crash) and the fix is waiting to be resubmitted as
-1.0 (3). `docs/app-store-submission-guide.md` is the source of truth for the
+1.0 (4). `docs/app-store-submission-guide.md` is the source of truth for the
 store side.
 
 - **Signing** (2026-10-22): your Apple ID is in Xcode, team `VUHVZ7V5M8`
@@ -261,7 +260,7 @@ store side.
 
 ## Waiting for you
 
-- The upload of 1.0 (3) and the resubmission — "Next".
+- Attaching 1.0 (4) and the resubmission — "Next".
 - Prod writes (SQL, dashboard switches) — you paste/flip, the agent verifies
   read-only; email template pushes work from here (with your OK).
 - Real-device only: offline banner, and finding 82 (background >1h, Airplane
@@ -302,16 +301,17 @@ re-check the installed build. All were shut down at the end of 2026-12-15.
 | iPhone 17e                 | 26.5    | `f478a9f` (Debug)              | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
 | iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `f478a9f` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `ad2b270` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `ad2b270` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `ad2b270` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `855c22c` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `855c22c` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `855c22c` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `855c22c` (Debug) — = iPad15,3 | `ldonald234` |
 
 "Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
 (Debug)" is the Capacitor 8.6.3 commit, build 3; "`f478a9f` (Debug)" adds both
 iPad fixes on top of it (web bundle `index-CK2fTV8H.js`); "`ad2b270` (Debug)"
-adds the iPadOS 27.3 bottom-buttons fix (same bundle). The 27.3 iPad shows the
-enlarge/rotate buttons; the 27.2 one does not.
+adds the iPadOS 27.3 bottom-buttons fix (same bundle); "`855c22c` (Debug)" is
+that code as build 4. The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
+one does not.
 The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
 that. Simulator.app is not installed in this Xcode, yet the software keyboard
