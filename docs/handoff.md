@@ -4,35 +4,39 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-12. **App Review rejected 1.0 (2)** with three
+Last rewritten 2026-12-15. **App Review rejected 1.0 (2)** with three
 launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
 iOS 27.2 simulators (`2223156`, build **1.0 (3)**). Capacitor is now 8.6.3
-(`cce15ee`), which fixes a critical `@capacitor/ios` advisory, so the 1.0 (3)
-`.ipa` signed on 2026-12-10 is stale: it must be archived again before any
-upload (see "Next"). Nothing is uploaded. `npm audit` is clean (`5f2993a`). The
-site serves `index-CK2fTV8H.js` (`f478a9f`, checked 2026-12-12), the same
-bundle as on the 27.2 simulators and the 17e. A `/mobile` audit on 27.2
-(2026-12-12) passed the keyboard inset (sign-in, composer, profile modal),
-Dynamic Type and safe areas, and fixed both its findings, each iPad-only: the
-window controls covered the header (`56383be`, native) and the splash jumped
-sideways at hand-off (`f478a9f`, CSS). The new archive must include both. Mood
-art is on hold (your call, 2026-09-30) — don't raise it.
+(`cce15ee`, fixes a critical `@capacitor/ios` advisory). **A fresh 1.0 (3) is
+archived and exported (2026-12-15, from `65855c0`); nothing is uploaded** — see
+"Next". `npm audit` is clean (`5f2993a`). The site serves `index-CK2fTV8H.js`
+(`f478a9f`, checked 2026-12-12), the same bundle as in that `.ipa`, on the 27.2
+simulators and on the 17e. A `/mobile` audit on 27.2 (2026-12-12) passed the
+keyboard inset (sign-in, composer, profile modal), Dynamic Type and safe areas,
+and fixed both its findings, each iPad-only: the window controls covered the
+header (`56383be`, native) and the splash jumped sideways at hand-off
+(`f478a9f`, CSS). Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
 
 ## Next — in this order
 
-1. **Archive 1.0 (3) again, then upload — only when you say so.** **Do not
-   upload** `~/Library/Developer/Xcode/Archives/2026-12-10/export-1.0-3/App.ipa`
-   or its `.xcarchive`: they were built from `2223156` and carry Capacitor 8.1,
-   which has GHSA-rvm3-566m-v7fv (critical; fixed from 8.4.3/8.5.1). Build 3 was
-   never uploaded, so the new archive can stay build 3. Recipe: guide Part 1
-   (`npm run build && npx cap sync ios`, unsigned Release archive, export with
-   `-allowProvisioningUpdates`; `ExportOptions.plist` with `destination` `export`
-   sits beside the old `.ipa`). Before archiving, run the iOS 27.2 launch check
-   again on iPhone and iPad (`56383be` changed native code; its Debug build
-   launched on both). If export says "PLA Update available", accept Apple's new agreement
-   first; in December it took about 15 minutes to reach Xcode.
+1. **Upload the new 1.0 (3) — you do this.** The file is
+   `~/Library/Developer/Xcode/Archives/2026-12-15/export-1.0-3/App.ipa`: signed
+   Apple Distribution (VUHVZ7V5M8), Xcode 27.3 with the iOS 27.3 SDK, bundle
+   `index-CK2fTV8H.js`, Capacitor 8.6.3, both iPad fixes. Upload it with Apple's
+   Transporter app, or in Xcode → Window → Organizer → "App 2026-12-15 1.0 (3)"
+   → Distribute App → App Store Connect → Upload. **Do not upload** anything
+   under `Archives/2026-12-10/`: built from `2223156`, Capacitor 8.1, which has
+   GHSA-rvm3-566m-v7fv (critical). Launch check, 2026-12-15, Debug build from
+   the same Xcode: iPhone 17 Pro and iPad Air on iOS 27.2 cold-launch, and a
+   warm deep link shows the expired-link toast. **No iOS 27.3 simulator runtime
+   is installed** (the Xcode update brought only the SDK), so 27.3 itself is
+   untested; `xcodebuild -downloadPlatform iOS` (~8 GB) adds it if you want that
+   check first. Re-archive recipe: guide Part 1; `ExportOptions.plist`
+   (`destination` `export`) sits beside the `.ipa`. Any later upload needs
+   `CURRENT_PROJECT_VERSION` 4. If export says "PLA Update available", accept
+   Apple's new agreement first.
 2. **App Store Connect:** attach 1.0 (3) to version 1.0, send the reply below in
    Resolution Center, and resubmit. You submit; an agent doesn't.
 3. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`.** It was
@@ -279,8 +283,7 @@ Two runtimes now: **iOS 26.5** (the original six iPhones and the iPads) and
 **iOS 27.2** (downloaded 2026-12-10). Anything about launch or lifecycle must be
 checked on 27.2 — 26.5 hides the crash Apple saw. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
-re-check the installed build. At the end of 2026-12-12 all were shut down
-except the iPhone 17 Pro (26.5), which you left booted.
+re-check the installed build. All were shut down at the end of 2026-12-15.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
