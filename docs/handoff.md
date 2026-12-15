@@ -29,11 +29,11 @@ header (`56383be`, native) and the splash jumped sideways at hand-off
    → Distribute App → App Store Connect → Upload. **Do not upload** anything
    under `Archives/2026-12-10/`: built from `2223156`, Capacitor 8.1, which has
    GHSA-rvm3-566m-v7fv (critical). Launch check, 2026-12-15, Debug build from
-   the same Xcode: iPhone 17 Pro and iPad Air on iOS 27.2 cold-launch, and a
-   warm deep link shows the expired-link toast. **No iOS 27.3 simulator runtime
-   is installed** (the Xcode update brought only the SDK), so 27.3 itself is
-   untested; `xcodebuild -downloadPlatform iOS` (~8 GB) adds it if you want that
-   check first. Re-archive recipe: guide Part 1; `ExportOptions.plist`
+   the same Xcode: iPhone 17 Pro and iPad Air cold-launch on iOS **27.2 and
+   27.3** (runtime 24C64, downloaded that day); on the iPhones, warm deep links
+   (27.2, 27.3) and a cold one (27.3) show the expired-link toast. The one open
+   iPad item (system buttons over "new entry", below) does not block upload.
+   Re-archive recipe: guide Part 1; `ExportOptions.plist`
    (`destination` `export`) sits beside the `.ipa`. Any later upload needs
    `CURRENT_PROJECT_VERSION` 4. If export says "PLA Update available", accept
    Apple's new agreement first.
@@ -233,6 +233,17 @@ store side.
 
 ## Open work, smaller
 
+- **iPadOS 27.3 draws two system buttons over the "new entry" button** —
+  MEDIUM, not fixed, not seen signed in. 27.3 adds persistent enlarge/rotate
+  buttons (48pt circles) to the bottom-right of the iPhone app's window; 27.2
+  has none. Measured on the iPad Air 11 M3 (27.3): they sit 22–67pt above the
+  window's bottom, 10–59pt and 86–134pt from its right. The floating button
+  (`App.tsx:1739`, `right-4`, `bottom: 1rem + safe-area-bottom`, which is 20pt
+  there) spans about 16–136pt × 36–80pt, so both its ends are covered over its
+  lower two-thirds; its centre falls in the gap. iOS does not report the buttons
+  as safe area, even with corner adaptation (bottom stays 20pt; logged), so a fix
+  would have to detect the iPad itself. The header's 📝 button does the same
+  job. To confirm: sign in on "iPad Air 11 M3 (iOS 27.3)" and look at the feed.
 - Left as is: finding 52 (SE feed slot); SE max-text composer can scroll the
   field away. Ban not implemented (restore finding 43's sentence only if built).
 - Never exercised: a long feed. (YouTube playback was seen 2026-10-28 from the
@@ -279,9 +290,11 @@ Gmail `+` addresses reach the same inbox and count as new accounts.
 
 ## Simulators
 
-Two runtimes now: **iOS 26.5** (the original six iPhones and the iPads) and
-**iOS 27.2** (downloaded 2026-12-10). Anything about launch or lifecycle must be
-checked on 27.2 — 26.5 hides the crash Apple saw. Sessions live in
+Three runtimes now: **iOS 26.5** (the original six iPhones and the iPads),
+**iOS 27.2** (downloaded 2026-12-10) and **iOS 27.3** (24C64, downloaded
+2026-12-15 after Xcode updated to 27.3). Anything about launch or lifecycle must
+be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
+default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
 re-check the installed build. All were shut down at the end of 2026-12-15.
 
@@ -296,6 +309,8 @@ re-check the installed build. All were shut down at the end of 2026-12-15.
 | iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
 | iPhone 17 Pro (iOS 27.2)   | 27.2    | `f478a9f` (Debug)              | `ldonald234` |
 | iPad Air 11 M3 (iOS 27.2)  | 27.2    | `f478a9f` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `f478a9f` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `f478a9f` (Debug) — = iPad15,3 | signed out   |
 
 "Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
 (Debug)" is the Capacitor 8.6.3 commit, build 3; "`f478a9f` (Debug)" adds both
