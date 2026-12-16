@@ -4,7 +4,7 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-15. **App Review rejected 1.0 (2)** with three
+Last rewritten 2026-12-16. **App Review rejected 1.0 (2)** with three
 launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
 iOS 27.2 simulators (`2223156`, UIScene lifecycle since build 3). Capacitor is
 now 8.6.3 (`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (4) is
@@ -89,6 +89,16 @@ and limits arrive too soon. Every session:
 
 ## Last done
 
+- **2026-12-16, /adversarial-review of everything since 2026-10-22** (log in the
+  audit plan). Finding 118 (MED) fixed and live in prod: finding 115's fix could be
+  bypassed by inserting a block straight into `user_blocks` over REST, then reading
+  the name from `get_blocked_users`. `20261216000000` (applied through the
+  Management API) drops that INSERT policy and grant; verified read-only, and all
+  10 privacy smoke checks pass. No real block was made to test it (prod write).
+  Database only: the bundle is unchanged, so no simulator reinstall and nothing for
+  build 4. **Two LOWs await your call** (not filed): the privacy page doesn't name
+  YouTube, though public pages fetch song titles from it on load; reacting to an
+  entry deleted elsewhere says "reacting too fast".
 - **2026-12-15, five generic copy lines rewritten** (`04a912d`, live on the web,
   not in build 4). An "AI slop" review found the app mostly authored; the real
   tells were app-store taglines in ur-speak. Changed: intro slides 1 and 3, the
@@ -222,8 +232,10 @@ store side.
 - Migrations through `20261022010000` are applied (pasted by you).
 - `get_blocked_users` (`20261017000000`): SECURITY DEFINER, authenticated only;
   returns names only while the blocked page is public, because a post's owner can
-  read reactors' ids. That is safe only because no RPC blocks an id
-  (`toggle_user_block` is unblock-only since `20261022010000`, finding 115).
+  read reactors' ids. That is safe only because nothing blocks a raw id:
+  `toggle_user_block` is unblock-only (`20261022010000`, finding 115) and clients
+  cannot insert into `user_blocks` (`20261216000000`, finding 118); blocks come
+  only from `block_user_by_username`. Privacy smoke check 10 asserts the latter.
   Any new "show another user's name" needs the same gate.
 - Helper EXECUTE (`20261008000000`): `recent_reaction_count` and
   `recent_post_count` — authenticated only, and since `20261016000000` they
