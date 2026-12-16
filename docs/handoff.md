@@ -11,8 +11,9 @@ now 8.6.3 (`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (4) is
 uploaded to App Store Connect (2026-12-15 15:59, archived from `855c22c`), not
 yet attached or resubmitted** — see "Next". 1.0 (3) went up earlier that day
 without `ad2b270`; don't attach it. `npm audit` is clean (`5f2993a`). The site serves
-`index-CK2fTV8H.js` (`f478a9f`, checked 2026-12-12), the same bundle as in that
-upload and on every 27.x simulator. A `/mobile` audit on 27.2 (2026-12-12)
+`index-DAWMgj8F.js` (`04a912d`, checked 2026-12-15), as do the 27.x simulators and
+the 17e. Build 4 carries the earlier `index-CK2fTV8H.js`: it lacks only
+`04a912d`'s five copy lines, which ship in the next build. A `/mobile` audit on 27.2 (2026-12-12)
 passed the keyboard inset (sign-in, composer, profile modal), Dynamic Type and
 safe areas, and fixed both its findings, each iPad-only: the window controls
 covered the header (`56383be`, native) and the splash jumped sideways at
@@ -88,6 +89,13 @@ and limits arrive too soon. Every session:
 
 ## Last done
 
+- **2026-12-15, five generic copy lines rewritten** (`04a912d`, live on the web,
+  not in build 4). An "AI slop" review found the app mostly authored; the real
+  tells were app-store taglines in ur-speak. Changed: intro slides 1 and 3, the
+  profile editor subtitle, the delete heading ("leaving 4 good?") and the email
+  placeholder (`glitterqueen2005@example.com`). Your call from that review: the
+  2005 theme beats "looks AI-made" — sparkles, emoji, pastels and boxed sections
+  stay. Seen on the 17e with the new build; the settings subtitle is unchanged.
 - **2026-12-10, `npm audit` 26 → 0** (`5f2993a`). In-range fixes (`ws` 8.23.2,
   vite, vitest, …); rimraf 6.1.4 within the Capacitor CLI's range; `tar`
   overridden to `^8.1.7` for `@capacitor/cli` only, since even its 9.1.1 asks
@@ -298,19 +306,20 @@ re-check the installed build. All were shut down at the end of 2026-12-15.
 | iPhone 17 Pro              | 26.5    | `bfd1f18`                      | `ldonald234` |
 | iPhone 17                  | 26.5    | `bfd1f18`                      | signed out   |
 | iPhone Air                 | 26.5    | `bfd1f18`                      | signed out   |
-| iPhone 17e                 | 26.5    | `f478a9f` (Debug)              | `ldonald234` |
+| iPhone 17e                 | 26.5    | `04a912d` (Debug)              | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
 | iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `855c22c` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `855c22c` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `855c22c` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `855c22c` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `04a912d` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `04a912d` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `04a912d` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `04a912d` (Debug) — = iPad15,3 | `ldonald234` |
 
 "Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
 (Debug)" is the Capacitor 8.6.3 commit, build 3; "`f478a9f` (Debug)" adds both
 iPad fixes on top of it (web bundle `index-CK2fTV8H.js`); "`ad2b270` (Debug)"
 adds the iPadOS 27.3 bottom-buttons fix (same bundle); "`855c22c` (Debug)" is
-that code as build 4. The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
+that code as build 4; "`04a912d` (Debug)" is build 4 plus the copy change
+(bundle `index-DAWMgj8F.js`, CFBundleVersion still 4). The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
 one does not.
 The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
