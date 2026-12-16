@@ -25,6 +25,27 @@ interface UseReactionsReturn {
 // requests. 400ms covers iPhone's fast touch events.
 const REACTION_COOLDOWN_MS = 400;
 
+// Same words the composer uses for an entry that vanished mid-edit.
+const ENTRY_GONE_MESSAGE = '~ that entry is gone ~';
+
+/**
+ * True only when the entry is known to be gone: the lookup succeeded and found
+ * no row (posts' SELECT policy shows your own entries). Any doubt — offline, an
+ * error — is false, so the caller falls back to the rate-limit message.
+ */
+async function entryIsGone(postId: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('id')
+      .eq('id', postId)
+      .maybeSingle();
+    return !error && !data;
+  } catch {
+    return false;
+  }
+}
+
 export function useReactions(options: UseReactionsOptions = {}): UseReactionsReturn {
   const { onOptimisticUpdate } = options;
 
@@ -89,11 +110,16 @@ export function useReactions(options: UseReactionsOptions = {}): UseReactionsRet
       } catch (err) {
         // Rollback: apply the opposite operation
         onOptimisticUpdate?.(postId, emoji, user.id, !wasActive);
-        // The app only reacts to your own entries, which can_react_to_post
-        // always allows, so an insert refused by RLS is the per-minute limit
-        // (finding 114). Revisit if reactions ever reach other people's pages.
+        // An insert refused by RLS is the per-minute limit (finding 114) — or
+        // an entry deleted elsewhere (another device, another tab) that this
+        // feed still shows: can_react_to_post is false for a missing entry, and
+        // RLS runs before the foreign key, so that is a 42501 too (finding
+        // 120). Look before blaming the limit. The app only reacts to your own
+        // entries; revisit if reactions ever reach other people's pages.
         if (!wasActive && (err as { code?: string })?.code === '42501') {
-          return { error: RATE_LIMIT_MESSAGES.reactions };
+          return {
+            error: (await entryIsGone(postId)) ? ENTRY_GONE_MESSAGE : RATE_LIMIT_MESSAGES.reactions,
+          };
         }
         return { error: toUserMessage(err) };
       } finally {

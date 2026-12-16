@@ -112,18 +112,51 @@ describe('useReactions', () => {
 
   // The per-minute limit is an RLS check, so it arrives as 42501 and read
   // "You do not have permission" (finding 114).
-  it('names the reaction limit when the insert is refused by RLS', async () => {
-    mockInsertChain({
-      message: 'new row violates row-level security policy for table "post_reactions"',
-      code: '42501',
+  // A refused insert, then the entry lookup the hook makes to tell a vanished
+  // entry from the limit. `lookup` is what posts' select resolves to.
+  function mockRefusedInsert(lookup: { data: unknown; error: unknown }) {
+    const insertMock = vi.fn().mockResolvedValue({
+      error: {
+        message: 'new row violates row-level security policy for table "post_reactions"',
+        code: '42501',
+      },
     });
-    const { result } = renderHook(() => useReactions());
+    const maybeSingle = vi.fn().mockResolvedValue(lookup);
+    const eq = vi.fn(() => ({ maybeSingle }));
+    const select = vi.fn(() => ({ eq }));
+    vi.mocked(supabase.from).mockImplementation(
+      (table: string) => (table === 'posts' ? { select } : { insert: insertMock }) as never
+    );
+    return { eq };
+  }
 
+  async function reactTo(postId: string) {
+    const { result } = renderHook(() => useReactions());
     let response: { error: string | null } = { error: null };
     await act(async () => {
-      response = await result.current.toggleReaction('post-1', '😂', []);
+      response = await result.current.toggleReaction(postId, '😂', []);
     });
+    return response;
+  }
 
+  it('names the reaction limit when the insert is refused by RLS', async () => {
+    const { eq } = mockRefusedInsert({ data: { id: 'post-1' }, error: null });
+    const response = await reactTo('post-1');
+    expect(eq).toHaveBeenCalledWith('id', 'post-1');
+    expect(response.error).toBe("You're reacting too fast. Wait a minute and try again.");
+  });
+
+  // can_react_to_post is false for a missing entry and RLS runs before the
+  // foreign key, so an entry deleted elsewhere is a 42501 too (finding 120).
+  it('says the entry is gone when a refused insert was for a deleted entry', async () => {
+    mockRefusedInsert({ data: null, error: null });
+    const response = await reactTo('post-1');
+    expect(response.error).toBe('~ that entry is gone ~');
+  });
+
+  it('falls back to the limit when the entry lookup itself fails', async () => {
+    mockRefusedInsert({ data: null, error: { message: 'Failed to fetch' } });
+    const response = await reactTo('post-1');
     expect(response.error).toBe("You're reacting too fast. Wait a minute and try again.");
   });
 
