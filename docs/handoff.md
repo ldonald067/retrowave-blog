@@ -12,7 +12,8 @@ uploaded to App Store Connect (2026-12-15 15:59, archived from `855c22c`), not
 yet attached or resubmitted** — see "Next". 1.0 (3) went up earlier that day
 without `ad2b270`; don't attach it. `npm audit` is clean (`5f2993a`). The site serves
 `index-Dhtrq7pq.js` (`cb2e15b`, checked 2026-12-16); the 27.x simulators and the 17e
-have `index-DAWMgj8F.js` (`04a912d`), which lacks only finding 120's message. Build 4
+have `index-DAWMgj8F.js` (`04a912d`), which lacks only finding 120's message
+(the 27.2 iPhone 17 Pro has `cb2e15b`). Build 4
 carries the earlier `index-CK2fTV8H.js`: it also lacks `04a912d`'s five copy lines.
 Both ship in the next build. A `/mobile` audit on 27.2 (2026-12-12)
 passed the keyboard inset (sign-in, composer, profile modal), Dynamic Type and
@@ -98,9 +99,10 @@ and limits arrive too soon. Every session:
   10 privacy smoke checks pass. No real block was made to test it (prod write).
   Then the two LOWs: the privacy page now names YouTube (finding 119, `2fabe39`),
   and reacting to an entry deleted elsewhere says "~ that entry is gone ~" instead
-  of "reacting too fast" (finding 120, `cb2e15b`; the 42501 reproduced in prod, the
-  message not seen in the app). That changes the bundle to `index-Dhtrq7pq.js`:
-  **the simulators and build 4 still carry the older one**; it ships in the next build.
+  of "reacting too fast" (finding 120, `cb2e15b`; the 42501 reproduced in prod, and
+  the message seen on the 27.2 iPhone 17 Pro with an approved `ldonald234` fixture,
+  re-diffed clean). The bundle is now `index-Dhtrq7pq.js`: only that simulator has
+  it; build 4 and the other simulators carry older ones; it ships in the next build.
 - **2026-12-15, five generic copy lines rewritten** (`04a912d`, live on the web,
   not in build 4). An "AI slop" review found the app mostly authored; the real
   tells were app-store taglines in ur-speak. Changed: intro slides 1 and 3, the
@@ -312,7 +314,7 @@ Three runtimes now: **iOS 26.5** (the original six iPhones and the iPads),
 be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
-re-check the installed build. All were shut down at the end of 2026-12-15.
+re-check the installed build. All were shut down at the end of 2026-12-16.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
@@ -323,7 +325,7 @@ re-check the installed build. All were shut down at the end of 2026-12-15.
 | iPhone 17e                 | 26.5    | `04a912d` (Debug)              | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
 | iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `04a912d` (Debug)              | `ldonald234` |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `cb2e15b` (Debug)              | `ldonald234` |
 | iPad Air 11 M3 (iOS 27.2)  | 27.2    | `04a912d` (Debug) — = iPad15,3 | signed out   |
 | iPhone 17 Pro (iOS 27.3)   | 27.3    | `04a912d` (Debug)              | signed out   |
 | iPad Air 11 M3 (iOS 27.3)  | 27.3    | `04a912d` (Debug) — = iPad15,3 | `ldonald234` |
@@ -333,7 +335,7 @@ re-check the installed build. All were shut down at the end of 2026-12-15.
 iPad fixes on top of it (web bundle `index-CK2fTV8H.js`); "`ad2b270` (Debug)"
 adds the iPadOS 27.3 bottom-buttons fix (same bundle); "`855c22c` (Debug)" is
 that code as build 4; "`04a912d` (Debug)" is build 4 plus the copy change
-(bundle `index-DAWMgj8F.js`, CFBundleVersion still 4). The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
+(bundle `index-DAWMgj8F.js`, CFBundleVersion still 4). "`cb2e15b` (Debug)" adds findings 119–120 (bundle `index-Dhtrq7pq.js`). The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
 one does not.
 The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
