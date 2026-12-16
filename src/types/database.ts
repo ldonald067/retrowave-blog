@@ -307,8 +307,10 @@ export interface Database {
         Returns: { is_blocked: boolean };
       };
       // The caller's blocks, newest first. username and display_name are null
-      // unless the blocked person's page is public. Safe only because no RPC
-      // blocks an id: one read off a reaction would come back named (115).
+      // unless the blocked person's page is public. Safe only because nothing
+      // blocks a raw id, neither an RPC (115) nor a direct insert into
+      // user_blocks (118, 20261216000000): one read off a reaction would come
+      // back named.
       get_blocked_users: {
         Args: Record<string, never>;
         Returns: {

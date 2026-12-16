@@ -33,11 +33,14 @@ python3 -c "import json,sys;print(json.dumps({'query':open('supabase/tests/priva
 - New posts default private at the database layer.
 - `get_public_profile` requires a public profile and public entries, and does not expose reaction data.
 - `get_posts_with_reactions` remains scoped to `auth.uid()`.
+- Clients cannot insert into `user_blocks` (no INSERT policy, no INSERT grant for
+  `anon` or `authenticated`): blocks are made only by `block_user_by_username`,
+  so a reactor's raw id cannot be blocked to read their name (finding 118).
 
 ## Expected Result
 
-Every result row should have `passed = true`. All 9 passed against prod on
-2026-08-20.
+Every result row should have `passed = true`. All 10 passed against prod on
+2026-12-16.
 
 ## When a check fails, read the function before believing it
 

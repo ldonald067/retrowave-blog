@@ -141,6 +141,23 @@ checks as (
       else '<no owner predicate found>'
     end
   from defs
+
+  -- Finding 118: a direct insert into user_blocks let an entry's owner block a
+  -- reactor's raw id and read their name from get_blocked_users. Blocks are
+  -- made only by block_user_by_username (SECURITY DEFINER).
+  union all
+  select
+    10,
+    'clients cannot insert into user_blocks',
+    count(*) = 0
+      and not has_table_privilege('authenticated', 'public.user_blocks', 'INSERT')
+      and not has_table_privilege('anon', 'public.user_blocks', 'INSERT'),
+    count(*)::text || ' insert policies; authenticated insert: '
+      || has_table_privilege('authenticated', 'public.user_blocks', 'INSERT')::text
+  from pg_policies
+  where schemaname = 'public'
+    and tablename = 'user_blocks'
+    and cmd in ('INSERT', 'ALL')
 )
 
 select check_name, passed, observed
