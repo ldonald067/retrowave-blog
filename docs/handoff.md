@@ -11,9 +11,8 @@ now 8.6.3 (`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (4) is
 uploaded to App Store Connect (2026-12-15 15:59, archived from `855c22c`), not
 yet attached or resubmitted** — see "Next". 1.0 (3) went up earlier that day
 without `ad2b270`; don't attach it. `npm audit` is clean (`5f2993a`). The site serves
-`index-Dhtrq7pq.js` (`cb2e15b`, checked 2026-12-16); the 27.x simulators and the 17e
-have `index-DAWMgj8F.js` (`04a912d`), which lacks only finding 120's message
-(the 27.2 iPhone 17 Pro has `cb2e15b`). Build 4
+`index-Dhtrq7pq.js` (`cb2e15b`, checked 2026-12-16), as does every simulator but the
+26.5 Pro Max (installed 2026-12-16). Build 4
 carries the earlier `index-CK2fTV8H.js`: it also lacks `04a912d`'s five copy lines.
 Both ship in the next build. A `/mobile` audit on 27.2 (2026-12-12)
 passed the keyboard inset (sign-in, composer, profile modal), Dynamic Type and
@@ -101,8 +100,9 @@ and limits arrive too soon. Every session:
   and reacting to an entry deleted elsewhere says "~ that entry is gone ~" instead
   of "reacting too fast" (finding 120, `cb2e15b`; the 42501 reproduced in prod, and
   the message seen on the 27.2 iPhone 17 Pro with an approved `ldonald234` fixture,
-  re-diffed clean). The bundle is now `index-Dhtrq7pq.js`: only that simulator has
-  it; build 4 and the other simulators carry older ones; it ships in the next build.
+  re-diffed clean). The bundle is now `index-Dhtrq7pq.js`, installed on every
+  simulator but the 26.5 Pro Max; build 4 carries an older one, so it ships in the
+  next build.
 - **2026-12-15, five generic copy lines rewritten** (`04a912d`, live on the web,
   not in build 4). An "AI slop" review found the app mostly authored; the real
   tells were app-store taglines in ur-speak. Changed: intro slides 1 and 3, the
@@ -319,16 +319,16 @@ re-check the installed build. All were shut down at the end of 2026-12-16.
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
 | iPhone 17 Pro Max          | 26.5    | reviewed `7fd3229`             | `retrodemo`  |
-| iPhone 17 Pro              | 26.5    | `bfd1f18`                      | `ldonald234` |
-| iPhone 17                  | 26.5    | `bfd1f18`                      | signed out   |
-| iPhone Air                 | 26.5    | `bfd1f18`                      | signed out   |
-| iPhone 17e                 | 26.5    | `04a912d` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `bfd1f18`                      | signed out   |
-| iPad (A16)                 | 26.5    | scene fix (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `cb2e15b` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `cb2e15b` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `cb2e15b` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `cb2e15b` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `cb2e15b` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `cb2e15b` (Debug)              | signed out   |
 | iPhone 17 Pro (iOS 27.2)   | 27.2    | `cb2e15b` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `04a912d` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `04a912d` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `04a912d` (Debug) — = iPad15,3 | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `cb2e15b` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `cb2e15b` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `cb2e15b` (Debug) — = iPad15,3 | `ldonald234` |
 
 "Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
 (Debug)" is the Capacitor 8.6.3 commit, build 3; "`f478a9f` (Debug)" adds both
