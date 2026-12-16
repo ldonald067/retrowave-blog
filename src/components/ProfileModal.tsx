@@ -409,7 +409,7 @@ export default function ProfileModal({
               </h2>
               <ModalCloseButton onClick={handleCancel} />
             </div>
-            <p className="xanga-subtitle mt-1">~ customize ur space ~</p>
+            <p className="xanga-subtitle mt-1">~ ur pic, ur vibe & ur public page ~</p>
           </ModalHeader>
 
           <div

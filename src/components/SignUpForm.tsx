@@ -273,7 +273,7 @@ export default function SignUpForm({ onAccountExists }: SignUpFormProps = {}) {
               setEmail(e.target.value);
               setEmailError('');
             }}
-            placeholder="you@example.com"
+            placeholder="glitterqueen2005@example.com"
             error={emailError}
             autoComplete="email"
             autoCapitalize="none"

@@ -23,7 +23,7 @@ function SlideScene({ scene, emoji }: { scene: string; emoji: string }) {
               key={theme.id}
               className="ob-swatch"
               style={{
-                // The actual palettes, so "8 unique themes" is shown rather
+                // The actual palettes, so "8 themes" is shown rather
                 // than merely claimed.
                 background: `linear-gradient(135deg, ${theme.previewColors.join(', ')})`,
                 animationDelay: `${i * 0.12}s`,
@@ -88,7 +88,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       emoji: '🔒📓',
       title: '~ ur personal diary ~',
       description:
-        'a private space 2 capture ur thoughts, feelings, & memories. ur story, ur way. just like the good old days~',
+        'a private space 4 ur thoughts, crushes & 3am feelings. every entry starts private, so no one reads it unless u say so~',
       decoration: '· _ · _ · _ ·  ♡  · _ · _ · _ ·',
     },
     {
@@ -104,7 +104,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       emoji: '',
       title: '~ make it ur own ~',
       description:
-        'choose from 8 unique themes 2 match ur vibe: emo dark, scene kid, cottage core & more. pick an emoji style 2. ur journal = ur rules.',
+        '8 themes, from classic glitter 2 grunge 2 pastel goth. switch whenever ur mood does. pick an emoji style 2.',
       decoration: '- - - ♥ - - - ♥ - - -',
     },
     // The last beat is a look at the thing itself rather than a fourth

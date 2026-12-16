@@ -123,7 +123,7 @@ export default function LoginForm({ initialEmail = '' }: LoginFormProps = {}) {
               setEmailError('');
               setUnconfirmedEmail('');
             }}
-            placeholder="you@example.com"
+            placeholder="glitterqueen2005@example.com"
             error={emailError}
             autoComplete="username"
             autoCapitalize="none"

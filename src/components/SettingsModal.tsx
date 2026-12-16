@@ -203,7 +203,7 @@ export default function SettingsModal({
             <div className="xanga-box p-4">
               <h3 className="xanga-title text-base sm:text-lg mb-3 flex items-center gap-2">
                 <Windows95RecycleBin size={20} alt="" />
-                danger zone
+                leaving 4 good?
               </h3>
               <motion.button
                 whileTap={{ scale: 0.97 }}
