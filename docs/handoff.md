@@ -11,8 +11,8 @@ now 8.6.3 (`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (4) is
 uploaded to App Store Connect (2026-12-15 15:59, archived from `855c22c`), not
 yet attached or resubmitted** — see "Next". 1.0 (3) went up earlier that day
 without `ad2b270`; don't attach it. `npm audit` is clean (`5f2993a`). The site serves
-`index-Dhtrq7pq.js` (`cb2e15b`, checked 2026-12-16), as does every simulator but the
-26.5 Pro Max (installed 2026-12-16). Build 4
+`index-Dhtrq7pq.js` (`cb2e15b`, checked 2026-12-16), as does every simulator (all
+eleven, installed 2026-12-16). Build 4
 carries the earlier `index-CK2fTV8H.js`: it also lacks `04a912d`'s five copy lines.
 Both ship in the next build. A `/mobile` audit on 27.2 (2026-12-12)
 passed the keyboard inset (sign-in, composer, profile modal), Dynamic Type and
@@ -100,8 +100,8 @@ and limits arrive too soon. Every session:
   and reacting to an entry deleted elsewhere says "~ that entry is gone ~" instead
   of "reacting too fast" (finding 120, `cb2e15b`; the 42501 reproduced in prod, and
   the message seen on the 27.2 iPhone 17 Pro with an approved `ldonald234` fixture,
-  re-diffed clean). The bundle is now `index-Dhtrq7pq.js`, installed on every
-  simulator but the 26.5 Pro Max; build 4 carries an older one, so it ships in the
+  re-diffed clean). The bundle is now `index-Dhtrq7pq.js`, installed on all eleven
+  simulators; build 4 carries an older one, so it ships in the
   next build.
 - **2026-12-15, five generic copy lines rewritten** (`04a912d`, live on the web,
   not in build 4). An "AI slop" review found the app mostly authored; the real
@@ -318,7 +318,7 @@ re-check the installed build. All were shut down at the end of 2026-12-16.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | reviewed `7fd3229`             | `retrodemo`  |
+| iPhone 17 Pro Max          | 26.5    | `cb2e15b` (Debug)              | signed out   |
 | iPhone 17 Pro              | 26.5    | `cb2e15b` (Debug)              | `ldonald234` |
 | iPhone 17                  | 26.5    | `cb2e15b` (Debug)              | signed out   |
 | iPhone Air                 | 26.5    | `cb2e15b` (Debug)              | signed out   |
@@ -337,7 +337,9 @@ adds the iPadOS 27.3 bottom-buttons fix (same bundle); "`855c22c` (Debug)" is
 that code as build 4; "`04a912d` (Debug)" is build 4 plus the copy change
 (bundle `index-DAWMgj8F.js`, CFBundleVersion still 4). "`cb2e15b` (Debug)" adds findings 119–120 (bundle `index-Dhtrq7pq.js`). The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
 one does not.
-The Pro Max
+The Pro Max kept the build App Review saw (`7fd3229`) until 2026-12-16, when
+the user had it updated; it opened signed out — no `retrodemo` session was stored,
+though its August data survived the install. The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
 that. Simulator.app is not installed in this Xcode, yet the software keyboard
 appears if you boot with `simctl` and tap through the simulator tool without
