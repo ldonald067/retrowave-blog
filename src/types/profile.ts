@@ -23,7 +23,7 @@ export interface Profile {
 }
 
 /** Public-facing profile data (no sensitive fields like birth_year, is_admin) */
-export interface PublicProfile {
+interface PublicProfile {
   username: string;
   display_name: string | null;
   bio: string | null;

@@ -187,7 +187,6 @@ export default function ProfileModal({
     }
   }
 
-  // Fetch blocked users list when modal opens
   useEffect(() => {
     if (!userId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading flag must flip synchronously with the fetch it guards

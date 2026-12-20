@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { motion, type HTMLMotionProps } from 'framer-motion';
 import { X } from 'lucide-react';
 
@@ -29,12 +29,17 @@ export function ModalOverlay({ children, className, ...props }: ModalOverlayProp
 
 type ModalFrameProps = HTMLMotionProps<'div'> & {
   children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
 };
 
-export const ModalFrame = forwardRef<HTMLDivElement, ModalFrameProps>(function ModalFrame(
-  { children, className, style, onClick, ...props },
-  ref
-) {
+export function ModalFrame({
+  children,
+  className,
+  style,
+  onClick,
+  ref,
+  ...props
+}: ModalFrameProps) {
   return (
     <motion.div
       ref={ref}
@@ -59,7 +64,7 @@ export const ModalFrame = forwardRef<HTMLDivElement, ModalFrameProps>(function M
       {children}
     </motion.div>
   );
-});
+}
 
 interface ModalHeaderProps {
   children?: ReactNode;

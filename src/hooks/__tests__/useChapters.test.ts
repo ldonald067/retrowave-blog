@@ -63,9 +63,8 @@ describe('useChapters', () => {
   });
 
   it('clears chapters when the active user signs out', async () => {
-    const { result, rerender } = renderHook(({ userId }) => useChapters(userId), {
-      initialProps: { userId: mockUser.id as string | null },
-    });
+    const initialProps: { userId: string | null } = { userId: mockUser.id };
+    const { result, rerender } = renderHook(({ userId }) => useChapters(userId), { initialProps });
 
     await waitFor(() => expect(result.current.chapters).toHaveLength(2));
 

@@ -9,7 +9,6 @@ import { initCapacitor } from './lib/capacitor';
 import { initDynamicType } from './lib/dynamic-type';
 import { initAuthCallback } from './lib/auth-callback';
 
-// Set up native-only Capacitor listeners (deep links, etc.)
 initCapacitor();
 
 // Turn an email-confirmation deep link into a session. Must come after

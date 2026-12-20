@@ -101,49 +101,42 @@ export default function SignUpForm({ onAccountExists }: SignUpFormProps = {}) {
       return;
     }
 
+    // signUpWithPassword reports every failure in `error`; it does not throw.
     setIsSubmitting(true);
+    const { error, needsConfirmation, alreadyRegistered } = await signUpWithPassword(
+      email,
+      password,
+      birthYear,
+      tosAccepted,
+      normalizeUsername(username)
+    );
+    setIsSubmitting(false);
 
-    try {
-      const { error, needsConfirmation, alreadyRegistered } = await signUpWithPassword(
-        email,
-        password,
-        birthYear,
-        tosAccepted,
-        normalizeUsername(username)
-      );
-
-      if (error) {
-        showToast(error, 'error');
-        setIsSubmitting(false);
-        return;
-      }
-
-      if (alreadyRegistered) {
-        // Supabase will not say whether an address is taken until a signup is
-        // actually attempted — deliberately, so the signup form cannot be used
-        // to test who has an account here. That means this can only ever be
-        // discovered at the end, after the password and the age gate. Since the
-        // news cannot arrive earlier, it at least arrives useful: carry the
-        // address over to sign-in rather than emptying the form and leaving the
-        // person to retype everything they just entered.
-        showToast('u already have an account with this email! signing u in instead ~', 'info');
-        onAccountExists?.(email);
-        setStep('email');
-        setIsSubmitting(false);
-        return;
-      }
-
-      if (needsConfirmation) {
-        setStep('success');
-        return;
-      }
-
-      showToast('account created! ur signed in now ✨', 'success');
-    } catch {
-      showToast('Something went wrong. Please try again.', 'error');
-    } finally {
-      setIsSubmitting(false);
+    if (error) {
+      showToast(error, 'error');
+      return;
     }
+
+    if (alreadyRegistered) {
+      // Supabase will not say whether an address is taken until a signup is
+      // actually attempted — deliberately, so the signup form cannot be used
+      // to test who has an account here. That means this can only ever be
+      // discovered at the end, after the password and the age gate. Since the
+      // news cannot arrive earlier, it at least arrives useful: carry the
+      // address over to sign-in rather than emptying the form and leaving the
+      // person to retype everything they just entered.
+      showToast('u already have an account with this email! signing u in instead ~', 'info');
+      onAccountExists?.(email);
+      setStep('email');
+      return;
+    }
+
+    if (needsConfirmation) {
+      setStep('success');
+      return;
+    }
+
+    showToast('account created! ur signed in now ✨', 'success');
   };
 
   const handleStartOver = () => {

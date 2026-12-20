@@ -5,14 +5,8 @@ import { toUserMessage } from '../lib/errors';
 import { withRetry } from '../lib/retry';
 import { requireAuth } from '../lib/auth-guard';
 import {
-  signUpMagicLink,
-  signUpWithPassword,
-  signInMagicLink,
-  signInWithPassword,
-} from '../lib/auth-actions';
-import {
   validateProfileInput,
-  hasValidationErrors,
+  firstValidationError,
   normalizeUsername,
   validateUsername,
   fallbackUsername,
@@ -33,27 +27,6 @@ interface UseAuthReturn {
   /** Set when profile fetch or creation fails so the UI can surface it. */
   profileError: string | null;
   loading: boolean;
-  signUp: (
-    email: string,
-    birthYear: number,
-    tosAccepted: boolean
-  ) => Promise<{ error: string | null }>;
-  /**
-   * Password-based sign-up. `needsConfirmation` is true when the project
-   * requires email confirmation, so no session exists until the user clicks
-   * the link in their inbox. `alreadyRegistered` is true when the email
-   * already has an account (Supabase returns an obfuscated user with no
-   * identities and sends no email) — so the UI can point them at sign-in
-   * instead of a dead "check your inbox" screen.
-   */
-  signUpWithPassword: (
-    email: string,
-    password: string,
-    birthYear: number,
-    tosAccepted: boolean
-  ) => Promise<{ error: string | null; needsConfirmation?: boolean; alreadyRegistered?: boolean }>;
-  signIn: (email: string) => Promise<{ error: string | null }>;
-  signInWithPassword: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: (options?: {
     scope?: 'global' | 'local';
   }) => Promise<{ error: string | null; offline?: boolean }>;
@@ -239,7 +212,7 @@ export function useAuth(): UseAuthReturn {
     const onSessionExpired = () => reportSessionExpired();
     window.addEventListener(AUTH_SESSION_EXPIRED, onSessionExpired);
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    void supabase.auth.getSession().then(({ data: { session } }) => {
       if (cancelled) return;
 
       syncAuthState(session?.user ?? null);
@@ -302,7 +275,7 @@ export function useAuth(): UseAuthReturn {
               .select('*')
               .eq('id', userId)
               .maybeSingle();
-            if (existing) return existing as Profile;
+            if (existing) return existing;
             if (attempt < MAX_ATTEMPTS) continue;
             return null;
           }
@@ -318,7 +291,7 @@ export function useAuth(): UseAuthReturn {
           return null;
         }
 
-        return data as Profile;
+        return data;
       } catch (err) {
         if (attempt < MAX_ATTEMPTS) {
           await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
@@ -375,11 +348,8 @@ export function useAuth(): UseAuthReturn {
       if (auth.error) return { error: auth.error };
       const currentUser = auth.user!;
 
-      const validationErrors = validateProfileInput(updates as Record<string, unknown>);
-      if (hasValidationErrors(validationErrors)) {
-        const firstError = Object.values(validationErrors)[0]!;
-        return { error: firstError };
-      }
+      const firstError = firstValidationError(validateProfileInput(updates));
+      if (firstError) return { error: firstError };
 
       const { data, error } = await withRetry(async () =>
         supabase.from('profiles').update(updates).eq('id', currentUser.id).select().single()
@@ -414,10 +384,6 @@ export function useAuth(): UseAuthReturn {
     profile,
     profileError,
     loading,
-    signUp: signUpMagicLink,
-    signUpWithPassword,
-    signIn: signInMagicLink,
-    signInWithPassword,
     signOut,
     updateProfile,
     refetchProfile,

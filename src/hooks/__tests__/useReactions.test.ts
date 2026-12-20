@@ -27,7 +27,7 @@ const mockUser = { id: 'user-1', email: 'test@example.com' };
 // Helper to set up supabase.from() chain for insert or delete
 function mockInsertChain(error: unknown = null) {
   const insertMock = vi.fn().mockResolvedValue({ error });
-  vi.mocked(supabase.from).mockReturnValue({ insert: insertMock } as never);
+  vi.mocked(supabase.from).mockReturnValue({ insert: insertMock });
   return insertMock;
 }
 
@@ -36,7 +36,7 @@ function mockDeleteChain(error: unknown = null) {
   const eqUserId = vi.fn().mockReturnValue({ eq: eqReactionType });
   const eqPostId = vi.fn().mockReturnValue({ eq: eqUserId });
   const deleteMock = vi.fn().mockReturnValue({ eq: eqPostId });
-  vi.mocked(supabase.from).mockReturnValue({ delete: deleteMock } as never);
+  vi.mocked(supabase.from).mockReturnValue({ delete: deleteMock });
   return deleteMock;
 }
 
@@ -164,7 +164,7 @@ describe('useReactions', () => {
     vi.mocked(requireAuth).mockResolvedValueOnce({
       user: null,
       error: 'You must be logged in to do that.',
-    } as never);
+    });
 
     const { result } = renderHook(() => useReactions());
 

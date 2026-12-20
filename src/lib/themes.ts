@@ -459,6 +459,5 @@ export function applyTheme(themeId: string): void {
     root.style.setProperty(key, value);
   }
 
-  // Update iOS status bar text color to match theme brightness
   void setStatusBarForTheme(theme.id);
 }

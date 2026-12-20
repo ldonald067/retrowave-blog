@@ -75,8 +75,8 @@ export async function fetchYouTubeTitle(videoId: string): Promise<string | null>
       youtubeTitleCache.set(videoId, null);
       return null;
     }
-    const data = await response.json();
-    const title: string | null = data.title || null;
+    const data = (await response.json()) as { title?: string };
+    const title = data.title || null;
     youtubeTitleCache.set(videoId, title);
     return title;
   } catch {

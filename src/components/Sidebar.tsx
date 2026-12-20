@@ -19,7 +19,7 @@ import { openUrl } from '../lib/capacitor';
 import type { Chapter } from '../hooks/useChapters';
 
 interface SidebarProps {
-  user: SupabaseUser | null;
+  user: SupabaseUser;
   profile: Profile | null;
   onEditProfile?: () => void;
   postCount?: number;
@@ -70,10 +70,9 @@ export default function Sidebar({
   };
 
   const userData = {
-    username: profile?.username || user?.email?.split('@')[0] || 'guest',
+    username: profile?.username || user.email?.split('@')[0] || 'guest',
     displayName: profile?.display_name || '✨ New User ✨',
-    avatar:
-      profile?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user?.id || 'guest'}`,
+    avatar: profile?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.id}`,
     bio: profile?.bio || 'Welcome to my journal!',
     mood: profile?.current_mood || null,
     music: profile?.current_music || null,
@@ -132,11 +131,11 @@ export default function Sidebar({
               src={userData.avatar}
               alt={userData.username}
               size="lg"
-              fallbackSeed={user?.id || 'guest'}
+              fallbackSeed={user.id}
               onClick={onEditProfile}
               editable={!!onEditProfile}
             />
-            {user && onEditProfile && (
+            {onEditProfile && (
               <motion.button
                 whileTap={{ scale: 0.9 }}
                 onClick={onEditProfile}
@@ -490,12 +489,7 @@ export default function Sidebar({
           aria-expanded={!collapsed}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          <Avatar
-            src={userData.avatar}
-            alt={userData.username}
-            size="sm"
-            fallbackSeed={user?.id || 'guest'}
-          />
+          <Avatar src={userData.avatar} alt={userData.username} size="sm" fallbackSeed={user.id} />
           {/* Only while collapsed. This row summarises what is hidden, so once
               the panel is open it is repeating the card directly beneath it —
               same avatar, same display name, same @username, one above the

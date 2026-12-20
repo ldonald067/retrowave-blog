@@ -54,7 +54,7 @@ export function useBlocks(): UseBlocksReturn {
       // user_blocks could never reach the blocked person's name.
       const { data, error } = await withRetry(async () => supabase.rpc('get_blocked_users'));
       if (error) throw error;
-      return { data: (data as BlockedUser[]) ?? [], error: null };
+      return { data: data ?? [], error: null };
     } catch (err) {
       return { data: [], error: toUserMessage(err) };
     }

@@ -28,17 +28,17 @@ vi.mock('../../lib/auth-guard', () => ({
   requireAuth: vi.fn(),
 }));
 
-vi.mock('../../lib/validation', () => ({
+vi.mock('../../lib/validation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/validation')>()),
   validatePostInput: vi.fn().mockReturnValue({}),
   validateEmbeddedLinks: vi.fn().mockReturnValue(null),
-  hasValidationErrors: vi.fn().mockReturnValue(false),
 }));
 
 import { usePosts } from '../usePosts';
 import { supabase } from '../../lib/supabase';
 import { postsCache } from '../../lib/cache';
 import { requireAuth } from '../../lib/auth-guard';
-import { hasValidationErrors } from '../../lib/validation';
+import { withRetry } from '../../lib/retry';
 
 const mockUser = { id: 'user-1', email: 'test@example.com' };
 
@@ -74,7 +74,6 @@ describe('usePosts', () => {
       user: mockUser,
       error: null,
     } as never);
-    vi.mocked(hasValidationErrors).mockReturnValue(false);
   });
 
   it('starts in loading state then resolves with posts', async () => {
@@ -136,9 +135,8 @@ describe('usePosts', () => {
       error: null,
     } as never);
 
-    const { result, rerender } = renderHook(({ userId }) => usePosts(userId), {
-      initialProps: { userId: mockUser.id as string | null },
-    });
+    const initialProps: { userId: string | null } = { userId: mockUser.id };
+    const { result, rerender } = renderHook(({ userId }) => usePosts(userId), { initialProps });
 
     await waitFor(() => {
       expect(result.current.posts[0]?.id).toBe('post-1');
@@ -160,7 +158,7 @@ describe('usePosts', () => {
       .mockResolvedValueOnce({ data: [secondPost], error: null } as never);
 
     const { result, rerender } = renderHook(({ userId }) => usePosts(userId), {
-      initialProps: { userId: 'user-1' as string | null },
+      initialProps: { userId: 'user-1' },
     });
 
     await waitFor(() => {
@@ -198,7 +196,7 @@ describe('usePosts', () => {
     });
     const selectMock = vi.fn().mockReturnValue({ single: singleMock });
     const insertMock = vi.fn().mockReturnValue({ select: selectMock });
-    vi.mocked(supabase.from).mockReturnValue({ insert: insertMock } as never);
+    vi.mocked(supabase.from).mockReturnValue({ insert: insertMock });
 
     const { result } = renderHook(() => usePosts(mockUser.id));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -220,6 +218,31 @@ describe('usePosts', () => {
     expect(result.current.posts[0]?.id).toBe('post-new');
   });
 
+  // An insert whose response is lost may have committed; a retry posts it twice.
+  it('createPost sends the insert once, without withRetry', async () => {
+    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: [], error: null } as never);
+    const singleMock = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: 'TypeError: Failed to fetch', code: '' },
+    });
+    const selectMock = vi.fn().mockReturnValue({ single: singleMock });
+    const insertMock = vi.fn().mockReturnValue({ select: selectMock });
+    vi.mocked(supabase.from).mockReturnValue({ insert: insertMock });
+
+    const { result } = renderHook(() => usePosts(mockUser.id));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(withRetry).mockClear();
+
+    let response: { data: unknown; error: string | null } = { data: null, error: null };
+    await act(async () => {
+      response = await result.current.createPost({ title: 'New Post', content: 'New content' });
+    });
+
+    expect(withRetry).not.toHaveBeenCalled();
+    expect(insertMock).toHaveBeenCalledTimes(1);
+    expect(response.error).toMatch(/reach the server/i);
+  });
+
   // The hourly limit is a RESTRICTIVE RLS policy, so the 11th entry arrived as
   // 42501 and read "You do not have permission" (finding 114).
   it('createPost names the hourly limit when the insert is refused by RLS', async () => {
@@ -233,7 +256,7 @@ describe('usePosts', () => {
     });
     const selectMock = vi.fn().mockReturnValue({ single: singleMock });
     const insertMock = vi.fn().mockReturnValue({ select: selectMock });
-    vi.mocked(supabase.from).mockReturnValue({ insert: insertMock } as never);
+    vi.mocked(supabase.from).mockReturnValue({ insert: insertMock });
 
     const { result } = renderHook(() => usePosts(mockUser.id));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -252,7 +275,6 @@ describe('usePosts', () => {
   it('createPost returns validation error without calling supabase', async () => {
     const { validatePostInput } = await import('../../lib/validation');
     vi.mocked(validatePostInput).mockReturnValueOnce({ title: 'Title is required' });
-    vi.mocked(hasValidationErrors).mockReturnValueOnce(true);
 
     const { result } = renderHook(() => usePosts(mockUser.id));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -276,7 +298,7 @@ describe('usePosts', () => {
     vi.mocked(requireAuth).mockResolvedValueOnce({
       user: null,
       error: 'You must be logged in to do that.',
-    } as never);
+    });
 
     const { result } = renderHook(() => usePosts(mockUser.id));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -305,7 +327,7 @@ describe('usePosts', () => {
     const eqUserMock = vi.fn().mockResolvedValue({ error: null });
     const eqIdMock = vi.fn().mockReturnValue({ eq: eqUserMock });
     const deleteMock = vi.fn().mockReturnValue({ eq: eqIdMock });
-    vi.mocked(supabase.from).mockReturnValue({ delete: deleteMock } as never);
+    vi.mocked(supabase.from).mockReturnValue({ delete: deleteMock });
 
     const { result } = renderHook(() => usePosts(mockUser.id));
     await waitFor(() => expect(result.current.loading).toBe(false));

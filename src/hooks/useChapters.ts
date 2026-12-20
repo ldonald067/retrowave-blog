@@ -45,8 +45,8 @@ export function useChapters(currentUserId: string | null): UseChaptersReturn {
       const { data, error } = await withRetry(async () => supabase.rpc('get_user_chapters'));
       if (activeUserIdRef.current !== requestUserId) return null;
       if (error) throw error;
-      setChapters((data as Chapter[]) ?? []);
-      return (data as Chapter[] | null) ?? null;
+      setChapters(data ?? []);
+      return data ?? null;
     } catch (err) {
       if (activeUserIdRef.current !== requestUserId) return null;
       // Chapters are optional UX — degrade gracefully but log for observability

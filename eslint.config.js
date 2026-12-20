@@ -5,6 +5,11 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
+const unusedVars = [
+  'error',
+  { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+];
+
 export default defineConfig([
   // Ignore all of ios/, not just the synced web copy. It holds Swift plus
   // whatever build output lands there — `npx cap sync` writes App/App/public and
@@ -13,43 +18,46 @@ export default defineConfig([
   // vendor bundles.
   globalIgnores(['dist', 'ios']),
   {
-    files: ['**/*.{js,jsx}'],
+    // Config files and the Deno edge functions sit outside the app's tsconfig,
+    // so they get the rules that need no type information.
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['src/**'],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
+    rules: { '@typescript-eslint/no-unused-vars': unusedVars },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
     extends: [
       js.configs.recommended,
+      // Type-aware, so a floating or misused promise is an error rather than
+      // something the `void` convention has to catch by eye.
+      tseslint.configs.recommendedTypeChecked,
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
     languageOptions: {
-      ecmaVersion: 2020,
       globals: globals.browser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        ecmaFeatures: { jsx: true },
-        sourceType: 'module',
-      },
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      '@typescript-eslint/no-unused-vars': unusedVars,
+      // React event props are typed `=> void` but an async handler there is
+      // the norm; every one catches its own failures. Other misuse still fails.
+      '@typescript-eslint/no-misused-promises': [
+        'error',
+        { checksVoidReturn: { attributes: false } },
+      ],
     },
   },
   {
-    // The app source is TypeScript — without this block, lint covered nothing.
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      js.configs.recommended,
-      tseslint.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
-    languageOptions: {
-      ecmaVersion: 2020,
-      globals: globals.browser,
-    },
+    // `expect(supabase.from)` and `vi.fn(async () => value)` are how mocks are
+    // written; these rules read them as bugs.
+    files: ['src/**/__tests__/**', 'src/test/**'],
     rules: {
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
-      ],
+      '@typescript-eslint/unbound-method': 'off',
+      '@typescript-eslint/require-await': 'off',
+      // Asymmetric matchers (`expect.stringContaining`) are typed `any`.
+      '@typescript-eslint/no-unsafe-assignment': 'off',
     },
   },
 ]);

@@ -74,7 +74,8 @@ const AUTH_MESSAGE_MAP: Array<[RegExp, string]> = [
   ],
 ];
 
-const FALLBACK = 'Something went wrong. Please try again.';
+/** `toUserMessage`'s catch-all. A caller with its own in-voice line shows that instead. */
+export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
 // guard_username_change() raises `username_cooldown:<when>` as a
 // check_violation. Without this it would be mapped by its code alone, to "The
@@ -109,7 +110,7 @@ function classifyMessage(msg: string): string {
   for (const [pattern, safe] of AUTH_MESSAGE_MAP) {
     if (pattern.test(msg)) return safe;
   }
-  return FALLBACK;
+  return FALLBACK_ERROR_MESSAGE;
 }
 
 /**
@@ -117,7 +118,7 @@ function classifyMessage(msg: string): string {
  * Raw Postgres/PostgREST/GoTrue messages are never passed through.
  */
 export function toUserMessage(err: unknown): string {
-  if (!err) return FALLBACK;
+  if (!err) return FALLBACK_ERROR_MESSAGE;
 
   // Ahead of the code map: this one carries a date that must survive.
   const cooldown = usernameCooldownMessage(rawMessageOf(err));
@@ -133,11 +134,12 @@ export function toUserMessage(err: unknown): string {
     const supaErr = err as SupabaseError;
     if (supaErr.code) {
       const mapped = POSTGREST_CODES[supaErr.code];
-      message = mapped ?? (supaErr.message ? classifyMessage(supaErr.message) : FALLBACK);
+      message =
+        mapped ?? (supaErr.message ? classifyMessage(supaErr.message) : FALLBACK_ERROR_MESSAGE);
     } else if (supaErr.message) {
       message = classifyMessage(supaErr.message);
     } else {
-      message = FALLBACK;
+      message = FALLBACK_ERROR_MESSAGE;
     }
   }
 

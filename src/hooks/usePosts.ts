@@ -4,7 +4,7 @@ import { toUserMessage, RATE_LIMIT_MESSAGES } from '../lib/errors';
 import { withRetry } from '../lib/retry';
 import { requireAuth } from '../lib/auth-guard';
 import { postsCache } from '../lib/cache';
-import { validatePostInput, validateEmbeddedLinks, hasValidationErrors } from '../lib/validation';
+import { validatePostInput, validateEmbeddedLinks, firstValidationError } from '../lib/validation';
 import type { Post, CreatePostInput } from '../types/post';
 
 const PAGE_SIZE = 20;
@@ -16,8 +16,8 @@ function cacheKey(userId: string, cursor: string | null): string {
 function normalizePost(post: Post): Post {
   return {
     ...post,
-    reactions: (post.reactions as Record<string, number>) ?? {},
-    user_reactions: (post.user_reactions as string[]) ?? [],
+    reactions: post.reactions ?? {},
+    user_reactions: post.user_reactions ?? [],
   };
 }
 
@@ -237,11 +237,8 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
 
   const createPost = useCallback(
     async (post: CreatePostInput): Promise<{ data: Post | null; error: string | null }> => {
-      const errors = validatePostInput(post);
-      if (hasValidationErrors(errors)) {
-        const firstError = Object.values(errors)[0]!;
-        return { data: null, error: firstError };
-      }
+      const firstError = firstValidationError(validatePostInput(post));
+      if (firstError) return { data: null, error: firstError };
       if (post.embedded_links != null) {
         const linkError = validateEmbeddedLinks(post.embedded_links);
         if (linkError) return { data: null, error: linkError };
@@ -252,13 +249,13 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         if (auth.error) return { data: null, error: auth.error };
         const user = auth.user!;
 
-        const { data, error } = await withRetry(async () =>
-          supabase
-            .from('posts')
-            .insert([{ ...post, user_id: user.id }])
-            .select()
-            .single()
-        );
+        // Not retried: an insert whose response was lost may have committed,
+        // and a retry would post the entry twice.
+        const { data, error } = await supabase
+          .from('posts')
+          .insert([{ ...post, user_id: user.id }])
+          .select()
+          .single();
 
         if (error) throw error;
         const postData = data as Post;
@@ -297,10 +294,8 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
       if (auth.error) return { data: null, error: auth.error };
       const user = auth.user!;
 
-      const errors = validatePostInput(updates);
-      if (hasValidationErrors(errors)) {
-        return { data: null, error: Object.values(errors)[0]! };
-      }
+      const firstError = firstValidationError(validatePostInput(updates));
+      if (firstError) return { data: null, error: firstError };
       if (updates.embedded_links != null) {
         const linkError = validateEmbeddedLinks(updates.embedded_links);
         if (linkError) return { data: null, error: linkError };

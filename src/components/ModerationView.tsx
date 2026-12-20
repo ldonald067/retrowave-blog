@@ -58,7 +58,7 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
         supabase.rpc('admin_list_reports', { p_status: 'open' })
       );
       if (rpcError) throw rpcError;
-      setReports((data ?? []) as Report[]);
+      setReports(data ?? []);
     } catch (err) {
       setError(toUserMessage(err));
       setReports([]);

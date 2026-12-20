@@ -27,13 +27,13 @@ export async function reportPublicPost(
   details?: string
 ): Promise<{ error: string | null }> {
   try {
-    const { error } = await withRetry(async () =>
-      supabase.rpc('report_public_post', {
-        p_post_id: postId,
-        p_reason: reason,
-        p_details: details?.trim() ? details.trim() : null,
-      })
-    );
+    // Not retried: a report whose response was lost has already landed, and a
+    // second one would file it (and email the operator) twice.
+    const { error } = await supabase.rpc('report_public_post', {
+      p_post_id: postId,
+      p_reason: reason,
+      p_details: details?.trim() ? details.trim() : null,
+    });
     if (error) throw error;
     return { error: null };
   } catch (err) {

@@ -84,7 +84,7 @@ describe('SettingsModal account deletion', () => {
     vi.mocked(supabase.functions.invoke).mockResolvedValue({
       data: { deleted: true, emailed: true },
       error: null,
-    } as never);
+    });
     const handlers = renderAndConfirm();
 
     await waitFor(() => expect(handlers.onSuccess).toHaveBeenCalled());
@@ -102,7 +102,7 @@ describe('SettingsModal account deletion', () => {
       error: new FunctionsHttpError(
         new Response(JSON.stringify({ deleted: false }), { status: 500 })
       ),
-    } as never);
+    });
     const handlers = renderAndConfirm();
 
     await waitFor(() => expect(handlers.onError).toHaveBeenCalled());
@@ -116,7 +116,7 @@ describe('SettingsModal account deletion', () => {
     vi.mocked(supabase.functions.invoke).mockResolvedValue({
       data: null,
       error: new FunctionsFetchError(new TypeError('Load failed')),
-    } as never);
+    });
     const handlers = renderAndConfirm();
 
     await waitFor(() => expect(handlers.onError).toHaveBeenCalled());

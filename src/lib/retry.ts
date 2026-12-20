@@ -57,7 +57,6 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions =
     try {
       const result = await fn();
 
-      // Handle Supabase's { data, error } pattern
       const asObj = result as { error?: unknown };
       if (asObj?.error) {
         if (!isRetryable(asObj.error) || attempt === maxAttempts) {

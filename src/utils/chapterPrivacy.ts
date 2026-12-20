@@ -103,7 +103,7 @@ export function chapterPublishNeedsConfirm(args: {
  * profile keeps its own setting, which is what takes effect the moment the page
  * goes public; the chapter rule is a separate layer that can quietly change.
  */
-export type EntryVisibility = 'private' | 'hidden-by-chapter' | 'public';
+type EntryVisibility = 'private' | 'hidden-by-chapter' | 'public';
 
 export function entryVisibility(
   isPrivate: boolean | null | undefined,

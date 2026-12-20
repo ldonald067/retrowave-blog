@@ -117,12 +117,12 @@ export default function SettingsModal({
       // session, never one the client supplies. Not wrapped in withRetry: a
       // retry after a deletion that succeeded but whose response was lost
       // would only fail with 401.
-      const { data, error } = await supabase.functions.invoke<{
+      const response = await supabase.functions.invoke<{
         deleted: boolean;
         emailed?: boolean;
       }>('delete-account', { method: 'POST' });
-      if (error || !data?.deleted) {
-        onError?.(await deletionFailureMessage(error));
+      if (response.error || !response.data?.deleted) {
+        onError?.(await deletionFailureMessage(response.error));
         return;
       }
 

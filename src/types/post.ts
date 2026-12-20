@@ -42,7 +42,3 @@ export interface CreatePostInput {
   has_media?: boolean;
   is_private?: boolean;
 }
-
-export interface UpdatePostInput extends Partial<CreatePostInput> {
-  id: string;
-}

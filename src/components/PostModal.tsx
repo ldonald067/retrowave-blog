@@ -97,7 +97,6 @@ export default function PostModal({
   const draftRestoredTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hadDraftRef = useRef(false);
 
-  // Check if the form has unsaved changes
   const isDirty = useCallback(() => {
     if (loadingFullContent || mode === 'view') return false;
     const baseContent = fullContent ?? post?.content ?? '';
@@ -202,7 +201,7 @@ export default function PostModal({
     setFullContentError(false);
     if (mode !== 'create' && post?.content_truncated && fetchFullPost) {
       setLoadingFullContent(true);
-      fetchFullPost(post.id)
+      void fetchFullPost(post.id)
         .then((fullPost) => {
           if (cancelled) return;
           if (fullPost) {
@@ -305,7 +304,6 @@ export default function PostModal({
 
     try {
       await onSave(postData);
-      // Clear draft on successful save
       try {
         if (draftStorageKey) {
           localStorage.removeItem(draftStorageKey);
@@ -390,7 +388,6 @@ export default function PostModal({
             ? '~ save private entry ~'
             : '~ publish entry ~';
 
-  // Close more menu on outside click
   useEffect(() => {
     if (!showMoreMenu) return;
     const handler = (e: MouseEvent) => {

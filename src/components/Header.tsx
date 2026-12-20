@@ -1,16 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import type { User as SupabaseUser } from '@supabase/supabase-js';
 import type { Profile } from '../types/profile';
-import { Pepicon, Windows95Notepad, Windows95Password } from './ui';
+import { Pepicon, Windows95Notepad } from './ui';
 import { sparkleBurst } from '../lib/celebrations';
 
 interface HeaderProps {
   onNewPost: () => void;
-  user: SupabaseUser | null;
   profile: Profile | null;
   onSignOut: () => void;
-  onAuthClick: () => void;
   onProfileClick?: () => void;
   onSettingsClick?: () => void;
   onSaveStatus?: (statusMessage: string | null) => Promise<{ error: string | null }>;
@@ -18,10 +15,8 @@ interface HeaderProps {
 
 export default function Header({
   onNewPost,
-  user,
   profile,
   onSignOut,
-  onAuthClick,
   onProfileClick,
   onSettingsClick,
   onSaveStatus,
@@ -50,7 +45,6 @@ export default function Header({
   }
 
   const startEditing = () => {
-    if (!user) return;
     setDraftStatus(currentStatus);
     setEditingStatus(true);
   };
@@ -117,7 +111,7 @@ export default function Header({
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
           <div className="flex items-center gap-1 sm:gap-4 min-w-0 flex-1">
-            {user && profile ? (
+            {profile ? (
               <span className="truncate" style={{ color: 'var(--text-muted)' }}>
                 <Pepicon name="starFilled" size={12} color="var(--accent-primary)" />{' '}
                 <span className="hidden sm:inline">Welcome back, </span>
@@ -138,113 +132,101 @@ export default function Header({
             className="flex items-center gap-1 sm:gap-3 flex-shrink-0"
             style={{ color: 'var(--text-title)' }}
           >
-            {user ? (
-              <>
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  onClick={onSettingsClick}
-                  className="icon-btn-hover transition rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center px-1"
-                  style={{ color: 'inherit' }}
-                  aria-label="Open settings"
-                >
-                  <Pepicon name="gear" size={16} color="var(--text-title)" />
-                  <span className="hidden sm:inline ml-1">settings</span>
-                </motion.button>
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  onClick={onSignOut}
-                  className="icon-btn-hover transition rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center px-1"
-                  style={{ color: 'inherit' }}
-                  aria-label="Sign out of your account"
-                >
-                  {/* Labelled on phones too: settings and log-out were two identical
-                      icons, and log-out signs out everywhere. */}
-                  <Pepicon name="leave" size={16} color="var(--text-title)" />
-                  <span className="ml-1">logout</span>
-                </motion.button>
-              </>
-            ) : (
-              <button
-                onClick={onAuthClick}
-                className="transition font-semibold min-h-[44px] flex items-center"
+            <>
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                onClick={onSettingsClick}
+                className="icon-btn-hover transition rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center px-1"
                 style={{ color: 'inherit' }}
+                aria-label="Open settings"
               >
-                Sign In / Sign Up
-              </button>
-            )}
+                <Pepicon name="gear" size={16} color="var(--text-title)" />
+                <span className="hidden sm:inline ml-1">settings</span>
+              </motion.button>
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                onClick={onSignOut}
+                className="icon-btn-hover transition rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center px-1"
+                style={{ color: 'inherit' }}
+                aria-label="Sign out of your account"
+              >
+                {/* Labelled on phones too: settings and log-out were two identical
+                    icons, and log-out signs out everywhere. */}
+                <Pepicon name="leave" size={16} color="var(--text-title)" />
+                <span className="ml-1">logout</span>
+              </motion.button>
+            </>
           </div>
         </div>
       </div>
 
       {/* AIM-style Status */}
-      {user && (
-        <div
-          className="py-1 px-4 border-b"
-          style={{
-            borderColor: 'color-mix(in srgb, var(--border-primary) 50%, transparent)',
-            background: 'color-mix(in srgb, var(--header-gradient-via) 30%, transparent)',
-          }}
-        >
-          <div className="max-w-7xl mx-auto flex items-center gap-2">
-            <span style={{ fontSize: '11px' }} aria-hidden="true">
-              📟
-            </span>
-            <span
-              className="aim-status font-bold"
-              style={{ color: 'var(--text-muted)', fontStyle: 'normal' }}
-            >
-              status:
-            </span>
-            <AnimatePresence mode="wait">
-              {editingStatus ? (
-                <motion.div
-                  key="input"
-                  initial={{ opacity: 0, width: 0 }}
-                  animate={{ opacity: 1, width: 'auto' }}
-                  exit={{ opacity: 0, width: 0 }}
-                  transition={{ duration: 0.15 }}
-                  className="flex-1 min-w-0"
-                >
-                  <input
-                    ref={inputRef}
-                    className="aim-status-edit"
-                    value={draftStatus}
-                    onChange={(e) => setDraftStatus(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') void saveStatus();
-                      if (e.key === 'Escape') cancelEdit();
-                    }}
-                    onBlur={() => void saveStatus()}
-                    maxLength={100}
-                    placeholder="what's on ur mind..."
-                    aria-label="Set your status message"
-                  />
-                </motion.div>
-              ) : (
-                <motion.button
-                  key="display"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15 }}
-                  onClick={startEditing}
-                  className="aim-status truncate max-w-[140px] sm:max-w-[300px] min-h-[44px] flex items-center"
-                  title="Click to edit your status"
-                  aria-label="Edit your status"
-                >
-                  {statusSaving
-                    ? '~ saving... ~'
-                    : statusSaved
-                      ? '✨ saved!'
-                      : currentStatus
-                        ? `~ ${currentStatus} ~`
-                        : '~ set your status ~'}
-                </motion.button>
-              )}
-            </AnimatePresence>
-          </div>
+      <div
+        className="py-1 px-4 border-b"
+        style={{
+          borderColor: 'color-mix(in srgb, var(--border-primary) 50%, transparent)',
+          background: 'color-mix(in srgb, var(--header-gradient-via) 30%, transparent)',
+        }}
+      >
+        <div className="max-w-7xl mx-auto flex items-center gap-2">
+          <span style={{ fontSize: '11px' }} aria-hidden="true">
+            📟
+          </span>
+          <span
+            className="aim-status font-bold"
+            style={{ color: 'var(--text-muted)', fontStyle: 'normal' }}
+          >
+            status:
+          </span>
+          <AnimatePresence mode="wait">
+            {editingStatus ? (
+              <motion.div
+                key="input"
+                initial={{ opacity: 0, width: 0 }}
+                animate={{ opacity: 1, width: 'auto' }}
+                exit={{ opacity: 0, width: 0 }}
+                transition={{ duration: 0.15 }}
+                className="flex-1 min-w-0"
+              >
+                <input
+                  ref={inputRef}
+                  className="aim-status-edit"
+                  value={draftStatus}
+                  onChange={(e) => setDraftStatus(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void saveStatus();
+                    if (e.key === 'Escape') cancelEdit();
+                  }}
+                  onBlur={() => void saveStatus()}
+                  maxLength={100}
+                  placeholder="what's on ur mind..."
+                  aria-label="Set your status message"
+                />
+              </motion.div>
+            ) : (
+              <motion.button
+                key="display"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                onClick={startEditing}
+                className="aim-status truncate max-w-[140px] sm:max-w-[300px] min-h-[44px] flex items-center"
+                title="Click to edit your status"
+                aria-label="Edit your status"
+              >
+                {statusSaving
+                  ? '~ saving... ~'
+                  : statusSaved
+                    ? '✨ saved!'
+                    : currentStatus
+                      ? `~ ${currentStatus} ~`
+                      : '~ set your status ~'}
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
-      )}
+      </div>
 
       {/* Main header */}
       <div className="max-w-7xl mx-auto px-4 py-2 sm:py-4">
@@ -290,39 +272,27 @@ export default function Header({
               <span className="hidden lg:inline">Home</span>
             </motion.button>
 
-            {user ? (
-              <>
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  onClick={onProfileClick}
-                  className="xanga-button-ghost flex items-center gap-1 px-3 py-2 min-h-[44px] min-w-[44px] justify-center"
-                  aria-label="Edit profile"
-                >
-                  <Pepicon name="person" size={14} />
-                  <span className="hidden lg:inline">Profile</span>
-                </motion.button>
-
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  onClick={onNewPost}
-                  className="xanga-button flex items-center gap-1"
-                  aria-label="Create new entry"
-                >
-                  <Windows95Notepad size={18} alt="" />
-                  <span className="hidden lg:inline">New Entry</span>
-                </motion.button>
-              </>
-            ) : (
+            <>
               <motion.button
-                whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={onAuthClick}
-                className="xanga-button flex items-center gap-1"
+                onClick={onProfileClick}
+                className="xanga-button-ghost flex items-center gap-1 px-3 py-2 min-h-[44px] min-w-[44px] justify-center"
+                aria-label="Edit profile"
               >
-                <Windows95Password size={18} alt="" />
-                <span className="hidden lg:inline">Sign In</span>
+                <Pepicon name="person" size={14} />
+                <span className="hidden lg:inline">Profile</span>
               </motion.button>
-            )}
+
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                onClick={onNewPost}
+                className="xanga-button flex items-center gap-1"
+                aria-label="Create new entry"
+              >
+                <Windows95Notepad size={18} alt="" />
+                <span className="hidden lg:inline">New Entry</span>
+              </motion.button>
+            </>
           </nav>
         </div>
       </div>

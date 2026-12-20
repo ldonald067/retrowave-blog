@@ -54,7 +54,7 @@ export function authRedirectTo(): string {
 }
 
 /** `none` means the hash was an ordinary route, not a callback. */
-export type AuthCallbackResult =
+type AuthCallbackResult =
   | { status: 'none' }
   | { status: 'signed-in' }
   | { status: 'recovery' }

@@ -10,30 +10,6 @@ import { supabase } from './supabase';
 import { toUserMessage } from './errors';
 import { authRedirectTo } from './auth-callback';
 
-/** Passwordless magic-link sign-up (creates the user if absent). */
-export async function signUpMagicLink(
-  email: string,
-  birthYear: number,
-  tosAccepted: boolean,
-  username?: string
-): Promise<{ error: string | null }> {
-  try {
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        shouldCreateUser: true,
-        emailRedirectTo: authRedirectTo(),
-        data: { birth_year: birthYear, tos_accepted: tosAccepted, username },
-      },
-    });
-    if (error) throw error;
-    return { error: null };
-  } catch (err) {
-    return { error: toUserMessage(err) };
-  }
-}
-
-/** Password-based sign-up. */
 export async function signUpWithPassword(
   email: string,
   password: string,

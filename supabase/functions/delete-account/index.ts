@@ -21,8 +21,7 @@
 // The email is fail-soft: once the data is gone, a Resend outage must not turn
 // a completed deletion into an error. The response says whether it was sent.
 
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { renderEmail, p, escapeHtml, BRAND } from '../_shared/email.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
@@ -115,7 +114,7 @@ async function sendDeletionEmail(to: string, username: string | null): Promise<b
   }
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   const origin = req.headers.get('origin');
 
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) });

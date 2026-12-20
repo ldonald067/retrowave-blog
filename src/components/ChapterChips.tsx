@@ -109,7 +109,7 @@ export default function ChapterChips({
       // Normalized — see the note in Sidebar.tsx; raw equality under-reports.
       const priv = isChapterPrivate(privateChapters, ch.chapter);
       return {
-        id: ch.chapter as string | null,
+        id: ch.chapter,
         label: ch.chapter,
         count: ch.post_count,
         icon: priv ? '🤫' : '📖',

@@ -1,28 +1,21 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SignUpForm from './SignUpForm';
 import LoginForm from './LoginForm';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface AuthModalProps {
-  isOpen: boolean;
+  /** Read on mount. App only mounts the modal on the auth wall, never while it is showing. */
   defaultTab?: 'login' | 'signup';
 }
 
-export default function AuthModal({ isOpen, defaultTab = 'login' }: AuthModalProps) {
+export default function AuthModal({ defaultTab = 'login' }: AuthModalProps) {
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>(defaultTab);
   // Carried across the tab switch when a signup turns out to be an existing
   // account, so the address survives the handoff to sign-in.
   const [prefillEmail, setPrefillEmail] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, isOpen);
-
-  // Update activeTab when defaultTab changes
-  useEffect(() => {
-    setActiveTab(defaultTab);
-  }, [defaultTab]);
-
-  if (!isOpen) return null;
+  useFocusTrap(dialogRef, true);
 
   return (
     <AnimatePresence>

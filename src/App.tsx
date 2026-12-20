@@ -21,7 +21,7 @@ import type { Post, CreatePostInput } from './types/post';
 import type { Profile } from './types/profile';
 import { useEmojiStyle, getEmojiAttribution } from './lib/emojiStyles';
 import { moderateContent } from './lib/moderation';
-import { toUserMessage } from './lib/errors';
+import { FALLBACK_ERROR_MESSAGE, toUserMessage } from './lib/errors';
 import { withRetry } from './lib/retry';
 import { SUCCESS_MESSAGES } from './lib/constants';
 import { supabase } from './lib/supabase';
@@ -177,7 +177,7 @@ function PostList({
     prevCountRef.current = posts.length;
   }, [posts.length]);
 
-  // eslint-disable-next-line react-hooks/incompatible-library -- tanstack-virtual is not React Compiler compatible; this only skips compiler optimization here
+  // eslint-disable-next-line react-hooks/incompatible-library -- tanstack-virtual is not React Compiler compatible. The compiler is not installed; the lint rules keep the code ready for it
   const virtualizer = useVirtualizer({
     count: posts.length,
     getScrollElement: () => parentRef.current,
@@ -469,12 +469,9 @@ function AppInner() {
   const LOOSE_ENTRIES = '__loose__';
   const [chapterFilter, setChapterFilter] = useState<string | null>(null);
 
-  // State for block confirmation dialog
-
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [modalMode, setModalMode] = useState<ModalMode>('create');
   const [showModal, setShowModal] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<'login' | 'signup'>('signup');
   /**
    * `null` while the durable flag is being read — the intro must not flash for a
@@ -522,21 +519,12 @@ function AppInner() {
     }
   }, [authLoading]);
 
-  // Show auth modal if not authenticated — adjusted during render on auth
-  // transitions (not every render, so the user can still dismiss the modal).
-  const [prevAuth, setPrevAuth] = useState({ authLoading, user });
-  if (prevAuth.authLoading !== authLoading || prevAuth.user !== user) {
-    setPrevAuth({ authLoading, user });
-    if (!authLoading && !user) {
-      setShowAuthModal(true);
-      setAuthModalTab('signup'); // Default to signup for new users
-    } else if (!authLoading && user) {
-      // Signing in has to clear it. Nothing else did, and the floating "new
-      // entry" button is gated on !showAuthModal — so after any sign-in it
-      // stayed hidden until the app restarted, including for every new user in
-      // the session they signed up.
-      setShowAuthModal(false);
-    }
+  // A sign-out lands on the auth wall's sign-up tab, whichever tab the intro
+  // picked earlier — adjusted during render on the transition.
+  const [prevUser, setPrevUser] = useState(user);
+  if (prevUser !== user) {
+    setPrevUser(user);
+    if (!user) setAuthModalTab('signup');
   }
 
   // Filter posts by chapter (client-side) — memoized to avoid re-filtering on every render
@@ -826,15 +814,10 @@ function AppInner() {
   );
 
   const handleNewPost = useCallback(() => {
-    if (!user) {
-      showError('~ sign in 2 write entries! ~');
-      setShowAuthModal(true);
-      return;
-    }
     setSelectedPost(null);
     setModalMode('create');
     setShowModal(true);
-  }, [user, showError]);
+  }, []);
 
   // Keyboard shortcut: Ctrl+N / Cmd+N → new post (desktop only)
   useEffect(() => {
@@ -867,23 +850,15 @@ function AppInner() {
     setShowModal(true);
   }, []);
 
-  const handleDeletePost = useCallback(
-    (post: Post) => {
-      if (!user) {
-        showError('~ sign in 2 delete entries! ~');
-        setShowAuthModal(true);
-        return;
-      }
-      // Leave the composer mounted and selectedPost intact. ConfirmDialog is
-      // z-[60] against the modal overlay's z-50, so it renders above the
-      // composer without anything being closed — and cancelling therefore
-      // returns the user to their unsaved edits instead of discarding them.
-      // Edit-mode drafts are not persisted, so tearing the composer down here
-      // would silently destroy whatever they had just written.
-      setPostToDelete(post);
-    },
-    [user, showError]
-  );
+  const handleDeletePost = useCallback((post: Post) => {
+    // Leave the composer mounted and selectedPost intact. ConfirmDialog is
+    // z-[60] against the modal overlay's z-50, so it renders above the
+    // composer without anything being closed — and cancelling therefore
+    // returns the user to their unsaved edits instead of discarding them.
+    // Edit-mode drafts are not persisted, so tearing the composer down here
+    // would silently destroy whatever they had just written.
+    setPostToDelete(post);
+  }, []);
 
   const confirmDeletePost = useCallback(async () => {
     if (!postToDelete) return;
@@ -929,26 +904,14 @@ function AppInner() {
       !postData.is_private && !isChapterPrivate(profile?.private_chapters, postData.chapter);
 
     if (willBePubliclyVisible) {
-      // Run AI moderation before saving. quickContentCheck already ran
-      // in PostModal (instant local feedback), but this calls the edge function
-      // for full OpenAI moderation. Fail-open: if the service is down, the post
-      // goes through (local regex already passed).
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      // PostModal already ran the local check for instant feedback; this adds
+      // the OpenAI check, failing open if the service is down.
       // Fold public user-authored fields (author name, music) into the moderated
       // text so they can't bypass the AI check the way title/content can't.
       const moderatedContent = [postData.content, postData.author, postData.music]
         .filter(Boolean)
         .join('\n');
-      const modResult = await moderateContent(
-        postData.title,
-        moderatedContent,
-        null,
-        supabaseUrl,
-        async () => {
-          const { data } = await supabase.auth.getSession();
-          return data.session?.access_token ?? null;
-        }
-      );
+      const modResult = await moderateContent(postData.title, moderatedContent);
       if (!modResult.allowed) {
         showError(modResult.reason || '~ content violates community guidelines ~');
         throw new Error(modResult.reason || 'Content blocked by moderation');
@@ -958,7 +921,7 @@ function AppInner() {
     if (modalMode === 'edit' && selectedPost) {
       const { error } = await updatePost(selectedPost.id, postData);
       if (error) {
-        showError('~ couldnt save that :( try again ~');
+        showError(error === FALLBACK_ERROR_MESSAGE ? '~ couldnt save that :( try again ~' : error);
         // Throw so PostModal keeps the modal open and preserves the draft
         // (it only clears the draft on a resolved save).
         throw new Error(error);
@@ -968,7 +931,9 @@ function AppInner() {
     } else {
       const { error } = await createPost(postData);
       if (error) {
-        showError('~ couldnt post that :( try again ~');
+        // The hook names the cause when it knows one: the hourly limit (finding
+        // 114), offline, a field over its limit. Only its catch-all gives way.
+        showError(error === FALLBACK_ERROR_MESSAGE ? '~ couldnt post that :( try again ~' : error);
         // Throw so PostModal keeps the modal open and preserves the draft.
         throw new Error(error);
       }
@@ -1023,7 +988,6 @@ function AppInner() {
       );
     } else {
       success(SUCCESS_MESSAGES.auth.signedOut);
-      setShowAuthModal(true);
     }
   };
 
@@ -1040,11 +1004,6 @@ function AppInner() {
   // Wrapped in useCallback so PostCard (React.memo) doesn't re-render on every App render
   const handleReaction = useCallback(
     async (postId: string, emoji: string) => {
-      if (!user) {
-        showError('~ sign in 2 react! ~');
-        setShowAuthModal(true);
-        return;
-      }
       const post = postsRef.current.find((p) => p.id === postId);
       const currentUserReactions = post?.user_reactions ?? [];
 
@@ -1054,17 +1013,10 @@ function AppInner() {
         // Note: useReactions already rolled back the optimistic update on error
       }
     },
-    [user, toggleReaction, showError]
+    [toggleReaction, showError]
   );
 
-  const handleProfileClick = () => {
-    if (!user) {
-      showError('~ sign in 2 edit ur profile! ~');
-      setShowAuthModal(true);
-      return;
-    }
-    setShowProfileModal(true);
-  };
+  const handleProfileClick = () => setShowProfileModal(true);
 
   const needsProfileSetup = !!(user && profile && !profile.display_name);
 
@@ -1153,7 +1105,7 @@ function AppInner() {
           isAuthenticated={!!user}
           onSignUp={() => {
             window.location.hash = '';
-            setShowAuthModal(true);
+            setAuthModalTab('signup');
           }}
           onGoHome={() => {
             window.location.hash = '';
@@ -1163,7 +1115,6 @@ function AppInner() {
     );
   }
 
-  // Show loading spinner during auth initialization
   if (authLoading) {
     return (
       <div className="min-h-screen themed-bg flex items-center justify-center safe-area-top page-safe-bottom px-4">
@@ -1202,7 +1153,6 @@ function AppInner() {
               void markOnboardingSeen();
               setShowOnboarding(false);
               setAuthModalTab(tab);
-              setShowAuthModal(true);
             }}
           />
           {toastLayer}
@@ -1212,14 +1162,13 @@ function AppInner() {
 
     return (
       <Suspense fallback={<LoadingSpinner />}>
-        <AuthModal isOpen defaultTab={authModalTab} />
+        <AuthModal defaultTab={authModalTab} />
         {toastLayer}
         {newPasswordLayer}
       </Suspense>
     );
   }
 
-  // Show age verification if user is logged in but not verified
   if (user && profile && !profile.age_verified) {
     return (
       <Suspense fallback={<LoadingSpinner />}>
@@ -1261,10 +1210,8 @@ function AppInner() {
       <div className="min-h-screen themed-bg page-safe-bottom">
         <Header
           onNewPost={handleNewPost}
-          user={user}
           profile={profile}
           onSignOut={handleSignOut}
-          onAuthClick={() => setShowAuthModal(true)}
           onProfileClick={handleProfileClick}
           onSettingsClick={() => setShowSettingsModal(true)}
           onSaveStatus={handleSaveStatus}
@@ -1286,10 +1233,8 @@ function AppInner() {
       <div className="min-h-screen themed-bg page-safe-bottom">
         <Header
           onNewPost={handleNewPost}
-          user={user}
           profile={profile}
           onSignOut={handleSignOut}
-          onAuthClick={() => setShowAuthModal(true)}
           onProfileClick={handleProfileClick}
           onSettingsClick={() => setShowSettingsModal(true)}
           onSaveStatus={handleSaveStatus}
@@ -1311,10 +1256,8 @@ function AppInner() {
         <CursorSparkle />
         <Header
           onNewPost={handleNewPost}
-          user={user}
           profile={profile}
           onSignOut={handleSignOut}
-          onAuthClick={() => setShowAuthModal(true)}
           onProfileClick={handleProfileClick}
           onSettingsClick={() => setShowSettingsModal(true)}
           onSaveStatus={handleSaveStatus}
@@ -1703,7 +1646,7 @@ function AppInner() {
               userId={user?.id}
               onSave={handleSaveProfile}
               onError={showError}
-              requestedUsername={user?.user_metadata?.['username']}
+              requestedUsername={user.user_metadata['username'] as string | undefined}
             />
           </Suspense>
         )}
@@ -1726,13 +1669,11 @@ function AppInner() {
               floating button lands on top of that card — two controls doing the
               same job, one obscuring the other. Desktop has the room, but the
               duplication reads as clutter there too. */}
-        {user &&
-          posts.length > 0 &&
+        {posts.length > 0 &&
           !needsProfileSetup &&
           !showModal &&
           !showProfileModal &&
-          !showSettingsModal &&
-          !showAuthModal && (
+          !showSettingsModal && (
             <button
               type="button"
               onClick={handleNewPost}

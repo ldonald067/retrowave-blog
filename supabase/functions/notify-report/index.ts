@@ -26,7 +26,6 @@
 // fail-soft within that — if the lookups fail the mail still goes out, just
 // thinner.
 
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { renderEmail, p, callout, escapeHtml, BRAND } from '../_shared/email.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
@@ -105,7 +104,7 @@ async function loadContext(row: Record<string, unknown>): Promise<ReportContext>
   return ctx;
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return new Response('Method not allowed', { status: 405 });
   }

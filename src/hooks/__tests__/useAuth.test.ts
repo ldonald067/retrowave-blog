@@ -68,7 +68,7 @@ describe('useAuth', () => {
     vi.mocked(requireAuth).mockResolvedValue({
       user: null,
       error: 'You must be logged in to do that.',
-    } as never);
+    });
   });
 
   it('starts in loading state then resolves', async () => {
@@ -81,61 +81,6 @@ describe('useAuth', () => {
 
     expect(result.current.user).toBeNull();
     expect(result.current.profile).toBeNull();
-  });
-
-  it('signIn calls supabase signInWithOtp with shouldCreateUser false', async () => {
-    const { result } = renderHook(() => useAuth());
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    await act(async () => {
-      await result.current.signIn('test@example.com');
-    });
-
-    // emailRedirectTo is required, not incidental: without it the link falls
-    // back to the project's Site URL, which is what confirmed iOS signups in
-    // Safari where the app could never see the session. jsdom's origin stands
-    // in for the web branch of authRedirectTo here.
-    expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith({
-      email: 'test@example.com',
-      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
-    });
-  });
-
-  it('signIn returns error message on failure', async () => {
-    vi.mocked(supabase.auth.signInWithOtp).mockResolvedValueOnce({
-      error: new Error('Invalid email'),
-    } as never);
-
-    const { result } = renderHook(() => useAuth());
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    let response: { error: string | null } = { error: null };
-    await act(async () => {
-      response = await result.current.signIn('bad@email');
-    });
-
-    expect(response.error).toBe('Something went wrong. Please try again.');
-  });
-
-  it('signUp passes birth year and TOS data', async () => {
-    const { result } = renderHook(() => useAuth());
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    await act(async () => {
-      await result.current.signUp('user@example.com', 2000, true);
-    });
-
-    expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith({
-      email: 'user@example.com',
-      options: {
-        shouldCreateUser: true,
-        emailRedirectTo: window.location.origin,
-        data: {
-          birth_year: 2000,
-          tos_accepted: true,
-        },
-      },
-    });
   });
 
   it('signOut calls supabase auth signOut', async () => {
@@ -173,7 +118,7 @@ describe('useAuth', () => {
       select: vi.fn().mockReturnThis(),
       single: vi.fn().mockResolvedValue({ data: savedProfile, error: null }),
     };
-    vi.mocked(supabase.from).mockReturnValueOnce(query as never);
+    vi.mocked(supabase.from).mockReturnValueOnce(query);
 
     const { result } = renderHook(() => useAuth());
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -205,7 +150,7 @@ describe('useAuth', () => {
       eq: vi.fn().mockReturnThis(),
       single: vi.fn().mockImplementation(() => Promise.resolve({ data: nextProfile, error: null })),
     };
-    vi.mocked(supabase.from).mockReturnValue(query as never);
+    vi.mocked(supabase.from).mockReturnValue(query);
 
     const { result } = renderHook(() => useAuth());
 
@@ -261,7 +206,7 @@ describe('session expiry reporting', () => {
     const auth = captureAuthCallback();
     vi.mocked(supabase.auth.signOut).mockResolvedValueOnce({
       error: new AuthRetryableFetchError('Failed to fetch', 0),
-    } as never);
+    });
     const { result } = renderHook(() => useAuth());
 
     let outcome: { error: string | null; offline?: boolean } | undefined;
@@ -282,7 +227,7 @@ describe('session expiry reporting', () => {
     const { AuthRetryableFetchError } = await import('@supabase/supabase-js');
     vi.mocked(supabase.auth.signOut).mockResolvedValueOnce({
       error: new AuthRetryableFetchError('Service Unavailable', 503),
-    } as never);
+    });
     const { result } = renderHook(() => useAuth());
 
     let outcome: { error: string | null; offline?: boolean } | undefined;
@@ -332,7 +277,7 @@ describe('returning to the app', () => {
       auth = cb as unknown as AuthCallback;
       return { data: { subscription: { unsubscribe: vi.fn() } } } as never;
     });
-    vi.mocked(supabase.from).mockReturnValue(query as never);
+    vi.mocked(supabase.from).mockReturnValue(query);
   });
 
   const comeBackToTheApp = async () => {

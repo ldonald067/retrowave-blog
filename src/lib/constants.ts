@@ -6,9 +6,6 @@
 // Modal — swipe-to-dismiss pixel threshold (shared by PostModal, ProfileModal, Toast)
 export const SWIPE_DISMISS_THRESHOLD = 80;
 
-// Contact — used for report links and privacy page
-export const BLOG_OWNER_EMAIL = 'support@retrowaveblog.com';
-
 // Canonical public origin. MUST be used instead of window.location.origin for any
 // URL a user sees, shares, or opens: inside the Capacitor WebView the origin is
 // `capacitor://localhost`, which produces links nobody can open.

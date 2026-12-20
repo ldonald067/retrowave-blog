@@ -120,6 +120,13 @@ export function validateEmbeddedLinks(value: Json | null | undefined): string | 
   return null;
 }
 
+/** The first message in a validation result, or undefined when it passed. */
+export function firstValidationError(
+  errors: PostValidationErrors | ProfileValidationErrors
+): string | undefined {
+  return Object.values(errors as Record<string, string | undefined>).find(Boolean);
+}
+
 export function hasValidationErrors(
   errors: PostValidationErrors | ProfileValidationErrors
 ): boolean {
@@ -155,7 +162,7 @@ const USERNAME_PATTERN = /^[a-z0-9_-]+$/;
  * public.is_reserved_username() (migration 20260919010000); change both.
  * Anything containing "retrowave" is reserved as well.
  */
-export const RESERVED_USERNAMES = [
+const RESERVED_USERNAMES = [
   'admin',
   'administrator',
   'root',
@@ -279,7 +286,7 @@ export function validateUsername(username: string): string | null {
 }
 
 // Password minimum length (must match supabase config.toml minimum_password_length)
-export const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MIN_LENGTH = 8;
 
 /**
  * Mirrors the password policy Supabase enforces server-side: lower + upper +

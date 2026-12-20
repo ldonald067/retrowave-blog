@@ -25,7 +25,6 @@ export function useFocusTrap(
       const container = containerRef.current;
       if (!container) return;
 
-      // Handle Escape key
       if (e.key === 'Escape' && onEscape) {
         e.preventDefault();
         onEscape();

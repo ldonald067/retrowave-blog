@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
  */
 function withBodyTextSize(px: string | null, run: () => void) {
   const real = window.getComputedStyle;
-  const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation(((el: Element) => {
+  const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element) => {
     // jsdom rejects `style.font = '-apple-system-body'` as invalid CSS, so the
     // probe is identified by the attribute the module sets on it instead.
     if (
@@ -18,7 +18,7 @@ function withBodyTextSize(px: string | null, run: () => void) {
       return { fontSize: px ?? '' } as CSSStyleDeclaration;
     }
     return real.call(window, el);
-  }) as typeof window.getComputedStyle);
+  });
   try {
     run();
   } finally {

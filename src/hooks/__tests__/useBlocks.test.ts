@@ -100,7 +100,7 @@ describe('useBlocks', () => {
     vi.mocked(requireAuth).mockResolvedValueOnce({
       user: null,
       error: 'You must be logged in.',
-    } as never);
+    });
 
     const { result } = renderHook(() => useBlocks());
 
@@ -158,7 +158,7 @@ describe('useBlocks', () => {
     vi.mocked(requireAuth).mockResolvedValueOnce({
       user: null,
       error: 'You must be logged in.',
-    } as never);
+    });
 
     const { result } = renderHook(() => useBlocks());
 

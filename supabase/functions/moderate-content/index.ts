@@ -3,7 +3,7 @@
 // Set secret: supabase secrets set OPENAI_API_KEY=your_key
 // Set secret: supabase secrets set SITE_URL=https://yourapp.com
 //
-// L3 DESIGN NOTE — INTENTIONAL FAIL-OPEN BEHAVIOR:
+// INTENTIONAL FAIL-OPEN BEHAVIOR:
 // When the OpenAI API is unavailable (missing key, timeout, network error,
 // or non-200 response), this function returns { allowed: true }. This is
 // a deliberate design choice: the client-side regex filter already catches
@@ -12,8 +12,7 @@
 // risk of subtle harmful content slipping through during an outage.
 // The client-side moderation.ts mirrors this same fail-open pattern.
 
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // CORS: only allow the app's origins (not '*'). SITE_URL is the canonical apex
 // (https://retrowaveblog.com); the www host serves the same app, so allow both.
@@ -44,10 +43,11 @@ function corsHeaders(origin: string | null) {
   };
 }
 
-// ── C4 FIX: Server-side URL blocklist ─────────────────────────────────────
-// These lists were previously client-only (src/lib/moderation.ts).
-// A user calling the REST API directly could bypass all URL filtering.
-// Now validated server-side before content is stored.
+// ── URL blocklist ─────────────────────────────────────────────────────────
+// Repeated from src/lib/moderation.ts so the check does not rest on the
+// client's copy of the lists. It is still a client-side gate: the app calls
+// this function before saving a public entry, and an insert sent straight to
+// the REST API never comes here.
 
 const BLOCKED_DOMAINS = [
   // Major porn sites
@@ -124,9 +124,7 @@ const BLOCKED_DOMAINS = [
   'rarbg',
 ];
 
-// M4 FIX: Synced with client-side ADULT_URL_KEYWORDS in src/lib/moderation.ts.
-// Previously only 13 keywords; now matches the full client list so direct
-// API callers can't bypass URL filtering.
+// Kept in sync with ADULT_URL_KEYWORDS in src/lib/moderation.ts.
 const ADULT_URL_KEYWORDS = [
   'porn',
   'xxx',
@@ -264,26 +262,24 @@ function jsonResponse(
   });
 }
 
-// H6 FIX: Max request body size (100 KB)
+// Max request body size (100 KB)
 const MAX_BODY_SIZE = 100_000;
 
-// H7 FIX: OpenAI fetch timeout (5 seconds)
+// OpenAI fetch timeout (5 seconds)
 const OPENAI_TIMEOUT_MS = 5_000;
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   const origin = req.headers.get('origin');
 
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders(origin) });
   }
 
-  // M6 FIX: Reject non-POST methods
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, origin, 405);
   }
 
-  // H6 FIX: Reject oversized request bodies before parsing
+  // Reject oversized request bodies before parsing
   const contentLength = req.headers.get('content-length');
   if (contentLength && parseInt(contentLength, 10) > MAX_BODY_SIZE) {
     return jsonResponse({ error: 'Request body too large' }, origin, 413);
@@ -324,7 +320,7 @@ serve(async (req) => {
       return jsonResponse({ allowed: true, severity: 'clean' }, origin);
     }
 
-    // C4 FIX: Server-side URL validation (runs BEFORE OpenAI to fail fast)
+    // URL check first: it needs no network call
     const urlResult = checkAllUrls(title ?? '', content ?? '', embedded_links);
     if (urlResult) {
       return jsonResponse(urlResult, origin);
@@ -337,7 +333,6 @@ serve(async (req) => {
       return jsonResponse({ allowed: true, severity: 'clean', checked: false }, origin);
     }
 
-    // H7 FIX: Timeout on OpenAI fetch to prevent hung requests
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), OPENAI_TIMEOUT_MS);
 
