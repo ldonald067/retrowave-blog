@@ -4,17 +4,18 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-16. **App Review rejected 1.0 (2)** with three
+Last rewritten 2026-12-20, after a code audit (`258335f`, findings 121–125, all
+fixed; details under "Last done"). **App Review rejected 1.0 (2)** with three
 launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
 iOS 27.2 simulators (`2223156`, UIScene lifecycle since build 3). Capacitor is
 now 8.6.3 (`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (4) is
 uploaded to App Store Connect (2026-12-15 15:59, archived from `855c22c`), not
 yet attached or resubmitted** — see "Next". 1.0 (3) went up earlier that day
-without `ad2b270`; don't attach it. `npm audit` is clean (`5f2993a`). The site serves
-`index-Dhtrq7pq.js` (`cb2e15b`, checked 2026-12-16), as does every simulator (all
-eleven, installed 2026-12-16). Build 4
-carries the earlier `index-CK2fTV8H.js`: it also lacks `04a912d`'s five copy lines.
-Both ship in the next build. A `/mobile` audit on 27.2 (2026-12-12)
+without `ad2b270`; don't attach it. `npm audit` is clean (`5f2993a`). `258335f` builds
+`index-BwO5KFY-.js`, pushed 2026-12-20; every simulator has it (table below).
+Build 4 carries the earlier `index-CK2fTV8H.js`: it lacks `04a912d`'s five copy
+lines, `cb2e15b` and `258335f`. All three ship in the next build; nothing in them
+blocks the resubmission. A `/mobile` audit on 27.2 (2026-12-12)
 passed the keyboard inset (sign-in, composer, profile modal), Dynamic Type and
 safe areas, and fixed both its findings, each iPad-only: the window controls
 covered the header (`56383be`, native) and the splash jumped sideways at
@@ -90,6 +91,21 @@ and limits arrive too soon. Every session:
 
 ## Last done
 
+- **2026-12-20, code audit (React 19, TS, Vite, Supabase, Capacitor, a11y best
+  practice and "AI slop")**, report in the side-session notes
+  (`code-audit-2026-12-19.md`). You picked "fix all but copy": findings 121–125 in
+  the audit plan, one commit `258335f`. What changes for users: the composer now
+  says why a save failed (the hourly limit, offline, a field too long) instead of
+  "couldnt post that" (121); an entry or report is never sent twice on a flaky
+  connection (122). Prod: `20261219000000` applied through the Management API
+  (anon loses seven RPCs, `is_admin()` granted to `authenticated` first, two
+  `search_path`s, 11 policies use `(select auth.uid())`, `pg_graphql` dropped);
+  verified by role privileges, a rolled-back `DO` block as `authenticated`, anon
+  REST calls and the advisors. Edge functions redeployed on `Deno.serve` and
+  `npm:` supabase-js. Seen on the 27.2 iPhone 17 Pro with an approved,
+  reverted `ldonald234` fixture. Skipped by your choice: two copy findings (the
+  moderation messages' corporate voice, "sign in 2 continue ur journey"). Not
+  done: leaked-password protection (Pro plan), the React Compiler (optional).
 - **2026-12-16, /adversarial-review of everything since 2026-10-22** (log in the
   audit plan). Finding 118 (MED) fixed and live in prod: finding 115's fix could be
   bypassed by inserting a block straight into `user_blocks` over REST, then reading
@@ -233,7 +249,8 @@ store side.
 - 2026-10-27: 9 auth users, 9 profiles, 11 entries, 1 reaction, 0 blocks,
   2 reports (0 open), no profile with a private chapter, every `avatar_url` null
   (as of 2026-10-22).
-- Migrations through `20261022010000` are applied (pasted by you).
+- Every migration is applied: through `20261022010000` pasted by you, then
+  `20261216000000` and `20261219000000` through the Management API.
 - `get_blocked_users` (`20261017000000`): SECURITY DEFINER, authenticated only;
   returns names only while the blocked page is public, because a post's owner can
   read reactors' ids. That is safe only because nothing blocks a raw id:
@@ -255,8 +272,15 @@ store side.
   until abuse or volume. Six templates live and equal to the repo, pushed
   2026-10-20 (`node supabase/templates/build.mjs --push`; read back through
   `/v1/projects/<ref>/config/auth`).
-- Edge functions: all three live versions equal the repo (checked 2026-10-22 by
-  download): `delete-account` v5, `notify-report` v9, `moderate-content` v11.
+- Edge functions: all three live versions equal the repo, deployed 2026-12-19:
+  `delete-account` v7, `notify-report` v11, `moderate-content` v13.
+- Function EXECUTE (`20261219000000`, 2026-12-20): anon can call only
+  `get_public_profile`, `is_username_available`, `report_public_post`,
+  `is_post_publicly_visible` and the three trigger functions. Security advisor:
+  21 `authenticated_security_definer_function_executable` WARNs are by design
+  (signed-in RPCs); leaked-password protection off (Pro plan); `content_reports`
+  has RLS and no policy on purpose. Performance advisor: 13 unused indexes and 2
+  unindexed foreign keys, INFO only at this size.
 - How usernames, renames, tombstones, terms and first-run setup work:
   `gotchas.md` → "Supabase and RPCs" and "Auth and email".
 
@@ -314,28 +338,28 @@ Three runtimes now: **iOS 26.5** (the original six iPhones and the iPads),
 be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
-re-check the installed build. All were shut down at the end of 2026-12-16.
+re-check the installed build. All were shut down at the end of 2026-12-20.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `cb2e15b` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `cb2e15b` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `cb2e15b` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `cb2e15b` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `cb2e15b` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `cb2e15b` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `cb2e15b` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `cb2e15b` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `cb2e15b` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `cb2e15b` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `cb2e15b` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `258335f` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `258335f` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `258335f` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `258335f` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `258335f` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `258335f` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `258335f` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `258335f` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `258335f` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `258335f` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `258335f` (Debug) — = iPad15,3 | `ldonald234` |
 
 "Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
 (Debug)" is the Capacitor 8.6.3 commit, build 3; "`f478a9f` (Debug)" adds both
 iPad fixes on top of it (web bundle `index-CK2fTV8H.js`); "`ad2b270` (Debug)"
 adds the iPadOS 27.3 bottom-buttons fix (same bundle); "`855c22c` (Debug)" is
 that code as build 4; "`04a912d` (Debug)" is build 4 plus the copy change
-(bundle `index-DAWMgj8F.js`, CFBundleVersion still 4). "`cb2e15b` (Debug)" adds findings 119–120 (bundle `index-Dhtrq7pq.js`). The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
+(bundle `index-DAWMgj8F.js`, CFBundleVersion still 4). "`cb2e15b` (Debug)" adds findings 119–120 (bundle `index-Dhtrq7pq.js`); "`258335f` (Debug)" adds findings 121–125 (bundle `index-BwO5KFY-.js`, installed in place on all eleven 2026-12-20; only the two iPhone 17 Pros on 27.x were opened after, with their sessions as listed). The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
 one does not.
 The Pro Max kept the build App Review saw (`7fd3229`) until 2026-12-16, when
 the user had it updated; it opened signed out — no `retrodemo` session was stored,
