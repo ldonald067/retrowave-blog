@@ -4,23 +4,19 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-20, after a code audit (`258335f`, findings 121–125, all
-fixed; details under "Last done"). **App Review rejected 1.0 (2)** with three
-launch-crash logs (iPad15,3, iPadOS 27.2). Cause found, fixed and verified on
-iOS 27.2 simulators (`2223156`, UIScene lifecycle since build 3). Capacitor is
-now 8.6.3 (`cce15ee`, fixes a critical `@capacitor/ios` advisory). **1.0 (4) is
-uploaded to App Store Connect (2026-12-15 15:59, archived from `855c22c`), not
-yet attached or resubmitted** — see "Next". 1.0 (3) went up earlier that day
-without `ad2b270`; don't attach it. `npm audit` is clean (`5f2993a`). `258335f` builds
-`index-BwO5KFY-.js`, pushed 2026-12-20; every simulator has it (table below).
-Build 4 carries the earlier `index-CK2fTV8H.js`: it lacks `04a912d`'s five copy
-lines, `cb2e15b` and `258335f`. All three ship in the next build; nothing in them
-blocks the resubmission. A `/mobile` audit on 27.2 (2026-12-12)
-passed the keyboard inset (sign-in, composer, profile modal), Dynamic Type and
-safe areas, and fixed both its findings, each iPad-only: the window controls
-covered the header (`56383be`, native) and the splash jumped sideways at
-hand-off (`f478a9f`, CSS). A third iPad fix, in build 4: iPadOS 27.3's
-enlarge/rotate buttons covered "new entry" (`ad2b270`, native). Mood art is on hold (your call, 2026-09-30) — don't raise it.
+Last rewritten 2026-12-21. In short:
+
+- **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
+  **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
+  attached or resubmitted — step 1 below. Never attach 1.0 (3).
+- **The web is ahead of build 4.** The site and all eleven simulators run
+  `258335f` (`index-BwO5KFY-.js`); build 4 carries `index-CK2fTV8H.js`, without
+  `04a912d` (five copy lines), `cb2e15b` (findings 119–120) and `258335f`
+  (121–125). They ship in the next build and don't hold up the resubmission.
+- **Two follow-ups from the audit** — steps 3 and 4 below.
+- Main is clean and CI is green (422 tests, 49 files); Supabase was
+  `ACTIVE_HEALTHY` on 2026-12-21.
+- Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
 
@@ -33,8 +29,19 @@ enlarge/rotate buttons covered "new entry" (`ad2b270`, native). Mood art is on h
    Compliance prompt appears, the answer is no non-exempt encryption (already
    `ITSAppUsesNonExemptEncryption` NO).
 2. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
-   on 2026-12-15 (management API); it paused once this month, and the
+   on 2026-12-21 (management API); it paused once this month, and the
    reviewer's `retrodemo` account depends on it.
+3. **Move off Supabase's legacy API keys — a task for one new chat, with you.**
+   The three edge functions still use them, and so does the report webhook going by
+   its migration (check the live trigger); the site, build 4 and the keep-awake job already use the publishable key. Agent: read
+   the memory note `legacy-jwt-key-retirement` first, for the order and why. Do it
+   before resubmitting or after the review ends, not during.
+4. **Check what `258335f` and `20261219000000` touched.** First run
+   `supabase/tests/privacy_smoke.sql` (read-only; last run 2026-12-16, before 11
+   policies were rewritten; on 2026-12-21 the keychain prompt blocked it). Then,
+   with your OK, exercise the writes in the app: only a refused 11th entry has been
+   tried since. Not yet: a save that succeeds, an edit, a delete, a reaction, a
+   report with its email, an account deletion (`rainbowpudding1` is free).
 
 What was uploaded (2026-12-15 15:59, `xcodebuild -exportArchive` with
 `destination` `upload`, log said "Upload succeeded."):
@@ -91,118 +98,29 @@ and limits arrive too soon. Every session:
 
 ## Last done
 
-- **2026-12-20, code audit (React 19, TS, Vite, Supabase, Capacitor, a11y best
-  practice and "AI slop")**, report in the side-session notes
-  (`code-audit-2026-12-19.md`). You picked "fix all but copy": findings 121–125 in
-  the audit plan, one commit `258335f`. What changes for users: the composer now
-  says why a save failed (the hourly limit, offline, a field too long) instead of
-  "couldnt post that" (121); an entry or report is never sent twice on a flaky
-  connection (122). Prod: `20261219000000` applied through the Management API
-  (anon loses seven RPCs, `is_admin()` granted to `authenticated` first, two
-  `search_path`s, 11 policies use `(select auth.uid())`, `pg_graphql` dropped);
-  verified by role privileges, a rolled-back `DO` block as `authenticated`, anon
-  REST calls and the advisors. Edge functions redeployed on `Deno.serve` and
-  `npm:` supabase-js. Seen on the 27.2 iPhone 17 Pro with an approved,
-  reverted `ldonald234` fixture. Skipped by your choice: two copy findings (the
-  moderation messages' corporate voice, "sign in 2 continue ur journey"). Not
-  done: leaked-password protection (Pro plan), the React Compiler (optional).
-- **2026-12-16, /adversarial-review of everything since 2026-10-22** (log in the
-  audit plan). Finding 118 (MED) fixed and live in prod: finding 115's fix could be
-  bypassed by inserting a block straight into `user_blocks` over REST, then reading
-  the name from `get_blocked_users`. `20261216000000` (applied through the
-  Management API) drops that INSERT policy and grant; verified read-only, and all
-  10 privacy smoke checks pass. No real block was made to test it (prod write).
-  Then the two LOWs: the privacy page now names YouTube (finding 119, `2fabe39`),
-  and reacting to an entry deleted elsewhere says "~ that entry is gone ~" instead
-  of "reacting too fast" (finding 120, `cb2e15b`; the 42501 reproduced in prod, and
-  the message seen on the 27.2 iPhone 17 Pro with an approved `ldonald234` fixture,
-  re-diffed clean). The bundle is now `index-Dhtrq7pq.js`, installed on all eleven
-  simulators; build 4 carries an older one, so it ships in the
-  next build.
-- **2026-12-15, five generic copy lines rewritten** (`04a912d`, live on the web,
-  not in build 4). An "AI slop" review found the app mostly authored; the real
-  tells were app-store taglines in ur-speak. Changed: intro slides 1 and 3, the
-  profile editor subtitle, the delete heading ("leaving 4 good?") and the email
-  placeholder (`glitterqueen2005@example.com`). Your call from that review: the
-  2005 theme beats "looks AI-made" — sparkles, emoji, pastels and boxed sections
-  stay. Seen on the 17e with the new build; the settings subtitle is unchanged.
-- **2026-12-10, `npm audit` 26 → 0** (`5f2993a`). In-range fixes (`ws` 8.23.2,
-  vite, vitest, …); rimraf 6.1.4 within the Capacitor CLI's range; `tar`
-  overridden to `^8.1.7` for `@capacitor/cli` only, since even its 9.1.1 asks
-  for `^7` — drop the `overrides` block once a CLI release takes tar 8; sharp
-  0.35.6. The built bundle is unchanged, so no reinstall was needed.
-  **`scripts/generate-icons.mjs` would overwrite the themed splash** from
-  `32138fe` with its old flat one — run it only for the icons.
-- **2026-12-10, Capacitor 8.1 → 8.6.3** (every `@capacitor/*` at its latest
-  8.x). Fixes the critical GHSA-rvm3-566m-v7fv ("remote content can be loaded at
-  the app origin"): `@capacitor/ios` 8.0.0–8.4.2 and 8.5.0 are affected, 8.4.3
-  and 8.5.1+ patched. `npm audit --omit=dev` no longer lists it. The native code is `capacitor-swift-pm`, pinned `exact`
-  in `CapApp-SPM/Package.swift`; `npx cap sync ios` moves the pin. Xcode then
-  kept reusing 8.1's precompiled module ("cannot find 'SceneDelegateProxy'")
-  until `ios/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules`
-  was deleted. `SceneDelegate.swift` is now 8.5's template: window and the one
-  `CAPBridgeViewController` made in code, callbacks to `SceneDelegateProxy`;
-  Info.plist drops `UISceneStoryboardFile` (with it iOS builds a second, unused
-  bridge). **Seen on iOS 27.2, iPhone 17 Pro and iPad Air 11 M3 (Debug, build
-  still 3):** one `Loading app at` per launch; `#/u/retrodemo` cold and warm;
-  the expired-link toast; `appStateChange` false → true; a song link opens the
-  Safari sheet; status bar. The launch `JS Eval error` is gone on iPhone (iPad
-  still logs two). **The signed 1.0 (3) archive predates this and still ships
-  8.1: re-archive before any upload** (3 was never uploaded, so it can stay 3).
-- **2026-12-10, App Review crash → build 1.0 (3)** (`2223156`). All three logs:
-  `EXC_BREAKPOINT` in
-  `___UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption_block_invoke`
-  0.05–0.09s after launch. iOS 27 asserts when an app built with its SDK has no
-  scene manifest. Our simulators never showed it because the only runtime was
-  **iOS 26.5**, which just logs "`UIScene` lifecycle will soon be required". The
-  iOS 27.2 runtime is now installed, and on it the old `main` crashed on an iPad
-  Air 11 M3 (= iPad15,3) and an iPhone 17 Pro with the same frames.
-  Fix: `UIApplicationSceneManifest` (one scene, storyboard `Main`) plus
-  `SceneDelegate.swift`, which forwards URL opens (cold start via
-  `connectionOptions`, and while running) and universal links to
-  `ApplicationDelegateProxy`. Capacitor 8.5 ships a `SceneDelegateProxy`; we are
-  on 8.1, so the fix uses the app-level proxy (see "Open work").
-  **Seen on iOS 27.2, iPad and iPhone:** cold launch; `#/u/retrodemo` at cold
-  start and while running; the expired-link toast; background → resume
-  (`appStateChange` false → true); status bar; one bridge per launch. With
-  Supabase back, the cold-start link showed `retrodemo`'s live page.
-- **2026-12-10, Supabase was paused** (`INACTIVE`; its hostname stopped
-  resolving on 2026-12-04) although the daily pings passed through 2026-12-03,
-  so the keep-awake ping no longer guarantees it. Pings failed 12-04 to 12-10.
-  You restored it the same day; why it paused is not known.
-- **2026-11-03:** the keep-awake job now commits when the repo has been quiet
-  for 45 days (`24e692b`); a manual run with `idle_days=0` pushed `d023f18`,
-  proving it. Daily pings 10-28 to 11-03 all passed, 19:20–23:10 UTC.
-- **2026-10-28:** public entries now show their song and mood (`bfd1f18`).
-  The public page had dropped both although `get_public_profile` returns them.
-  The song is a one-line link ("♫ title ↗") on the left of the report row, so
-  it adds no height; the mood joins the date band. Seen signed out on the Pro
-  and SE on `retrodemo`'s "my first entry!!", and live on the site. **YouTube
-  playback now seen:** a tap opens the in-app Safari sheet and the video
-  autoplays muted. The reviewed app still lacks this; it ships in the next build.
-- **2026-10-28:** the keep-awake ping ran and passed — GitHub fired the 15:17
-  UTC schedule at 20:21, so expect scheduled runs hours late.
-- **2026-10-27:** `.github/workflows/keep-supabase-awake.yml` (`2ac10bc`) —
-  one anonymous REST read a day; the first run on GitHub passed.
-- **2026-10-22, App Store Connect:** filled in with you. Every answer (privacy
-  labels, age rating 13+ by override, category, copyright, content rights,
-  screenshots at 1206 × 2622) is recorded in `docs/app-store-submission-guide.md`
-  Parts 2–4 and 6.
-- **2026-10-22, site:** the privacy page says the data is stored in the US
-  (`e6f4482`); the terms page credits the four CC BY 4.0 avatar styles (section
-  8, `7fd3229`). Both checked live.
-- **2026-10-22, app:** the avatar picker no longer offers "Glass", which
-  DiceBear 7.x answers 404 (`7fd3229`, seen on the 17e, editor closed unsaved).
-  A private chapter whose last entry is deleted or moved out drops out of
-  `private_chapters` (`1242015`, seen on the 17e with a fixture you approved,
-  prod re-diffed clean).
-- **2026-10-22, builds:** 1.0 (1) and 1.0 (2) uploaded. The team has no
-  registered devices, so the archive is built unsigned and the App Store export
-  signs it (guide Part 1).
-- Earlier on 2026-10-22: findings 113–117 fixed (reactions honour blocks;
-  `toggle_user_block` unblock-only; one toast per double tap; logout offline
-  message; named rate limits) and the four open simulator checks passed —
-  details in the audit plan.
+History is in the audit plan and `git log`; only what still matters is here.
+
+- **2026-12-20, code audit → findings 121–125** (`258335f`, live). The composer
+  names why a save failed (hourly limit, offline, field too long); entries and
+  reports are sent once, never retried; prod grants, policies and `search_path`
+  tightened and `pg_graphql` dropped (`20261219000000`); edge functions on
+  `Deno.serve` and `npm:` supabase-js; guest-mode leftovers removed; `src/` linted
+  with type information. The hourly-limit message was seen on the 27.2 iPhone 17
+  Pro with an approved fixture, since deleted. **Skipped by you:** two copy
+  findings (the moderation messages' corporate voice, "sign in 2 continue ur
+  journey"). **Not done:** the React Compiler (optional).
+- **2026-12-16, /adversarial-review → findings 118–120** (`20261216000000`,
+  `2fabe39`, `cb2e15b`).
+- **2026-12-15, five copy lines** (`04a912d`). Your call from that review: the
+  2005 theme beats "looks AI-made" — sparkles, emoji, pastels and boxes stay.
+- **2026-12-10 to 12-15, the crash and build 4:** UIScene lifecycle (`2223156`),
+  Capacitor 8.6.3 (`cce15ee`), three iPad fixes (`56383be`, `f478a9f`,
+  `ad2b270`), `npm audit` 26 → 0 (`5f2993a`; drop the `tar` override in
+  `package.json` once a Capacitor CLI release takes tar 8).
+- **2026-10-28, public entries show their song and mood** (`bfd1f18`). The build
+  App Review saw lacks this; build 4 has it.
+- **2026-10-22, App Store Connect filled in with you.** Every answer is in
+  `docs/app-store-submission-guide.md` Parts 2–4 and 6.
 
 Still not seen: the offline banner (real device). The new email footer has not
 been seen in an inbox.
@@ -241,7 +159,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 420 tests across 49 files.** `npm run check` = CI.
+- **CI green, 422 tests across 49 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
 
 ## Prod state worth knowing (checked by query)
@@ -274,7 +192,7 @@ store side.
   `/v1/projects/<ref>/config/auth`).
 - Edge functions: all three live versions equal the repo, deployed 2026-12-19:
   `delete-account` v7, `notify-report` v11, `moderate-content` v13.
-- Function EXECUTE (`20261219000000`, 2026-12-20): anon can call only
+- SECURITY DEFINER EXECUTE (`20261219000000`, 2026-12-20): anon can call only
   `get_public_profile`, `is_username_available`, `report_public_post`,
   `is_post_publicly_visible` and the three trigger functions. Security advisor:
   21 `authenticated_security_definer_function_executable` WARNs are by design
@@ -286,6 +204,12 @@ store side.
 
 ## Open work, smaller
 
+- **Doc corrections waiting for your OK** (auto mode blocked the edit 2026-12-21):
+  audit plan rows 124–125 (the auth wall was checked on the 27.3 iPhone, not the
+  27.2; the moderation stats show 2 requests, 2 successes, not which was which) and
+  a log entry for the audit; `preflight.md` still lists path aliases, which are gone;
+  `feature.md` says `withRetry` on every call, but never on an insert or a report;
+  `migration.md` needs `(select auth.uid())` and `revoke … from public, anon`.
 - Left as is: finding 52 (SE feed slot); SE max-text composer can scroll the
   field away. Ban not implemented (restore finding 43's sentence only if built).
 - Never exercised: a long feed. (YouTube playback was seen 2026-10-28 from the
@@ -326,7 +250,7 @@ store side.
 | `blankslate`, `ldonald234_xanga`                 | 1 entry each (2026-10-18) — no longer `EmptyState` fixtures                                                   |
 | `rainbowpudding` (`nonoabc2345@gmail.com`)       | Zero posts, display name "Yes"; **screenshot 06** account. Don't post from it                                 |
 | `rainbowpudding1` (`nonoabc2345+hook@gmail.com`) | Zero posts, display name "Yes" — the one empty account free to use as a fixture                               |
-| `simrenamed` (a `nonoabc2345+…` address)         | Throwaway (2026-10-22): private, 0 entries, display name "s"; rename-locked to 2026-11-21, `whatsup` reserved |
+| `simrenamed` (a `nonoabc2345+…` address)         | Throwaway (2026-10-22): private, 0 entries, display name "s"; `whatsup` reserved                           |
 
 Gmail `+` addresses reach the same inbox and count as new accounts.
 
@@ -354,16 +278,14 @@ re-check the installed build. All were shut down at the end of 2026-12-20.
 | iPhone 17 Pro (iOS 27.3)   | 27.3    | `258335f` (Debug)              | signed out   |
 | iPad Air 11 M3 (iOS 27.3)  | 27.3    | `258335f` (Debug) — = iPad15,3 | `ldonald234` |
 
-"Scene fix (Debug)" is `2223156`'s code built before the bump to 3; "Cap 8.6.3
-(Debug)" is the Capacitor 8.6.3 commit, build 3; "`f478a9f` (Debug)" adds both
-iPad fixes on top of it (web bundle `index-CK2fTV8H.js`); "`ad2b270` (Debug)"
-adds the iPadOS 27.3 bottom-buttons fix (same bundle); "`855c22c` (Debug)" is
-that code as build 4; "`04a912d` (Debug)" is build 4 plus the copy change
-(bundle `index-DAWMgj8F.js`, CFBundleVersion still 4). "`cb2e15b` (Debug)" adds findings 119–120 (bundle `index-Dhtrq7pq.js`); "`258335f` (Debug)" adds findings 121–125 (bundle `index-BwO5KFY-.js`, installed in place on all eleven 2026-12-20; only the two iPhone 17 Pros on 27.x were opened after, with their sessions as listed). The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
+Every simulator has the same Debug build (bundle `index-BwO5KFY-.js`,
+CFBundleVersion 4), installed in place 2026-12-20. Only the two iPhone 17 Pros on
+27.x were opened afterwards, so the other sessions are as last seen on 12-16.
+Pick devices by UDID: names repeat across runtimes (27.2 and 27.3 each have
+their own unused iPhone 17, 17e, Air and iPad A16).
+The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
 one does not.
-The Pro Max kept the build App Review saw (`7fd3229`) until 2026-12-16, when
-the user had it updated; it opened signed out — no `retrodemo` session was stored,
-though its August data survived the install. The Pro Max
+The Pro Max
 on 26.5 cannot reproduce Apple's crash; install a build on a 27.2 device for
 that. Simulator.app is not installed in this Xcode, yet the software keyboard
 appears if you boot with `simctl` and tap through the simulator tool without
