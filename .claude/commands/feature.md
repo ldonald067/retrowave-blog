@@ -146,7 +146,7 @@ if a silent failure would look like a CSS bug, `nativeOnly` if it is decorative
 - [ ] Passes product philosophy gate
 - [ ] `requireAuth()` on authenticated operations
 - [ ] `toUserMessage()` on all error displays
-- [ ] `withRetry(async () => ...)` on Supabase calls
+- [ ] `withRetry(async () => ...)` on Supabase reads and idempotent writes only — a retried insert can save twice
 - [ ] SQL migrations have RLS + `NOTIFY pgrst` (see `/migration`)
 - [ ] `database.ts` types match SQL (see `/migration`)
 - [ ] UI uses theme variables, 44px touch targets

@@ -93,7 +93,7 @@ cmp before.js after.js   # identical = formatting only
 | `Property 'X' does not exist on type 'Y'`                         | Missing field in `database.ts` types                                 | Add the field to `Row`, `Insert`, and/or `Update` in `src/types/database.ts`                       |
 | `Argument of type 'X' is not assignable to parameter of type 'Y'` | RPC type mismatch                                                    | Verify `Args` and `Returns` in `database.ts` match the SQL function signature                      |
 | `Type 'PromiseLike<...>' is missing`                              | Forgot `async () =>` wrapper in `withRetry()`                        | Wrap: `withRetry(async () => supabase.from(...))`                                                  |
-| `Cannot find module '@/...'` or `@components/...`                 | Path alias issue                                                     | Check `tsconfig.json` paths — aliases are `@/*`, `@components/*`, `@hooks/*`, `@utils/*`, `@lib/*` |
+| `Cannot find module '@/...'` or `@components/...`                 | There are no path aliases (removed 2026-12-19)                       | Use a relative import                                                                              |
 
 ### `noUncheckedIndexedAccess` Patterns
 

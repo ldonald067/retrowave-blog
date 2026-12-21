@@ -21,10 +21,12 @@ Name: `supabase/migrations/YYYYMMDDHHMMSS_descriptive_name.sql`
 ```sql
 -- New tables:
 ALTER TABLE public.new_table ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "..." ON public.new_table FOR SELECT USING (user_id = auth.uid());
+CREATE POLICY "..." ON public.new_table FOR SELECT USING (user_id = (select auth.uid()));
 
 -- Mutation RPCs:
 GRANT EXECUTE ON FUNCTION public.my_function TO authenticated;
+-- Unless signed-out visitors need it (anon has a direct grant AND inherits PUBLIC):
+REVOKE EXECUTE ON FUNCTION public.my_function FROM public, anon;
 
 -- Always end with:
 NOTIFY pgrst, 'reload schema';

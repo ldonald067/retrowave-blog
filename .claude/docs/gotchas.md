@@ -97,6 +97,7 @@ section they belong to — not at the bottom.
 - PostgREST parses `jsonb` returns into objects automatically.
 - The `get_posts_result` composite type must be **dropped and recreated** to add a column; `ALTER TYPE ADD ATTRIBUTE` fails while dependent functions exist.
 - **The advisors are on the Management API:** `GET /v1/projects/<ref>/advisors/security` and `/performance` (slow; give curl 150 s). Edge function invocation counts: `GET /v1/projects/<ref>/analytics/endpoints/functions.combined-stats?interval=15min&function_id=<id>`. `logs.all` is removed, and the new `logs` endpoint does not know `function_edge_logs` or `edge_logs`.
+- **Some Management API reads return secrets.** `GET /v1/projects/<ref>/postgrest` includes `jwt_secret` in plain text. Never print a config response whole: pipe it through a filter that names the fields you want. Key status without values is at `/config/auth/signing-keys`.
 - **Never rate-limit a table by selecting from it inside its own policy** — Postgres raises `42P17` infinite recursion (finding 36: no reaction ever saved). Count in a `SECURITY DEFINER` function instead, like `recent_reaction_count`.
 - **The Management API query endpoint returns only the last statement's result.** Send one statement at a time, or `union` checks. For SQL with quotes, build the JSON body in Python and pass `--data @file`.
 - **The keychain sometimes returns an empty Management API token** with no error, and the API then answers `Format is Authorization: Bearer [token]`, which reads like an outage. Check `${#TOKEN}` first. The CLI is at `node_modules/.bin/supabase`, not on PATH.
@@ -126,6 +127,8 @@ section they belong to — not at the bottom.
 
 ## Session storage and lifecycle (iOS)
 
+- [2026-12-10 /ios] **After a Capacitor bump, Xcode can keep the old precompiled module** ("cannot find 'SceneDelegateProxy'"). Delete `ios/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules`. The native code is `capacitor-swift-pm`, pinned `exact` in `CapApp-SPM/Package.swift`; `npx cap sync ios` moves the pin.
+- [2026-12-10 /ios] **Keep `UISceneStoryboardFile` out of `Info.plist`.** `SceneDelegate.swift` makes the window and the one bridge in code; with the key iOS builds a second, unused bridge. Expect one `Loading app at` per launch.
 - [2026-09-30 /feature] **supabase-js reports `SIGNED_IN` every time the page becomes visible** (`_onVisibilityChanged` → `_recoverAndRefresh`), in the app and on the web. `useAuth` refetches the profile for it, so anything keyed on the `profile` object sees every return to the app. A new object with the same row made `ProfileModal` re-sync every field — unsaved edits wiped by 5s in another app — and re-applying the saved theme undid live previews (finding 80). `fetchProfile` now keeps the loaded object when the row is unchanged.
 - [2026-09-30 /feature] **`getSession()` returns an error offline without ending the session** — an `AuthRetryableFetchError`, with the session kept to retry. Only a non-retryable error is an expiry (finding 82).
 
@@ -173,6 +176,7 @@ section they belong to — not at the bottom.
 
 ## Icons and performance
 
+- **`scripts/generate-icons.mjs` would overwrite the themed splash** from `32138fe` with its old flat one. Run it only for the icons.
 - **pepicons** (Pop!) for functional icons. Only 11 are imported, for tree-shaking — a new one needs a named import in `Pepicon.tsx` _and_ a `usedIcons` entry.
 - **react-old-icons** fetches `.webp` from GitHub at runtime, so decorative icons do not render offline.
 - Main chunk `index-*.js` is ~328 KB raw / ~101 KB gzipped, ~906 KB of JS in total, ~76% on the critical path (2026-09-16). Re-run `npm run build` rather than trusting these. On Capacitor the bytes are local, so cold start is JS parse/eval — see `/ios`.

@@ -46,9 +46,9 @@ ios/               # Capacitor iOS app
 ## Production (read before touching the database)
 
 **`supabase db push` does not work here.** The hosted Postgres refuses the CLI's
-login-role creation, so migrations are applied by pasting SQL into the dashboard
-SQL editor. A migration existing in `supabase/migrations/` therefore does NOT
-mean it is live.
+login-role creation, so migrations are applied by hand: pasted into the dashboard
+SQL editor, or sent to the Management API endpoint below. A migration existing in
+`supabase/migrations/` therefore does NOT mean it is live.
 
 **NEVER trust the migration files as a description of prod.** The
 `supabase_migrations.schema_migrations` table holds 1 row out of 40+ — it was
@@ -66,6 +66,9 @@ curl -s -X POST "https://api.supabase.com/v1/projects/$(cat supabase/.temp/proje
   -d '{"query":"select column_name from information_schema.columns where table_name='"'"'profiles'"'"';"}'
 ```
 
+Never print a Management API config response whole: `/postgrest` returns the JWT
+secret. Filter for the fields you need.
+
 Prod also carries columns that exist in no migration (`birthdate`, `about`,
 `terms_accepted_date`) — see `20260729010000_capture_undocumented_prod_state.sql`.
 Dashboard-created state (Database Webhooks) is recorded in migrations too; it is
@@ -73,7 +76,7 @@ config that would otherwise be invisible to the repo.
 
 ## Data Flow
 
-`App.tsx` → hooks → `requireAuth()` → `withRetry(async () => supabase.rpc(...))` → `toUserMessage(error)` on failure. Auth gates, post CRUD, chapter filtering, and modals all live in App.tsx.
+`App.tsx` → hooks → `requireAuth()` → `withRetry(async () => supabase.rpc(...))` → `toUserMessage(error)` on failure. Skip `withRetry` for a write that isn't idempotent (a new entry, a report): a lost response would send it twice. Auth gates, post CRUD, chapter filtering, and modals all live in App.tsx.
 
 ## Skills
 

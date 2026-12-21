@@ -32,16 +32,15 @@ Last rewritten 2026-12-21. In short:
    on 2026-12-21 (management API); it paused once this month, and the
    reviewer's `retrodemo` account depends on it.
 3. **Move off Supabase's legacy API keys — a task for one new chat, with you.**
-   The three edge functions still use them, and so does the report webhook going by
-   its migration (check the live trigger); the site, build 4 and the keep-awake job already use the publishable key. Agent: read
+   The three edge functions and the report webhook (`notify_on_report`, checked
+   live 2026-12-21) still use them; the site, build 4 and the keep-awake job already use the publishable key. Agent: read
    the memory note `legacy-jwt-key-retirement` first, for the order and why. Do it
    before resubmitting or after the review ends, not during.
-4. **Check what `258335f` and `20261219000000` touched.** First run
-   `supabase/tests/privacy_smoke.sql` (read-only; last run 2026-12-16, before 11
-   policies were rewritten; on 2026-12-21 the keychain prompt blocked it). Then,
-   with your OK, exercise the writes in the app: only a refused 11th entry has been
-   tried since. Not yet: a save that succeeds, an edit, a delete, a reaction, a
-   report with its email, an account deletion (`rainbowpudding1` is free).
+4. **Exercise the writes `258335f` and `20261219000000` touched**, in the app and
+   with your OK. The 10 privacy smoke checks pass on prod (2026-12-21), but only a
+   refused 11th entry has been tried in the app since. Not yet: a save that
+   succeeds, an edit, a delete, a reaction, a report with its email, an account
+   deletion (`rainbowpudding1` is free).
 
 What was uploaded (2026-12-15 15:59, `xcodebuild -exportArchive` with
 `destination` `upload`, log said "Upload succeeded."):
@@ -164,9 +163,9 @@ store side.
 
 ## Prod state worth knowing (checked by query)
 
-- 2026-10-27: 9 auth users, 9 profiles, 11 entries, 1 reaction, 0 blocks,
-  2 reports (0 open), no profile with a private chapter, every `avatar_url` null
-  (as of 2026-10-22).
+- 2026-12-21: 9 auth users, 9 profiles, 11 entries, 1 reaction, 0 blocks,
+  2 reports. On 2026-10-22 no profile had a private chapter and every
+  `avatar_url` was null.
 - Every migration is applied: through `20261022010000` pasted by you, then
   `20261216000000` and `20261219000000` through the Management API.
 - `get_blocked_users` (`20261017000000`): SECURITY DEFINER, authenticated only;
@@ -204,12 +203,6 @@ store side.
 
 ## Open work, smaller
 
-- **Doc corrections waiting for your OK** (auto mode blocked the edit 2026-12-21):
-  audit plan rows 124–125 (the auth wall was checked on the 27.3 iPhone, not the
-  27.2; the moderation stats show 2 requests, 2 successes, not which was which) and
-  a log entry for the audit; `preflight.md` still lists path aliases, which are gone;
-  `feature.md` says `withRetry` on every call, but never on an insert or a report;
-  `migration.md` needs `(select auth.uid())` and `revoke … from public, anon`.
 - Left as is: finding 52 (SE feed slot); SE max-text composer can scroll the
   field away. Ban not implemented (restore finding 43's sentence only if built).
 - Never exercised: a long feed. (YouTube playback was seen 2026-10-28 from the
