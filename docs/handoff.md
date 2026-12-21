@@ -14,7 +14,7 @@ Last rewritten 2026-12-21. In short:
   `04a912d` (five copy lines), `cb2e15b` (findings 119–120), `258335f`
   (121–125) and `fdea33e` + `7408351` + `90f7644` (126–136). They ship in
   the next build and don't hold up the resubmission.
-- **Two follow-ups from the audit** — steps 3 and 4 below.
+- **Three follow-ups from the audits** — steps 3, 4 and 5 below.
 - Main is clean and CI is green (437 tests, 51 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
@@ -42,6 +42,9 @@ Last rewritten 2026-12-21. In short:
    refused 11th entry has been tried in the app since. Not yet: a save that
    succeeds, an edit, a delete, a reaction, a report with its email, an account
    deletion (`rainbowpudding1` is free).
+5. **Fix the open findings from the security audit of 2026-12-21.** Details are in
+   the memory note `security-audit-open-findings`, not here, because this repo is
+   public. Each prod change needs your OK.
 
 What was uploaded (2026-12-15 15:59, `xcodebuild -exportArchive` with
 `destination` `upload`, log said "Upload succeeded."):
@@ -171,6 +174,8 @@ store side.
   lifecycle since build 3.
 - **CI green, 437 tests across 51 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
+  It also runs the Supabase GitHub integration against prod, which does nothing
+  while `db.migrations.enabled` is false (`gotchas.md` → "Supabase and RPCs").
 
 ## Prod state worth knowing (checked by query)
 
