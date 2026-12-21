@@ -10,12 +10,12 @@ Last rewritten 2026-12-21. In short:
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
 - **The web is ahead of build 4.** The site and all eleven simulators run
-  `7408351` (`index-nt5aYprE.js`); build 4 carries `index-CK2fTV8H.js`, without
+  `90f7644` (`index-DFrHp1Dh.js`); build 4 carries `index-CK2fTV8H.js`, without
   `04a912d` (five copy lines), `cb2e15b` (findings 119–120), `258335f`
-  (121–125) and `fdea33e` + `7408351` (the visual audit, 126–135). They ship in
+  (121–125) and `fdea33e` + `7408351` + `90f7644` (126–136). They ship in
   the next build and don't hold up the resubmission.
 - **Two follow-ups from the audit** — steps 3 and 4 below.
-- Main is clean and CI is green (430 tests, 50 files); Supabase was
+- Main is clean and CI is green (437 tests, 51 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -100,13 +100,16 @@ and limits arrive too soon. Every session:
 
 History is in the audit plan and `git log`; only what still matters is here.
 
-- **2026-12-21, visual audit → findings 126–135** (`fdea33e`, `7408351`, live).
+- **2026-12-21, visual audit → findings 126–136** (`fdea33e`, `7408351`,
+  `90f7644`, live).
   The two that mattered: a private chapter let phones slide the page sideways,
   and search, chapters and counts only covered the 20 loaded entries. Checked on
   a local mock backend with 64 entries (`gotchas.md` → "Simulator and
   verification" says how), which needs no sign-in and no prod data. **Not
   looked at:** intro slides 2–4, first-run setup, the report dialog, hover
-  states. **Not exercised on prod:** the entry count for a journal over 20.
+  states. **Not exercised on prod**, where no
+  journal is big enough: the entry count over 20, and search inside an entry over
+  500 characters.
 - **2026-12-20, code audit → findings 121–125** (`258335f`, live). The composer
   names why a save failed (hourly limit, offline, field too long); entries and
   reports are sent once, never retried; prod grants, policies and `search_path`
@@ -166,7 +169,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 430 tests across 50 files.** `npm run check` = CI; lint is type-aware.
+- **CI green, 437 tests across 51 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
 
 ## Prod state worth knowing (checked by query)
@@ -213,8 +216,6 @@ store side.
 
 - Left as is: finding 52 (SE feed slot); SE max-text composer can scroll the
   field away. Ban not implemented (restore finding 43's sentence only if built).
-- **Search misses words past an entry's first 500 characters**, because the feed
-  RPC cuts `content` there. Fixing it means searching on the server.
 - "your" is still in a few in-app lines ("~ your journal is empty ~", "~ set your
   status ~", "showing your full archive"); finding 133 did the public page only.
 - YouTube playback was seen 2026-10-28 from the public page; the feed's thumbnail
@@ -271,19 +272,19 @@ re-check the installed build. All were shut down at the end of 2026-12-21.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `7408351` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `7408351` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `7408351` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `7408351` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `7408351` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `7408351` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `7408351` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `7408351` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `7408351` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `7408351` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `7408351` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `90f7644` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `90f7644` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `90f7644` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `90f7644` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `90f7644` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `90f7644` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `90f7644` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `90f7644` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `90f7644` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `90f7644` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `90f7644` (Debug) — = iPad15,3 | `ldonald234` |
 
-Every simulator has the same Debug build (bundle `index-nt5aYprE.js`,
+Every simulator has the same Debug build (bundle `index-DFrHp1Dh.js`,
 CFBundleVersion 4), installed in place 2026-12-21. Only the 27.2 iPhone 17 Pro
 was opened afterwards, so the other sessions are as last seen before that.
 Pick devices by UDID: names repeat across runtimes (27.2 and 27.3 each have
