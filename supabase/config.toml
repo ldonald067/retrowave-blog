@@ -52,7 +52,15 @@ max_client_conn = 100
 
 [db.migrations]
 # If disabled, migrations will be skipped during a db push or reset.
-enabled = true
+#
+# Keep this false. The Supabase GitHub integration treats `main` as the
+# production branch: every push runs each migration that is not in prod's history
+# table, on prod. That table lists 1 of these files, because they are applied by
+# hand, so it would replay the lot. Until 2026-12-21 it failed on the first one,
+# rolled back, and showed as a red "Supabase Preview" check.
+# For the same reason, do not add a [remotes.*] entry for prod (it would push the
+# settings in this file) or [functions.*] entries (it would deploy them).
+enabled = false
 # Specifies an ordered list of schema files that describe your database.
 # Supports glob patterns relative to supabase directory: "./schemas/*.sql"
 schema_paths = []
