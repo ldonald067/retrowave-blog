@@ -178,11 +178,16 @@ function PostList({
     prevCountRef.current = posts.length;
   }, [posts.length]);
 
+  // Measured heights are stored under this key. Without it that is the index, so
+  // deleting, adding or filtering entries left each card with the height of the
+  // one that used to be there: cards overlapped by up to 148px.
+  const getItemKey = useCallback((index: number) => posts[index]?.id ?? index, [posts]);
   // eslint-disable-next-line react-hooks/incompatible-library -- tanstack-virtual is not React Compiler compatible. The compiler is not installed; the lint rules keep the code ready for it
   const virtualizer = useVirtualizer({
     count: posts.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => ESTIMATED_POST_HEIGHT,
+    getItemKey,
     overscan: VIRTUAL_OVERSCAN,
   });
 
