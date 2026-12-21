@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useAuth } from './hooks/useAuth';
 import { usePosts } from './hooks/usePosts';
+import { useFullEntryText } from './hooks/useFullEntryText';
 import { useToast } from './hooks/useToast';
 import { useReactions } from './hooks/useReactions';
 import Header from './components/Header';
@@ -321,7 +322,7 @@ function PostList({
         )}
 
         {/* End-of-list indicator */}
-        {!hasMore && posts.length > 0 && (
+        {!hasMore && !loadMoreError && posts.length > 0 && (
           <div className="text-center pt-3 sm:py-6">
             <p
               className="text-xs"
@@ -594,6 +595,11 @@ function AppInner() {
     setMoodFilter('');
   }
 
+  // Entries arrive as 500-character excerpts. A search gets the rest of the long
+  // ones, after the last page is in so there is one thing to wait for at a time.
+  const fullText = useFullEntryText(posts, searchQuery.trim() !== '' && !hasMore, user?.id ?? null);
+  const textOf = fullText.textOf;
+
   const visiblePosts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const nextPosts = chapterFilteredPosts.filter((post) => {
@@ -603,7 +609,7 @@ function AppInner() {
       if (moodFilter && post.mood !== moodFilter) return false;
       if (!query) return true;
 
-      const haystack = [post.title, post.content, post.author, post.chapter, post.mood, post.music]
+      const haystack = [post.title, textOf(post), post.author, post.chapter, post.mood, post.music]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -619,7 +625,15 @@ function AppInner() {
       }
       return new Date(right.created_at).getTime() - new Date(left.created_at).getTime();
     });
-  }, [chapterFilteredPosts, searchQuery, visibilityFilter, musicFilter, moodFilter, sortFilter]);
+  }, [
+    chapterFilteredPosts,
+    searchQuery,
+    textOf,
+    visibilityFilter,
+    musicFilter,
+    moodFilter,
+    sortFilter,
+  ]);
   const hasFeedFilters = Boolean(
     searchQuery.trim() ||
     visibilityFilter !== 'all' ||
@@ -634,8 +648,10 @@ function AppInner() {
   // them now brings in the rest of the journal, a page at a time. Opening the
   // panel counts too: its mood list is built from what is loaded.
   const viewIsNarrowed = chapterFilter !== null || hasFeedFilters;
-  const archiveIncomplete = viewIsNarrowed && hasMore;
-  const loadingArchive = archiveIncomplete && !loadMoreError;
+  const archiveIncomplete = (viewIsNarrowed && hasMore) || fullText.incomplete;
+  const archiveError = loadMoreError ?? fullText.error;
+  const loadingArchive = archiveIncomplete && !archiveError;
+  const retryArchive = fullText.error ? fullText.retry : loadMore;
   const wantsWholeArchive = (viewIsNarrowed || filtersOpen) && hasMore && !loadMoreError;
   useEffect(() => {
     if (wantsWholeArchive && !postsLoading && !loadingMore) void loadMore();
@@ -1642,10 +1658,10 @@ function AppInner() {
                     role="alert"
                     style={{ color: 'var(--accent-secondary)', fontFamily: 'var(--title-font)' }}
                   >
-                    ❌ {loadMoreError}
+                    ❌ {archiveError}
                   </p>
                   <button
-                    onClick={() => void loadMore()}
+                    onClick={() => void retryArchive()}
                     className="xanga-link text-xs mt-2 min-h-[44px]"
                   >
                     ~ try again ~
@@ -1682,10 +1698,10 @@ function AppInner() {
                   onReaction={handleReaction}
                   onChapterClick={handleChapterClick}
                   currentUserId={user?.id}
-                  onLoadMore={loadMore}
+                  onLoadMore={retryArchive}
                   loadingMore={loadingMore}
                   hasMore={hasMore}
-                  loadMoreError={loadMoreError}
+                  loadMoreError={archiveError}
                 />
               )}
             </main>
