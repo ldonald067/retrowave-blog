@@ -16,6 +16,9 @@ section they belong to — not at the bottom.
 
 ## UI conventions
 
+- [2026-12-21 /frontend] **`.sr-only` inside a horizontal scroller needs a positioned parent.** It is `position: absolute`, so without one it escapes the scroller and widens the whole document (finding 126). In mobile emulation the tell is `innerWidth` larger than the size you set.
+- [2026-12-21 /frontend] **The feed holds only the pages loaded so far** (20 entries each). Anything that filters, counts or says "none" has to load the rest first (`wantsWholeArchive` in `App.tsx`) or use `usePosts.totalCount`. Entry `content` in the feed is cut at 500 characters by the RPC.
+- [2026-12-21 /frontend] `truncate` does nothing on a flex container's own text; put it on a child. `scrollbar-width` switches off `::-webkit-scrollbar` in Chrome, so set `scrollbar-color` with it.
 - [2026-10-18 /frontend] **The tint rule covers `--link-caution` too, and `lg:`-only controls slip past every phone pass.** Settings' delete-account button and the desktop cursor-trail picker both failed (102, 103) after nine audits. Sweep the sidebar on the dev server at ≥1024px once signed in.
 - [2026-10-20 /frontend] **Hover is a state, and contrast applies to it.** A brightness filter, an accent tint or an `opacity` fade on `:hover` took text to 3.12–4.26 (finding 108). Hover lifts, outlines or drops an underline, and never fades or tints behind text. Read a hover back with the browser pane's `hover` action, then `getComputedStyle`.
 - [2026-10-07 /frontend] **Text on a tint of its own colour fails AA, and so does text faded with `opacity`** — nine tint sites and four faded lines in one audit (89, 90). Header controls sit on the gradient, so they use `--text-title`, not the accent (2.38 on classic). Rules in `/frontend`.
@@ -57,6 +60,7 @@ section they belong to — not at the bottom.
 
 ## Simulator and verification
 
+- [2026-12-21 /frontend] **The signed-in app can be checked without a sign-in or prod data.** Point `VITE_SUPABASE_URL` at a small local HTTP server that answers `/auth/v1/token`, `/rest/v1/profiles`, `/rest/v1/posts` (HEAD with `content-range`) and the RPCs, then sign in with any test values. Process env beats `.env.local`, so a temporary `.claude/launch.json` entry is enough. This is the only way to see a long feed, a failed page or an empty journal on demand. iOS Safari in a simulator reaches the same `localhost`.
 - [2026-09-27 /mobile] **Check a dark theme on device without writing to prod.** The profile editor's "vibe" tab repaints the whole app live when a theme is picked, before anything saves, and cancel reverts it. Use that instead of saving a theme onto a test account (and then restoring it).
 - [2026-09-27 /mobile] **A late tap can land on the composer's save button.** The first tap on "write ur first entry" arrived seconds late, so the next tap at the same height hit "save" on the freshly opened composer. Screenshot before every tap, and never aim a tap where a control appears once the previous tap lands.
 
