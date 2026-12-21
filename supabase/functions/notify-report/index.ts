@@ -44,6 +44,20 @@ const APP_SCHEME = 'com.retrowave.journal://open';
 
 const EXCERPT_LIMIT = 600;
 
+// WHO CAN CALL THIS: anyone. verify_jwt accepts the public key and any signed-in
+// user, so the request is only a hint that a report exists. Nothing in it is
+// used except the report's id, which must be a report filed moments ago. The id
+// is random and never leaves the database, so only the webhook knows it.
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const MAX_REPORT_AGE_MS = 10 * 60 * 1000;
+
+// Emails a day, from the same Resend allowance as sign-up and password mail.
+// Anyone can report signed out, so those stop first and a flood of them cannot
+// silence a signed-in reporter. Past the cap the report is still in the app's
+// moderation screen; only the email is skipped.
+const DAILY_CAP_ANONYMOUS = 25;
+const DAILY_CAP_SIGNED_IN = 50;
+
 const REASON_LABELS: Record<string, string> = {
   harassment: 'Harassment or bullying',
   adult: 'Adult or sexual content',
@@ -63,6 +77,32 @@ async function restGet(path: string): Promise<Record<string, unknown>[]> {
     return [];
   }
   return (await res.json()) as Record<string, unknown>[];
+}
+
+/** The report as the database has it, or null if this call should send nothing. */
+async function loadReport(id: unknown): Promise<Record<string, unknown> | null> {
+  if (typeof id !== 'string' || !UUID.test(id)) {
+    console.warn('notify-report: ignored a call without a report id');
+    return null;
+  }
+  const since = (ms: number) => encodeURIComponent(new Date(Date.now() - ms).toISOString());
+  const [row] = await restGet(
+    `content_reports?id=eq.${id}&created_at=gte.${since(MAX_REPORT_AGE_MS)}` +
+      '&select=id,post_id,reported_user_id,reporter_id,reason,details,created_at'
+  );
+  if (!row) {
+    console.warn('notify-report: no recent report with that id');
+    return null;
+  }
+  const cap = row.reporter_id ? DAILY_CAP_SIGNED_IN : DAILY_CAP_ANONYMOUS;
+  const today = await restGet(
+    `content_reports?created_at=gte.${since(24 * 60 * 60 * 1000)}&select=id&limit=${cap + 1}`
+  );
+  if (today.length > cap) {
+    console.warn('notify-report: daily email cap reached, report kept without an email', id);
+    return null;
+  }
+  return row;
 }
 
 interface ReportContext {
@@ -111,13 +151,6 @@ Deno.serve(async (req) => {
 
   try {
     const payload = await req.json();
-    // Supabase Database Webhooks send { type, table, record, old_record, schema }
-    const row = payload?.record;
-    if (!row?.id) {
-      console.warn('notify-report: no record in payload', JSON.stringify(payload).slice(0, 200));
-      return new Response(JSON.stringify({ ok: true, skipped: 'no record' }), { status: 200 });
-    }
-
     if (!RESEND_API_KEY) {
       // Deliberately not an error response: the report is already saved, and
       // failing loudly here would just make the webhook retry forever.
@@ -125,8 +158,15 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ ok: true, emailed: false }), { status: 200 });
     }
 
+    // Supabase Database Webhooks send { type, table, record, old_record, schema }
+    const row = await loadReport(payload?.record?.id);
+    // One answer for every refusal, so a caller learns nothing about which ids exist.
+    if (!row) {
+      return new Response(JSON.stringify({ ok: true, emailed: false }), { status: 200 });
+    }
+
     const ctx = await loadContext(row);
-    const reason = REASON_LABELS[row.reason] ?? row.reason;
+    const reason = REASON_LABELS[String(row.reason)] ?? String(row.reason);
     const reporter = ctx.reporterUsername
       ? `@${ctx.reporterUsername}`
       : row.reporter_id

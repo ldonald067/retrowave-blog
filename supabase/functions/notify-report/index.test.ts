@@ -1,0 +1,105 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The function runs on Deno. It only needs env and serve from it, so a stub is
+// enough to drive the real handler and see which requests it makes.
+let handler: (req: Request) => Promise<Response>;
+
+const ID = '11111111-2222-4333-8444-555555555555';
+const report = {
+  id: ID,
+  post_id: 'aaaaaaaa-2222-4333-8444-555555555555',
+  reported_user_id: 'bbbbbbbb-2222-4333-8444-555555555555',
+  reporter_id: null as string | null,
+  reason: 'spam',
+  details: 'from the database',
+  created_at: '2026-12-21T00:00:00Z',
+};
+let found: (typeof report)[];
+let reportsToday: number;
+let calls: { url: string; body?: string }[];
+
+beforeAll(async () => {
+  vi.stubGlobal('Deno', {
+    env: {
+      get: (name: string) => (name === 'SUPABASE_URL' ? 'https://db.test' : `test-${name}`),
+    },
+    serve: (fn: typeof handler) => {
+      handler = fn;
+    },
+  });
+  await import('./index.ts');
+});
+
+beforeEach(() => {
+  found = [report];
+  reportsToday = 1;
+  calls = [];
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    const url = String(input);
+    calls.push({ url, body: init?.body as string | undefined });
+    if (url.includes(`content_reports?id=eq.`)) return Promise.resolve(Response.json(found));
+    if (url.includes('content_reports?created_at=')) {
+      return Promise.resolve(Response.json(Array.from({ length: reportsToday }, () => ({}))));
+    }
+    return Promise.resolve(Response.json([]));
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+const call = async (record: unknown) => {
+  const res = await handler(
+    new Request('https://fn.test', { method: 'POST', body: JSON.stringify({ record }) })
+  );
+  return { body: (await res.json()) as unknown, email: calls.find((c) => /resend/.test(c.url)) };
+};
+
+describe('notify-report', () => {
+  it('emails a report that was just filed', async () => {
+    const { body, email } = await call({ id: ID });
+    expect(body).toEqual({ ok: true, emailed: true });
+    expect(email?.body).toContain('from the database');
+  });
+
+  it('uses nothing from the request but the id', async () => {
+    const { email } = await call({
+      id: ID,
+      post_id: "x' or true; --",
+      reason: 'FORGED REASON',
+      details: 'FORGED NOTE',
+      reported_user_id: 'x&select=*',
+    });
+    expect(email?.body).not.toMatch(/FORGED|or true/);
+    expect(calls.some((c) => c.url.includes('select=*'))).toBe(false);
+  });
+
+  it.each([undefined, null, {}, { id: 7 }, { id: 'x&select=*' }, { id: `${ID}&or=(id.neq.0)` }])(
+    'asks the database nothing for a call without a real id: %j',
+    async (record) => {
+      const { body } = await call(record);
+      expect(body).toEqual({ ok: true, emailed: false });
+      expect(calls).toHaveLength(0);
+    }
+  );
+
+  it('sends nothing for an id that is not a recent report', async () => {
+    found = [];
+    const { body, email } = await call({ id: ID });
+    expect(body).toEqual({ ok: true, emailed: false });
+    expect(email).toBeUndefined();
+    expect(calls[0]?.url).toContain('created_at=gte.');
+  });
+
+  it('stops emailing signed-out reports at the daily cap, and signed-in ones later', async () => {
+    reportsToday = 25;
+    expect((await call({ id: ID })).email).toBeDefined();
+    calls = [];
+    reportsToday = 26;
+    expect((await call({ id: ID })).email).toBeUndefined();
+    found = [{ ...report, reporter_id: 'cccccccc-2222-4333-8444-555555555555' }];
+    expect((await call({ id: ID })).email).toBeDefined();
+    calls = [];
+    reportsToday = 51;
+    expect((await call({ id: ID })).email).toBeUndefined();
+  });
+});
