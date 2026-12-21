@@ -10,11 +10,12 @@ Last rewritten 2026-12-21. In short:
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
 - **The web is ahead of build 4.** The site and all eleven simulators run
-  `258335f` (`index-BwO5KFY-.js`); build 4 carries `index-CK2fTV8H.js`, without
-  `04a912d` (five copy lines), `cb2e15b` (findings 119–120) and `258335f`
-  (121–125). They ship in the next build and don't hold up the resubmission.
+  `7408351` (`index-nt5aYprE.js`); build 4 carries `index-CK2fTV8H.js`, without
+  `04a912d` (five copy lines), `cb2e15b` (findings 119–120), `258335f`
+  (121–125) and `fdea33e` + `7408351` (the visual audit, 126–135). They ship in
+  the next build and don't hold up the resubmission.
 - **Two follow-ups from the audit** — steps 3 and 4 below.
-- Main is clean and CI is green (422 tests, 49 files); Supabase was
+- Main is clean and CI is green (430 tests, 50 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -99,6 +100,13 @@ and limits arrive too soon. Every session:
 
 History is in the audit plan and `git log`; only what still matters is here.
 
+- **2026-12-21, visual audit → findings 126–135** (`fdea33e`, `7408351`, live).
+  The two that mattered: a private chapter let phones slide the page sideways,
+  and search, chapters and counts only covered the 20 loaded entries. Checked on
+  a local mock backend with 64 entries (`gotchas.md` → "Simulator and
+  verification" says how), which needs no sign-in and no prod data. **Not
+  looked at:** intro slides 2–4, first-run setup, the report dialog, hover
+  states. **Not exercised on prod:** the entry count for a journal over 20.
 - **2026-12-20, code audit → findings 121–125** (`258335f`, live). The composer
   names why a save failed (hourly limit, offline, field too long); entries and
   reports are sent once, never retried; prod grants, policies and `search_path`
@@ -125,9 +133,9 @@ Still not seen: the offline banner (real device). The new email footer has not
 been seen in an inbox.
 
 **Desktop-only UI** (the sidebar, the chapter header's make public/private button,
-hover states) is checked on the dev server at 1280 (`resize_window`). You sign in
-in the browser pane first, since an agent can't, and that session expired within
-two days last time. A hover can be read back with the pane's `hover` action, then
+hover states) is checked on the dev server at 1280 (`resize_window`), either on
+the mock backend above or signed in by you in the browser pane, since an agent
+can't; that session expired within two days last time. A hover can be read back with the pane's `hover` action, then
 `getComputedStyle`.
 
 Store shots: originals (1320 × 2868) in `store-assets/screenshots/`, uploaded
@@ -158,7 +166,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 422 tests across 49 files.** `npm run check` = CI; lint is type-aware.
+- **CI green, 430 tests across 50 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
 
 ## Prod state worth knowing (checked by query)
@@ -205,8 +213,12 @@ store side.
 
 - Left as is: finding 52 (SE feed slot); SE max-text composer can scroll the
   field away. Ban not implemented (restore finding 43's sentence only if built).
-- Never exercised: a long feed. (YouTube playback was seen 2026-10-28 from the
-  public page; the feed's thumbnail card uses the same `openUrl`.)
+- **Search misses words past an entry's first 500 characters**, because the feed
+  RPC cuts `content` there. Fixing it means searching on the server.
+- "your" is still in a few in-app lines ("~ your journal is empty ~", "~ set your
+  status ~", "showing your full archive"); finding 133 did the public page only.
+- YouTube playback was seen 2026-10-28 from the public page; the feed's thumbnail
+  card uses the same `openUrl`.
 - Accessibility label in App Store Connect: only Reduced Motion and Sufficient
   Contrast are claimable today. **Larger Text is not**, by design: Apple asks for
   200% and `lib/dynamic-type.ts` caps the root scale at 1.3× (`MAX_SCALE`,
@@ -234,16 +246,16 @@ store side.
 
 ## Accounts
 
-| Account                                          | Use                                                                                                           |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `ldonald234`                                     | **Test data.** cottage-core, 2 entries incl. the overflow fixture — keep it                                   |
-| `ldonald0234`                                    | **Admin — the only one.** emo-dark, reaches `ModerationView`                                                  |
-| `retrodemo` (`appreview@retrowaveblog.com`)      | App Review demo, 3 public entries, emo-dark. **Never a fixture; don't touch while in review**                 |
-| `codex-qa-24e3a82f`                              | Public page, classic-xanga (light public fixture)                                                             |
-| `blankslate`, `ldonald234_xanga`                 | 1 entry each (2026-10-18) — no longer `EmptyState` fixtures                                                   |
-| `rainbowpudding` (`nonoabc2345@gmail.com`)       | Zero posts, display name "Yes"; **screenshot 06** account. Don't post from it                                 |
-| `rainbowpudding1` (`nonoabc2345+hook@gmail.com`) | Zero posts, display name "Yes" — the one empty account free to use as a fixture                               |
-| `simrenamed` (a `nonoabc2345+…` address)         | Throwaway (2026-10-22): private, 0 entries, display name "s"; `whatsup` reserved                           |
+| Account                                          | Use                                                                                           |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `ldonald234`                                     | **Test data.** cottage-core, 2 entries incl. the overflow fixture — keep it                   |
+| `ldonald0234`                                    | **Admin — the only one.** emo-dark, reaches `ModerationView`                                  |
+| `retrodemo` (`appreview@retrowaveblog.com`)      | App Review demo, 3 public entries, emo-dark. **Never a fixture; don't touch while in review** |
+| `codex-qa-24e3a82f`                              | Public page, classic-xanga (light public fixture)                                             |
+| `blankslate`, `ldonald234_xanga`                 | 1 entry each (2026-10-18) — no longer `EmptyState` fixtures                                   |
+| `rainbowpudding` (`nonoabc2345@gmail.com`)       | Zero posts, display name "Yes"; **screenshot 06** account. Don't post from it                 |
+| `rainbowpudding1` (`nonoabc2345+hook@gmail.com`) | Zero posts, display name "Yes" — the one empty account free to use as a fixture               |
+| `simrenamed` (a `nonoabc2345+…` address)         | Throwaway (2026-10-22): private, 0 entries, display name "s"; `whatsup` reserved              |
 
 Gmail `+` addresses reach the same inbox and count as new accounts.
 
@@ -255,25 +267,25 @@ Three runtimes now: **iOS 26.5** (the original six iPhones and the iPads),
 be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
-re-check the installed build. All were shut down at the end of 2026-12-20.
+re-check the installed build. All were shut down at the end of 2026-12-21.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `258335f` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `258335f` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `258335f` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `258335f` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `258335f` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `258335f` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `258335f` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `258335f` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `258335f` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `258335f` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `258335f` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `7408351` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `7408351` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `7408351` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `7408351` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `7408351` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `7408351` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `7408351` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `7408351` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `7408351` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `7408351` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `7408351` (Debug) — = iPad15,3 | `ldonald234` |
 
-Every simulator has the same Debug build (bundle `index-BwO5KFY-.js`,
-CFBundleVersion 4), installed in place 2026-12-20. Only the two iPhone 17 Pros on
-27.x were opened afterwards, so the other sessions are as last seen on 12-16.
+Every simulator has the same Debug build (bundle `index-nt5aYprE.js`,
+CFBundleVersion 4), installed in place 2026-12-21. Only the 27.2 iPhone 17 Pro
+was opened afterwards, so the other sessions are as last seen before that.
 Pick devices by UDID: names repeat across runtimes (27.2 and 27.3 each have
 their own unused iPhone 17, 17e, Air and iPad A16).
 The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
