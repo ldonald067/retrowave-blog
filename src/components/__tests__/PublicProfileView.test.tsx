@@ -196,6 +196,28 @@ describe('PublicProfileView', () => {
       'content',
       'still up at 2am'
     );
+  });
+
+  it('offers "browse home" only to someone signed in, since signed out it is the sign-up form', () => {
+    vi.mocked(usePublicProfile).mockReturnValue({
+      data: publicData,
+      loading: false,
+      notFound: false,
+    });
+    const view = (isAuthenticated: boolean) => (
+      <PublicProfileView
+        username="jane"
+        isAuthenticated={isAuthenticated}
+        onSignUp={vi.fn()}
+        onGoHome={vi.fn()}
+      />
+    );
+
+    const { rerender } = render(view(false));
+    expect(screen.queryByRole('button', { name: /browse home/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /start ur own journal/i })).toBeInTheDocument();
+
+    rerender(view(true));
     expect(screen.getByRole('button', { name: /browse home/i })).toBeInTheDocument();
   });
 

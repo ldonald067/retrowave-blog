@@ -399,7 +399,10 @@ export default function ProfileModal({
               handleCancel();
             }
           }}
-          className="max-w-lg flex flex-col"
+          // A set height, which .modal-panel-safe still caps. Sized by its
+          // content, the centred panel shrank on the short sections and the tab
+          // row dropped 189px under the finger between "vibe" and "safety".
+          className="max-w-lg flex flex-col h-dvh sm:h-[46rem]"
         >
           <ModalHeader>
             <div className="flex items-center justify-between">
@@ -750,7 +753,16 @@ export default function ProfileModal({
                           <p className="text-xs title-bold" style={{ color: 'var(--text-body)' }}>
                             {theme.name}
                           </p>
-                          <p className="text-[0.6875rem]" style={{ color: 'var(--text-muted)' }}>
+                          <p
+                            className="text-[0.6875rem]"
+                            // Muted text on the selected tint is 4.29 on emo-dark.
+                            style={{
+                              color:
+                                selectedTheme === theme.id
+                                  ? 'var(--text-body)'
+                                  : 'var(--text-muted)',
+                            }}
+                          >
                             {theme.description}
                           </p>
                         </button>
@@ -810,7 +822,15 @@ export default function ProfileModal({
                           <p className="text-xs title-bold" style={{ color: 'var(--text-body)' }}>
                             {emojiStyle.name}
                           </p>
-                          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                          <p
+                            className="text-xs"
+                            style={{
+                              color:
+                                selectedEmojiStyle === emojiStyle.id
+                                  ? 'var(--text-body)'
+                                  : 'var(--text-muted)',
+                            }}
+                          >
                             {emojiStyle.description}
                           </p>
                         </button>

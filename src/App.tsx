@@ -41,6 +41,7 @@ import {
   chapterPublishNeedsConfirm,
   dropEmptyPrivateChapter,
 } from './utils/chapterPrivacy';
+import { archiveCounts } from './utils/archiveCounts';
 import { computeFeedHeight, feedMaxHeight } from './utils/feedHeight';
 
 // Lazy-load heavy modal/overlay components — only fetched when needed
@@ -261,6 +262,9 @@ function PostList({
         style={{
           maxHeight: feedMaxHeight(containerHeight),
           scrollbarWidth: 'thin',
+          // Chrome ignores ::-webkit-scrollbar once scrollbar-width is set, so
+          // without this the bar was the browser's white one on dark themes.
+          scrollbarColor: 'var(--scrollbar-thumb-from) var(--scrollbar-track)',
         }}
       >
         <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
@@ -399,6 +403,7 @@ function AppInner() {
     deletePost,
     loadMore,
     loadMoreError,
+    totalCount,
     refetch,
     applyOptimisticReaction,
     fetchPost,
@@ -528,7 +533,19 @@ function AppInner() {
   }
 
   // Filter posts by chapter (client-side) — memoized to avoid re-filtering on every render
-  const looseCount = useMemo(() => posts.filter((p) => !p.chapter).length, [posts]);
+  const entryCounts = useMemo(
+    () =>
+      archiveCounts({
+        loaded: posts.length,
+        looseLoaded: posts.filter((p) => !p.chapter).length,
+        hasMore,
+        serverTotal: totalCount,
+        chapters,
+      }),
+    [posts, hasMore, totalCount, chapters]
+  );
+  // "20+" when the server has not said how many there are.
+  const entryCountLabel = entryCounts.total ?? `${posts.length}+`;
   const chapterFilteredPosts = useMemo(
     () =>
       chapterFilter === LOOSE_ENTRIES
@@ -605,6 +622,21 @@ function AppInner() {
     moodFilter ||
     sortFilter !== 'newest'
   );
+
+  // Chapters, search and sort all work on the loaded entries, 20 of them at
+  // first, so an older entry was reported as not existing: a chapter chip said 1
+  // and opened to "nothing matches", with nothing on screen to load more. Any of
+  // them now brings in the rest of the journal, a page at a time. Opening the
+  // panel counts too: its mood list is built from what is loaded.
+  const viewIsNarrowed = chapterFilter !== null || hasFeedFilters;
+  const archiveIncomplete = viewIsNarrowed && hasMore;
+  const loadingArchive = archiveIncomplete && !loadMoreError;
+  const wantsWholeArchive = (viewIsNarrowed || filtersOpen) && hasMore && !loadMoreError;
+  useEffect(() => {
+    if (wantsWholeArchive && !postsLoading && !loadingMore) void loadMore();
+    // posts.length: a page served from the cache can settle without loadingMore
+    // ever rendering as true, and the next page would then never be asked for.
+  }, [wantsWholeArchive, postsLoading, loadingMore, loadMore, posts.length]);
 
   const handleChapterClick = useCallback((chapter: string) => {
     setChapterFilter((prev) => (prev === chapter ? null : chapter));
@@ -698,6 +730,20 @@ function AppInner() {
 
     return `filtered by ${activeFeedFilters.map((filter) => filter.label).join(' + ')}`;
   }, [activeFeedFilters]);
+
+  // Said in place of a count until the count is final. Words, not a running
+  // number: it sits in a live region, and a count that ticked up with every page
+  // would be read out every time.
+  const visibleCountText = `${visiblePosts.length} ${visiblePosts.length === 1 ? 'entry' : 'entries'}`;
+  const archiveProgressText = loadingArchive
+    ? 'still looking...'
+    : archiveIncomplete
+      ? `${visibleCountText} so far`
+      : null;
+  const feedCountText = viewIsNarrowed
+    ? (archiveProgressText ??
+      `showing ${visiblePosts.length} of ${chapterFilteredPosts.length} ${chapterFilteredPosts.length === 1 ? 'entry' : 'entries'}`)
+    : `${entryCountLabel} ${entryCountLabel === 1 ? 'entry' : 'entries'}`;
 
   const archiveEmptyStateText = useMemo(() => {
     if (activeFeedFilters.length === 0) {
@@ -1296,11 +1342,11 @@ function AppInner() {
               user={user}
               profile={profile}
               onEditProfile={handleProfileClick}
-              postCount={posts.length}
+              postCount={entryCountLabel}
               chapters={chapters}
               activeChapter={chapterFilter}
               onChapterSelect={setChapterFilter}
-              looseCount={looseCount}
+              looseCount={entryCounts.loose}
               looseKey={LOOSE_ENTRIES}
               privateChapters={profile?.private_chapters ?? []}
             />
@@ -1310,8 +1356,8 @@ function AppInner() {
               chapters={chapters}
               activeChapter={chapterFilter}
               onChapterSelect={setChapterFilter}
-              postCount={posts.length}
-              looseCount={looseCount}
+              postCount={entryCountLabel}
+              looseCount={entryCounts.loose}
               looseKey={LOOSE_ENTRIES}
               privateChapters={profile?.private_chapters ?? []}
             />
@@ -1339,8 +1385,7 @@ function AppInner() {
                             ? '🍃 loose entries'
                             : `${chapterIsPrivate ? '🤫' : '📖'} ${chapterFilter}`}
                           <span className="ml-2 font-normal" style={{ color: 'var(--text-muted)' }}>
-                            ({visiblePosts.length} {visiblePosts.length === 1 ? 'entry' : 'entries'}
-                            )
+                            ({archiveProgressText ?? visibleCountText})
                           </span>
                         </span>
                         {/* gap-3: Apple asks for ~12pt between bezeled controls */}
@@ -1450,8 +1495,7 @@ function AppInner() {
                         aria-live="polite"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        showing {visiblePosts.length} of {chapterFilteredPosts.length}{' '}
-                        {chapterFilteredPosts.length === 1 ? 'entry' : 'entries'}
+                        {feedCountText}
                       </span>
                       <span aria-hidden="true" style={{ color: 'var(--text-muted)' }}>
                         {filtersOpen ? '\u2303' : '\u2304'}
@@ -1576,6 +1620,32 @@ function AppInner() {
 
               {posts.length === 0 ? (
                 <EmptyState onCreatePost={handleNewPost} />
+              ) : visiblePosts.length === 0 && loadingArchive ? (
+                <div className="xanga-box p-6 text-center">
+                  <p
+                    className="text-sm"
+                    style={{ color: 'var(--text-muted)', fontFamily: 'var(--title-font)' }}
+                  >
+                    ~ flipping thru ur older entries... ~
+                  </p>
+                </div>
+              ) : visiblePosts.length === 0 && archiveIncomplete ? (
+                // Stopped by an error part way. "nothing matches" would be a guess.
+                <div className="xanga-box p-6 text-center">
+                  <p
+                    className="text-xs"
+                    role="alert"
+                    style={{ color: 'var(--accent-secondary)', fontFamily: 'var(--title-font)' }}
+                  >
+                    ❌ {loadMoreError}
+                  </p>
+                  <button
+                    onClick={() => void loadMore()}
+                    className="xanga-link text-xs mt-2 min-h-[44px]"
+                  >
+                    ~ try again ~
+                  </button>
+                </div>
               ) : visiblePosts.length === 0 ? (
                 <div className="xanga-box p-6 text-center">
                   <p

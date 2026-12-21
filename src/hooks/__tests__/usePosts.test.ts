@@ -395,4 +395,51 @@ describe('usePosts', () => {
     expect(postsCache.invalidateAll).toHaveBeenCalled();
     expect(result.current.posts).toHaveLength(1);
   });
+
+  describe('totalCount', () => {
+    const fullPage = Array.from({ length: 20 }, (_, i) => ({ ...mockPost, id: `post-${i}` }));
+    const mockCount = (count: number) => {
+      const eq = vi.fn().mockResolvedValue({ count, error: null });
+      const select = vi.fn().mockReturnValue({ eq });
+      vi.mocked(supabase.from).mockReturnValue({ select });
+      return { select, eq };
+    };
+
+    it('asks the server how many entries there are when the first page is full', async () => {
+      vi.mocked(supabase.rpc).mockResolvedValue({ data: fullPage, error: null } as never);
+      const { select, eq } = mockCount(64);
+
+      const { result } = renderHook(() => usePosts(mockUser.id));
+
+      await waitFor(() => expect(result.current.totalCount).toBe(64));
+      expect(select).toHaveBeenCalledWith('id', { count: 'exact', head: true });
+      expect(eq).toHaveBeenCalledWith('user_id', mockUser.id);
+    });
+
+    it('does not ask when the first page is the whole journal', async () => {
+      vi.mocked(supabase.rpc).mockResolvedValue({ data: [mockPost], error: null } as never);
+      mockCount(1);
+
+      const { result } = renderHook(() => usePosts(mockUser.id));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      expect(supabase.from).not.toHaveBeenCalled();
+      expect(result.current.totalCount).toBeNull();
+    });
+
+    it('stays unknown, and leaves the feed alone, when the count fails', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.mocked(supabase.rpc).mockResolvedValue({ data: fullPage, error: null } as never);
+      const eq = vi.fn().mockResolvedValue({ count: null, error: new Error('nope') });
+      vi.mocked(supabase.from).mockReturnValue({ select: () => ({ eq }) });
+
+      const { result } = renderHook(() => usePosts(mockUser.id));
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+
+      expect(result.current.totalCount).toBeNull();
+      expect(result.current.error).toBeNull();
+      expect(result.current.posts).toHaveLength(20);
+      warn.mockRestore();
+    });
+  });
 });

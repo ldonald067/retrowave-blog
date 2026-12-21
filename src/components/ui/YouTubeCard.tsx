@@ -113,13 +113,14 @@ export default function YouTubeCard({
             {ytInfo.title}
           </p>
         ) : (
-          <p className={s.badge} style={{ color: 'var(--text-muted)' }}>
+          <p className={s.badge} style={{ color: 'var(--text-body)' }}>
             Loading title...
           </p>
         )}
         <div className="flex items-center gap-1 mt-0.5">
           <Youtube size={s.ytIcon} style={{ color: 'var(--accent-primary)' }} />
-          <span className={s.badge} style={{ color: 'var(--text-muted)' }}>
+          {/* Body, not muted: the card's tint takes muted to 4.36 on emo-dark. */}
+          <span className={s.badge} style={{ color: 'var(--text-body)' }}>
             YouTube
           </span>
           <ExternalLink size={s.extIcon} style={{ color: 'var(--text-muted)' }} />

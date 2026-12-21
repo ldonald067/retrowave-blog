@@ -22,7 +22,8 @@ interface SidebarProps {
   user: SupabaseUser;
   profile: Profile | null;
   onEditProfile?: () => void;
-  postCount?: number;
+  /** A string when it is only a floor, e.g. "20+". */
+  postCount?: number | string;
   chapters?: Chapter[];
   activeChapter?: string | null;
   onChapterSelect?: (chapter: string | null) => void;

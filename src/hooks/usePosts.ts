@@ -29,6 +29,11 @@ interface UsePostsReturn {
   error: string | null;
   /** Error from pagination, shown inline instead of replacing the full screen. */
   loadMoreError: string | null;
+  /**
+   * How many entries the user has, loaded or not. Fetched only when the first
+   * page is not the whole journal; null while unknown.
+   */
+  totalCount: number | null;
   createPost: (post: CreatePostInput) => Promise<{ data: Post | null; error: string | null }>;
   updatePost: (
     id: string,
@@ -55,6 +60,7 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
   const [hasMore, setHasMore] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
 
   const cursorRef = useRef<string | null>(null);
   const activeUserIdRef = useRef<string | null>(null);
@@ -66,9 +72,28 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
     setLoadMoreError(null);
     setLoadingMore(false);
     setHasMore(false);
+    setTotalCount(null);
     cursorRef.current = null;
     loadingMoreRef.current = false;
   }, []);
+
+  const fetchTotalCount = useCallback(async (): Promise<void> => {
+    if (!currentUserId) return;
+    const requestedUserId = currentUserId;
+    try {
+      const { count, error: countError } = await withRetry(async () =>
+        supabase
+          .from('posts')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', requestedUserId)
+      );
+      if (countError) throw countError;
+      if (activeUserIdRef.current === requestedUserId) setTotalCount(count);
+    } catch (err) {
+      // Only a label depends on it, and the label has a "20+" form.
+      console.warn('[usePosts] entry count failed:', toUserMessage(err));
+    }
+  }, [currentUserId]);
 
   const fetchPage = useCallback(
     async (cursor: string | null, append: boolean): Promise<void> => {
@@ -91,6 +116,7 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         if (cached.length >= PAGE_SIZE) {
           cursorRef.current = cached[cached.length - 1]!.created_at;
           setHasMore(true);
+          if (!append) void fetchTotalCount();
         } else {
           setHasMore(false);
         }
@@ -114,6 +140,7 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         cursorRef.current = page[page.length - 1]!.created_at;
       }
       setHasMore(page.length >= PAGE_SIZE);
+      if (!append && page.length >= PAGE_SIZE) void fetchTotalCount();
 
       if (append) {
         setPosts((prev) => [...prev, ...page]);
@@ -121,7 +148,7 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         setPosts(page);
       }
     },
-    [currentUserId, resetPostsState]
+    [currentUserId, fetchTotalCount, resetPostsState]
   );
 
   useEffect(() => {
@@ -271,6 +298,7 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
             profile_avatar_url: null,
           };
           setPosts((prev) => [enrichedPost, ...prev]);
+          setTotalCount((prev) => (prev === null ? null : prev + 1));
         }
         return { data: postData, error: null };
       } catch (err) {
@@ -343,6 +371,7 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
       if (error) throw error;
       postsCache.invalidateAll();
       setPosts((prev) => prev.filter((post) => post.id !== id));
+      setTotalCount((prev) => (prev === null ? null : prev - 1));
       return { error: null };
     } catch (err) {
       return { error: toUserMessage(err) };
@@ -383,6 +412,7 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
     hasMore,
     error,
     loadMoreError,
+    totalCount,
     createPost,
     updatePost,
     deletePost,

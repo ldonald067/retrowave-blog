@@ -120,7 +120,7 @@ const PostCard = memo(function PostCard({
         {post.mood && (
           <div className="mb-3 pb-3 border-b" style={{ borderColor: 'var(--border-primary)' }}>
             <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Current Mood:{' '}
+              current mood:{' '}
             </span>
             <span className="text-sm">{post.mood}</span>
           </div>
@@ -138,7 +138,7 @@ const PostCard = memo(function PostCard({
             <div className="flex items-center gap-1 mb-1">
               <WinampIcon size={14} alt="" />
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Currently listening to:
+                currently listening 2:
               </span>
             </div>
             {ytInfo ? (

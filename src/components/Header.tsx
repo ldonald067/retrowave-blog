@@ -173,7 +173,7 @@ export default function Header({
             📟
           </span>
           <span
-            className="aim-status font-bold"
+            className="aim-status font-bold flex-shrink-0"
             style={{ color: 'var(--text-muted)', fontStyle: 'normal' }}
           >
             status:
@@ -211,17 +211,22 @@ export default function Header({
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
                 onClick={startEditing}
-                className="aim-status truncate max-w-[140px] sm:max-w-[300px] min-h-[44px] flex items-center"
+                className="aim-status min-w-0 min-h-[44px] flex items-center"
                 title="Click to edit your status"
                 aria-label="Edit your status"
               >
-                {statusSaving
-                  ? '~ saving... ~'
-                  : statusSaved
-                    ? '✨ saved!'
-                    : currentStatus
-                      ? `~ ${currentStatus} ~`
-                      : '~ set your status ~'}
+                {/* truncate on a child: text-overflow does nothing to the bare
+                    text of a flex container, so a long status was cut mid-word
+                    with no ellipsis. */}
+                <span className="truncate">
+                  {statusSaving
+                    ? '~ saving... ~'
+                    : statusSaved
+                      ? '✨ saved!'
+                      : currentStatus
+                        ? `~ ${currentStatus} ~`
+                        : '~ set your status ~'}
+                </span>
               </motion.button>
             )}
           </AnimatePresence>

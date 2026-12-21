@@ -109,7 +109,7 @@ function SampleEntry() {
       </div>
       <div className="px-3 py-2 text-sm" style={{ color: 'var(--text-body)' }}>
         <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
-          Current Mood: <span style={{ color: 'var(--text-body)' }}>😊 nostalgic</span>
+          current mood: <span style={{ color: 'var(--text-body)' }}>😊 nostalgic</span>
         </p>
         <p>
           finally made a journal again. it feels like 2005 in here{' '}

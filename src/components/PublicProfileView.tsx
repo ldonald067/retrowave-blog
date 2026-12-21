@@ -253,15 +253,23 @@ export default function PublicProfileView({
             This profile doesn't exist or isn't public yet.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <button onClick={onGoHome} className="xanga-button text-sm px-4 py-2 w-full sm:w-auto">
-              go home
-            </button>
-            <button
-              onClick={onSignUp}
-              className="xanga-link text-sm w-full sm:w-auto justify-center"
-            >
-              start your own journal ✨
-            </button>
+            {/* Signed out, home is the sign-up form, so "go home" and "start ur
+                own journal" were two buttons to one place. */}
+            {isAuthenticated ? (
+              <button
+                onClick={onGoHome}
+                className="xanga-button text-sm px-4 py-2 w-full sm:w-auto"
+              >
+                go home
+              </button>
+            ) : (
+              <button
+                onClick={onSignUp}
+                className="xanga-button text-sm px-4 py-2 w-full sm:w-auto"
+              >
+                start ur own journal ✨
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -412,14 +420,18 @@ export default function PublicProfileView({
               onto three rows on a phone, and at 8px a caution link sits hard
               under a filled primary button and reads as part of it. */}
           <div className="mt-6 flex flex-wrap gap-x-4 gap-y-3">
-            <button
-              onClick={onGoHome}
-              className="xanga-link inline-flex items-center justify-center text-xs min-h-[44px] px-3"
-            >
-              browse home
-            </button>
+            {/* Signed in only: signed out it led to the sign-up form, the same
+                place as the button beside it, with nothing there to browse. */}
+            {isAuthenticated && (
+              <button
+                onClick={onGoHome}
+                className="xanga-link inline-flex items-center justify-center text-xs min-h-[44px] px-3"
+              >
+                browse home
+              </button>
+            )}
             <button onClick={onSignUp} className="xanga-button text-xs px-4 py-2 min-h-[44px]">
-              start your own journal
+              start ur own journal
             </button>
             {/* Guideline 1.2: blocking must be reachable where you actually
                     encounter someone else's content. The PostCard block button
@@ -429,7 +441,7 @@ export default function PublicProfileView({
                 className="inline-flex items-center text-xs min-h-[44px] px-3"
                 style={{ color: 'var(--text-muted)' }}
               >
-                ✓ blocked — their entries are hidden from your journal
+                ✓ blocked — their entries are hidden from ur journal
               </span>
             ) : (
               <button
@@ -472,12 +484,12 @@ export default function PublicProfileView({
           className="mt-8 mb-4 text-center"
         >
           <div className="xanga-box p-6">
-            <p className="xanga-title text-lg mb-2">✨ want your own journal? ✨</p>
+            <p className="xanga-title text-lg mb-2">✨ want ur own journal? ✨</p>
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
               write privately, then share only the pieces that feel ready
             </p>
             <button onClick={onSignUp} className="xanga-button text-sm px-6 py-2">
-              start your journal
+              start ur journal
             </button>
           </div>
           <p className="text-xs mt-4" style={{ color: 'var(--text-muted)' }}>
