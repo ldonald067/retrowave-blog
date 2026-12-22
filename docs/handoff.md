@@ -200,8 +200,8 @@ store side.
   (`20261221000000`): **a new column the app writes needs a grant.** `profiles`
   INSERT is by column too, and `avatar_url` takes only DiceBear (`20261222000000`).
 - SSL is enforced for direct database connections, and GitHub's Dependabot alerts
-  are on (both 2026-12-22). Expect alerts for `plist` and `semver`: both sit in
-  the Capacitor CLI, never ship, and go away with the next Capacitor bump.
+  are on (both 2026-12-22). None are open: `plist` and `semver`, both in the
+  Capacitor CLI, were auto-dismissed as development-only.
 - `get_blocked_users` (`20261017000000`): SECURITY DEFINER, authenticated only;
   returns names only while the blocked page is public, because a post's owner can
   read reactors' ids. That is safe only because nothing blocks a raw id:
