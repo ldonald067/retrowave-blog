@@ -37,15 +37,17 @@ Last rewritten 2026-12-22. In short:
    live 2026-12-21) still use them; the site, build 4 and the keep-awake job already use the publishable key. Agent: read
    the memory note `legacy-jwt-key-retirement` first, for the order and why. Do it
    before resubmitting or after the review ends, not during.
-4. **Exercise the writes `258335f`, `20261219000000` and `20261221000000` touched**, in the app and
+4. **Exercise the writes `258335f`, `20261219000000`,
+   `20261221000000` and `20261222000000` touched**, in the app and
    with your OK. The 10 privacy smoke checks pass on prod (2026-12-21), but only a
    refused 11th entry has been tried in the app since. Not yet: a save that
    succeeds, an edit, a delete, a reaction, an account
    deletion (`rainbowpudding1` is free).
-5. **Decide the smaller items from the security audit of 2026-12-21.** The three
-   main ones are fixed (findings 137–139). The rest are in the memory note
-   `security-audit-open-findings`, not here, because this repo is public. Each
-   prod change needs your OK.
+5. **After the App Review ends: a backup, then the Postgres update.** The security
+   audit's findings are all fixed (137–139, 141–143). What is left needs you:
+   prod has **no backups** (the free plan makes none), and Postgres 17.6 can go to
+   17.12, about an hour offline by Supabase's estimate, with a collation reindex
+   to do. Back up first, and not while a reviewer needs `retrodemo`.
 
 What was uploaded (2026-12-15 15:59, `xcodebuild -exportArchive` with
 `destination` `upload`, log said "Upload succeeded."):
@@ -107,6 +109,8 @@ History is in the audit plan and `git log`; only what still matters is here.
 - **2026-12-22, the report email** (finding 140, `2b6baa2`, live): its button opens
   the reports screen on the website. You reached a
   real test report through it, signed in as admin; both test rows are deleted.
+- **2026-12-22, the audit's smaller items** (findings 141–143, `273a749`, live):
+  avatar host, profile inserts, default function access. No app change.
 - **2026-12-22, security audit → findings 137–139** (`82e498e`, `bac7fc6`, live):
   the report email function trusts only a report id, clients can write only the
   columns the app sends, and a sign-in link for another account asks first.
@@ -190,9 +194,14 @@ store side.
   2 reports, none open. On 2026-10-22 no profile had a private chapter and every
   `avatar_url` was null.
 - Every migration is applied: through `20261022010000` pasted by you, then
-  `20261216000000`, `20261219000000` and `20261221000000` through the Management API.
+  `20261216000000`, `20261219000000`, `20261221000000` and `20261222000000`
+  through the Management API.
 - Clients can write only named columns of `posts` and `post_reactions`
-  (`20261221000000`): **a new column the app writes needs a grant.**
+  (`20261221000000`): **a new column the app writes needs a grant.** `profiles`
+  INSERT is by column too, and `avatar_url` takes only DiceBear (`20261222000000`).
+- SSL is enforced for direct database connections, and GitHub's Dependabot alerts
+  are on (both 2026-12-22). Expect alerts for `plist` and `semver`: both sit in
+  the Capacitor CLI, never ship, and go away with the next Capacitor bump.
 - `get_blocked_users` (`20261017000000`): SECURITY DEFINER, authenticated only;
   returns names only while the blocked page is public, because a post's owner can
   read reactors' ids. That is safe only because nothing blocks a raw id:

@@ -25,8 +25,8 @@ CREATE POLICY "..." ON public.new_table FOR SELECT USING (user_id = (select auth
 
 -- Mutation RPCs:
 GRANT EXECUTE ON FUNCTION public.my_function TO authenticated;
--- Unless signed-out visitors need it (anon has a direct grant AND inherits PUBLIC):
-REVOKE EXECUTE ON FUNCTION public.my_function FROM public, anon;
+-- anon gets nothing by default since 20261222000000. Only if signed-out visitors need it:
+GRANT EXECUTE ON FUNCTION public.my_function TO anon;
 
 -- Always end with:
 NOTIFY pgrst, 'reload schema';

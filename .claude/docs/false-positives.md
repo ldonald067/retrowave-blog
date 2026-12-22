@@ -14,6 +14,8 @@ These have been investigated and confirmed as non-issues:
 - audit: PostModal `isDirty` wrapped in `useCallback` — required; it's a dependency of the close-guard `useCallback` and the draft `useEffect`.
 - audit: App.tsx feed-height machinery (visualViewport listeners, double rAF, ResizeObserver) — load-bearing on iOS; CSS `calc()` can't track keyboard/URL-bar resizes.
 - audit: `<>{toastLayer}...</>` per-branch fragments in SignUpForm/LoginForm — stylistic, works fine; restructuring is churn, not cleanup.
+- security audit 2026-12-21: images in public entries. The public page prints entry text as plain text (`PublicPostCard`), so Markdown images load only in the writer's own journal. The audit first got this wrong.
+- security audit 2026-12-21, checked and fine: RLS is on for every table; private entries and the admin RPCs hold; no secrets in git history; `npm audit --omit=dev` is 0 (what remains is in the Capacitor CLI, which never ships); the SECURITY DEFINER advisor warnings are intended; no captcha is deliberate; the leaked-password check needs the Pro plan. A signed-out person who opens a sign-in link for someone else's account is signed in without a prompt: it cannot be told from a real magic link.
 
 ## From the 2026-08 adversarial reviews
 
