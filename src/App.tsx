@@ -1,4 +1,13 @@
-import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  lazy,
+  Suspense,
+  useSyncExternalStore,
+} from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useAuth } from './hooks/useAuth';
@@ -29,7 +38,13 @@ import { supabase } from './lib/supabase';
 import { hideSplashScreen, hapticImpact, isNativePlatform } from './lib/capacitor';
 import { markAppReady } from './lib/splash';
 import SplashCurtain from './components/SplashCurtain';
-import { AUTH_CALLBACK_ERROR, takePendingAuthCallbackError } from './lib/auth-callback';
+import {
+  AUTH_CALLBACK_ERROR,
+  getHeldLink,
+  resolveHeldLink,
+  subscribeToHeldLink,
+  takePendingAuthCallbackError,
+} from './lib/auth-callback';
 import { hasSeenOnboarding, markOnboardingSeen } from './lib/onboarding';
 import NewPasswordModal from './components/NewPasswordModal';
 import { sparkleBurst, emojiRain } from './lib/celebrations';
@@ -435,6 +450,9 @@ function AppInner() {
     window.addEventListener(AUTH_CALLBACK_ERROR, onCallbackError);
     return () => window.removeEventListener(AUTH_CALLBACK_ERROR, onCallbackError);
   }, [showError]);
+
+  // A sign-in link for a different account waits for an answer (auth-link.ts).
+  const heldLink = useSyncExternalStore(subscribeToHeldLink, getHeldLink);
 
   // A session that ended on its own — an evicted or expired token — used to be
   // indistinguishable from tapping sign out: the auth screen simply reappeared.
@@ -1129,20 +1147,48 @@ function AppInner() {
 
   // Shared toast layer — rendered in every branch (including the auth-modal
   // and age-gate early returns) so toasts like "signed out" stay visible
-  // instead of unmounting with the main app tree.
+  // instead of unmounting with the main app tree. The account-switch question
+  // can come up in any of them too.
   const toastLayer = (
-    <AnimatePresence>
-      {toasts.map((toast, index) => (
-        <Toast
-          key={toast.id}
-          message={toast.message}
-          type={toast.type}
-          onClose={() => hideToast(toast.id)}
-          duration={toast.duration}
-          index={index}
+    <>
+      {heldLink && user && (
+        <ConfirmDialog
+          title="~ switch accounts? ~"
+          message={
+            <div className="space-y-3 break-words">
+              <p>
+                that link signs u in as{' '}
+                <em style={{ color: 'var(--text-subtitle)' }}>
+                  {heldLink.email ?? 'a different account'}
+                </em>
+                . rn ur signed in as <em style={{ color: 'var(--text-subtitle)' }}>{user.email}</em>
+                .
+              </p>
+              <p>
+                if u didnt ask 4 it, stay where u r. anything u write after switching goes in that
+                account, and whoever owns it can read it.
+              </p>
+            </div>
+          }
+          confirmLabel="~ switch ~"
+          cancelLabel="stay signed in"
+          onConfirm={() => void resolveHeldLink(true)}
+          onCancel={() => void resolveHeldLink(false)}
         />
-      ))}
-    </AnimatePresence>
+      )}
+      <AnimatePresence>
+        {toasts.map((toast, index) => (
+          <Toast
+            key={toast.id}
+            message={toast.message}
+            type={toast.type}
+            onClose={() => hideToast(toast.id)}
+            duration={toast.duration}
+            index={index}
+          />
+        ))}
+      </AnimatePresence>
+    </>
   );
 
   // Admin moderation queue — opened by the "Review in app" link in the report

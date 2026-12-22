@@ -17,8 +17,10 @@
  * afterwards. On native the app is already running when a deep link arrives, so
  * the tokens turn up long after that single check and must be picked up by hand.
  */
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { isNativePlatform } from './capacitor';
+import { fetchLinkOwner, linkSwitchesStoredAccount } from './auth-link';
 import { SITE_URL } from './constants';
 
 /**
@@ -58,6 +60,8 @@ type AuthCallbackResult =
   | { status: 'none' }
   | { status: 'signed-in' }
   | { status: 'recovery' }
+  /** For a different account than the one signed in. Held until the person decides. */
+  | { status: 'held' }
   | { status: 'error'; message: string };
 
 /** Event carrying a failed callback to whatever is rendering the UI. */
@@ -97,6 +101,40 @@ export function takePendingAuthCallbackError(): string | null {
 function announceError(message: string): void {
   pendingError = message;
   window.dispatchEvent(new CustomEvent(AUTH_CALLBACK_ERROR, { detail: message }));
+}
+
+interface CallbackTokens {
+  access_token: string;
+  refresh_token: string;
+  type: string | null;
+}
+
+/**
+ * A link for another account, waiting for a yes. Kept here rather than sent in
+ * an event for the same reason as `pendingError`, and because it holds tokens.
+ */
+let heldLink: { tokens: CallbackTokens; email: string | null } | null = null;
+const heldLinkListeners = new Set<() => void>();
+
+function setHeldLink(next: typeof heldLink): void {
+  heldLink = next;
+  heldLinkListeners.forEach((listener) => listener());
+}
+
+export function subscribeToHeldLink(listener: () => void): () => void {
+  heldLinkListeners.add(listener);
+  return () => heldLinkListeners.delete(listener);
+}
+
+export function getHeldLink(): { email: string | null } | null {
+  return heldLink;
+}
+
+/** The answer to "switch accounts?". No drops the link and changes nothing. */
+export async function resolveHeldLink(accept: boolean): Promise<void> {
+  const link = heldLink;
+  setHeldLink(null);
+  if (link && accept) announce(await establishSession(link.tokens));
 }
 
 /** The message for an error callback (`#error=…`), or null if the hash is not one. */
@@ -143,7 +181,34 @@ export async function consumeAuthCallback(hash: string): Promise<AuthCallbackRes
   const access_token = params.get('access_token');
   const refresh_token = params.get('refresh_token');
   if (!access_token || !refresh_token) return { status: 'none' };
+  // Whatever happens next, the tokens are not staying in the URL.
+  clearCallbackFromUrl();
+  const tokens = { access_token, refresh_token, type: params.get('type') };
 
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    // Someone may well be signed in; the server just could not be reached to
+    // renew their session. Not the moment to replace it.
+    if (isAuthRetryableFetchError(error)) return { status: 'error', message: FAILED };
+    if (data.session) {
+      const owner = await fetchLinkOwner(access_token);
+      if (!owner) return { status: 'error', message: EXPIRED };
+      if (owner.id !== data.session.user.id) {
+        setHeldLink({ tokens, email: owner.email });
+        return { status: 'held' };
+      }
+    }
+  } catch {
+    return { status: 'error', message: FAILED };
+  }
+  return establishSession(tokens);
+}
+
+async function establishSession({
+  access_token,
+  refresh_token,
+  type,
+}: CallbackTokens): Promise<AuthCallbackResult> {
   try {
     const { error } = await supabase.auth.setSession({ access_token, refresh_token });
     if (error) return { status: 'error', message: EXPIRED };
@@ -152,7 +217,7 @@ export async function consumeAuthCallback(hash: string): Promise<AuthCallbackRes
     // without reading `type` it is indistinguishable from a sign-in — the app
     // would drop the user on the feed having promised them a new password.
     // The session it just created is what authorises updateUser({ password }).
-    if (params.get('type') === 'recovery') return { status: 'recovery' };
+    if (type === 'recovery') return { status: 'recovery' };
 
     return { status: 'signed-in' };
   } catch {
@@ -160,51 +225,49 @@ export async function consumeAuthCallback(hash: string): Promise<AuthCallbackRes
     // this was an unhandled rejection from a `void` call and the user saw
     // nothing at all.
     return { status: 'error', message: FAILED };
-  } finally {
-    // Whatever happened, the tokens are not staying in the URL.
-    clearCallbackFromUrl();
   }
+}
+
+function announce(result: AuthCallbackResult): void {
+  if (result.status === 'error') announceError(result.message);
+  if (result.status === 'recovery') window.dispatchEvent(new Event(AUTH_PASSWORD_RECOVERY));
 }
 
 /**
  * Watch for callbacks for the lifetime of the app.
  *
- * Native only. On the web the Supabase client's own `detectSessionInUrl` reads
- * the URL as it is constructed and owns that path already; running both meant
- * two consumers racing for one set of single-use tokens, where which of them
- * cleared the URL or persisted the session first depended on client
- * initialisation timing. Native is the case Supabase cannot cover, because the
- * app is already running when the deep link arrives.
+ * Native only, but for one case. On the web the Supabase client's own
+ * `detectSessionInUrl` reads the URL as it is constructed and owns that path
+ * already; running both meant two consumers racing for one set of single-use
+ * tokens, where which of them cleared the URL or persisted the session first
+ * depended on client initialisation timing. Native is the case Supabase cannot cover, because the
+ * app is already running when the deep link arrives. The one web case is a link
+ * for a different account than the one signed in, which the client is told to
+ * leave alone (`supabase.ts`).
  *
  * Checks the hash once at startup — a cold launch from a deep link has it
  * already — then on every change, which is how `initCapacitor`'s `appUrlOpen`
  * handler delivers one to an app that is already running.
  */
 export function initAuthCallback(): void {
+  const consume = (hash: string) => void consumeAuthCallback(hash).then(announce);
+
   if (!isNativePlatform) {
     // The web leaves successful callbacks to detectSessionInUrl, but that
     // says nothing when a link FAILED: a replaced or expired confirmation link
     // opened the site on its ordinary first screen, with the error sitting in
     // the address bar — which after tapping "confirm my email" reads as
-    // success. Only the error is handled here; tokens stay Supabase's.
-    const errorMessage = callbackErrorMessage(
-      new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    );
+    // success. Tokens stay Supabase's, unless they are for another account.
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const errorMessage = callbackErrorMessage(params);
     if (errorMessage) {
       clearCallbackFromUrl();
       announceError(errorMessage);
+    } else if (linkSwitchesStoredAccount(params.get('access_token'))) {
+      consume(window.location.hash);
     }
     return;
   }
-
-  const consume = (hash: string) => {
-    void consumeAuthCallback(hash).then((result) => {
-      if (result.status === 'error') announceError(result.message);
-      if (result.status === 'recovery') {
-        window.dispatchEvent(new Event(AUTH_PASSWORD_RECOVERY));
-      }
-    });
-  };
 
   consume(window.location.hash);
   window.addEventListener('hashchange', () => consume(window.location.hash));

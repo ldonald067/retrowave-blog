@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const { setSession } = vi.hoisted(() => ({
+const { setSession, getSession } = vi.hoisted(() => ({
   setSession: vi.fn().mockResolvedValue({ error: null }),
+  getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
 }));
 
 vi.mock('../supabase', () => ({
-  supabase: { auth: { setSession } },
+  supabase: { auth: { setSession, getSession } },
 }));
 
 // isNativePlatform is read at module load, so each platform needs its own
@@ -229,6 +230,111 @@ describe('recovery callbacks', () => {
     initAuthCallback();
     await vi.waitFor(() => expect(heard).toHaveBeenCalled());
 
+    window.removeEventListener(AUTH_PASSWORD_RECOVERY, heard);
+  });
+});
+
+describe('a link for a different account', () => {
+  const token = (id: string) => `h.${btoa(JSON.stringify({ sub: id }))}.sig`;
+  const hashFor = (id: string, type = 'magiclink') =>
+    `#access_token=${token(id)}&refresh_token=r&type=${type}`;
+  /** What the server says about the link's token, whatever the token claims. */
+  const serverSays = (status: number, id = '') =>
+    vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() =>
+        Promise.resolve(Response.json({ id, email: `${id}@test.dev` }, { status }))
+      );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSession.mockResolvedValue({ error: null });
+    getSession.mockResolvedValue({ data: { session: { user: { id: 'me' } } }, error: null });
+    localStorage.setItem('sb-127-auth-token', JSON.stringify({ user: { id: 'me' } }));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    getSession.mockResolvedValue({ data: { session: null }, error: null });
+    localStorage.clear();
+    vi.doUnmock('../capacitor');
+    vi.resetModules();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it.each([true, false])(
+    'changes nothing until the person says yes (native: %s)',
+    async (native) => {
+      serverSays(200, 'someone');
+      const { initAuthCallback, getHeldLink, resolveHeldLink } = await loadWith(native);
+      window.history.replaceState(null, '', `/${hashFor('someone')}`);
+
+      initAuthCallback();
+      await vi.waitFor(() => expect(getHeldLink()?.email).toBe('someone@test.dev'));
+      expect(setSession).not.toHaveBeenCalled();
+      expect(hashInUrl()).toBe('');
+
+      await resolveHeldLink(true);
+      expect(setSession).toHaveBeenCalledExactlyOnceWith({
+        access_token: token('someone'),
+        refresh_token: 'r',
+      });
+      expect(getHeldLink()).toBeNull();
+    }
+  );
+
+  it('forgets the link on no', async () => {
+    serverSays(200, 'someone');
+    const { consumeAuthCallback, getHeldLink, resolveHeldLink } = await loadWith(true);
+    await expect(consumeAuthCallback(hashFor('someone'))).resolves.toEqual({ status: 'held' });
+
+    await resolveHeldLink(false);
+    await resolveHeldLink(true);
+    expect(setSession).not.toHaveBeenCalled();
+    expect(getHeldLink()).toBeNull();
+  });
+
+  it('does not ask about a link for the same account', async () => {
+    serverSays(200, 'me');
+    const { consumeAuthCallback } = await loadWith(true);
+    await expect(consumeAuthCallback(hashFor('me'))).resolves.toEqual({ status: 'signed-in' });
+  });
+
+  it('believes the server, not the name written in the link', async () => {
+    // setSession never checks an expired access token, only the refresh token
+    // beside it, so "me" on the outside can be anyone's account inside.
+    serverSays(403);
+    const { consumeAuthCallback } = await loadWith(true);
+    const refused = await consumeAuthCallback(hashFor('me'));
+    expect(refused.status).toBe('error');
+
+    serverSays(200, 'someone');
+    await expect(consumeAuthCallback(hashFor('me'))).resolves.toEqual({ status: 'held' });
+    expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it('leaves the account alone when nobody can say whose link it is', async () => {
+    const { consumeAuthCallback } = await loadWith(true);
+    serverSays(503);
+    expect((await consumeAuthCallback(hashFor('someone'))).status).toBe('error');
+
+    const { AuthRetryableFetchError } = await import('@supabase/supabase-js');
+    getSession.mockResolvedValue({
+      data: { session: null },
+      error: new AuthRetryableFetchError('offline', 0),
+    });
+    expect((await consumeAuthCallback(hashFor('someone'))).status).toBe('error');
+    expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it('still asks for a new password after switching through a reset link', async () => {
+    serverSays(200, 'someone');
+    const { consumeAuthCallback, resolveHeldLink, AUTH_PASSWORD_RECOVERY } = await loadWith(true);
+    const heard = vi.fn();
+    window.addEventListener(AUTH_PASSWORD_RECOVERY, heard);
+    await consumeAuthCallback(hashFor('someone', 'recovery'));
+    expect(heard).not.toHaveBeenCalled();
+    await resolveHeldLink(true);
+    expect(heard).toHaveBeenCalledOnce();
     window.removeEventListener(AUTH_PASSWORD_RECOVERY, heard);
   });
 });
