@@ -61,6 +61,16 @@ describe('notify-report', () => {
     expect(email?.body).toContain('from the database');
   });
 
+  it('links to the website, not the app, with a readable date', async () => {
+    const html = (JSON.parse((await call({ id: ID })).email!.body!) as { html: string }).html;
+    // Mail apps can drop a link with the app's own scheme, and a computer cannot open one.
+    expect(html).not.toContain('com.retrowave.journal');
+    expect(html).toContain(`/#/report/${ID}"`);
+    expect(html).toContain('Dec 21, 2026, 12:00 AM UTC');
+    // Mail apps show a folded <details> open, with its label run into the text before it.
+    expect(html).not.toContain('<details');
+  });
+
   it('uses nothing from the request but the id', async () => {
     const { email } = await call({
       id: ID,

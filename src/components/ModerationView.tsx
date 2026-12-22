@@ -31,7 +31,7 @@ const REASON_LABELS: Record<string, string> = {
 };
 
 interface ModerationViewProps {
-  /** Report to scroll to, from the com.retrowave.journal://open#/report/<id> deep link. */
+  /** Report to scroll to, from the report email's #/report/<id> link. */
   focusReportId?: string | null;
   onGoHome: () => void;
 }

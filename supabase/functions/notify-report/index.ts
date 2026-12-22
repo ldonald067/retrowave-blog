@@ -36,11 +36,18 @@ const TO_EMAIL = 'support@retrowaveblog.com';
 // Resend requires a verified sending domain — retrowaveblog.com is already
 // verified there for the auth emails.
 const FROM_EMAIL = 'Retrowave Journal <support@retrowaveblog.com>';
-// Opens the in-app moderation screen. The link carries only the report id and
-// no authority of its own: the screen is gated on is_admin(), so a leaked or
-// prefetched URL grants nothing. That is why this is a deep link rather than
-// the usual signed action-link pattern.
-const APP_SCHEME = 'com.retrowave.journal://open';
+// Opens the moderation screen on the website. An https link, not the app's own
+// scheme: mail apps can drop links they do not know, and a computer has nothing
+// to open one with. It carries only the report id and no authority of its own:
+// the screen is gated on is_admin(), so a leaked or prefetched URL grants
+// nothing.
+const reviewLink = (reportId: unknown) => `${SITE_URL}/#/report/${escapeHtml(reportId)}`;
+
+/** "Dec 22, 2026, 1:37 PM UTC". The formatter's narrow space is not in every mail font. */
+const formatDate = (iso: unknown) =>
+  new Date(String(iso))
+    .toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
+    .replace(/\u202f/g, ' ') + ' UTC';
 
 const EXCERPT_LIMIT = 600;
 
@@ -197,33 +204,23 @@ Deno.serve(async (req) => {
       ? p('<strong>Reporter&rsquo;s note</strong>', '0 0 4px') +
         `<blockquote style="margin:0 0 14px;padding:8px 12px;border-left:4px solid ${BRAND.border};white-space:pre-wrap;font-family:Verdana,sans-serif;font-size:14px;color:${BRAND.body};">${escapeHtml(row.details)}</blockquote>`
       : '';
-    const sql = `<details style="margin:10px 0 0;font-family:Verdana,sans-serif;font-size:12px;color:${BRAND.muted};">
-        <summary>Do it in SQL instead</summary>
-        <pre style="background:#f6f0fa;padding:10px;border-radius:6px;overflow-x:auto">-- hide the entry
-update posts set is_private = true where id = '${escapeHtml(row.post_id)}';
--- mark this report handled
-update content_reports set status = 'actioned' where id = '${escapeHtml(row.id)}';</pre>
-      </details>`;
-
     const html = renderEmail({
       // Escaped: the reporter's username is user-controlled, and prod does not
       // constrain its characters (see 20260315000002, drift found 2026-09-19).
       preheader: escapeHtml(`${reason} — reported by ${reporter}`),
       heading: '~ new report 2 review ~',
       body:
-        p(`<strong>${escapeHtml(reason)}</strong><br><span style="color:${BRAND.muted};font-size:13px;">reported by ${escapeHtml(reporter)} · ${escapeHtml(row.created_at)}</span>`) +
+        p(`<strong>${escapeHtml(reason)}</strong><br><span style="color:${BRAND.muted};font-size:13px;">reported by ${escapeHtml(reporter)} · ${escapeHtml(formatDate(row.created_at))}</span>`) +
         repeat +
         alreadyPrivate +
         entry +
         note,
       cta: {
-        href: `${APP_SCHEME}#/report/${escapeHtml(row.id)}`,
-        label: '~ review in app ~',
-        showRawLink: false,
+        href: reviewLink(row.id),
+        label: '~ review it ~',
       },
       footNote:
-        `Opens the moderation screen. You must be signed in as an admin — the link grants nothing on its own. ${escapeHtml(SITE_URL)}` +
-        sql,
+        'Opens the moderation screen on the website, where you can hide the entry or dismiss the report. You must be signed in as an admin. The link grants nothing on its own.',
       signOff: '&#10024; thanks 4 keeping it kind &#10024;',
     });
 
