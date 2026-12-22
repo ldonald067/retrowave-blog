@@ -40,8 +40,7 @@ Last rewritten 2026-12-22. In short:
 4. **Exercise the writes `258335f`, `20261219000000` and `20261221000000` touched**, in the app and
    with your OK. The 10 privacy smoke checks pass on prod (2026-12-21), but only a
    refused 11th entry has been tried in the app since. Not yet: a save that
-   succeeds, an edit, a delete, a reaction, a report with its email (the function
-   was rewritten 2026-12-21, finding 137, so this one matters most), an account
+   succeeds, an edit, a delete, a reaction, an account
    deletion (`rainbowpudding1` is free).
 5. **Decide the smaller items from the security audit of 2026-12-21.** The three
    main ones are fixed (findings 137–139). The rest are in the memory note
@@ -184,8 +183,8 @@ store side.
 
 ## Prod state worth knowing (checked by query)
 
-- 2026-12-21: 9 auth users, 9 profiles, 11 entries, 1 reaction, 0 blocks,
-  2 reports. On 2026-10-22 no profile had a private chapter and every
+- 2026-12-22: 9 auth users, 9 profiles, 11 entries, 1 reaction, 0 blocks,
+  3 reports (the open one, on `codex-qa-24e3a82f`, is a test). On 2026-10-22 no profile had a private chapter and every
   `avatar_url` was null.
 - Every migration is applied: through `20261022010000` pasted by you, then
   `20261216000000`, `20261219000000` and `20261221000000` through the Management API.
