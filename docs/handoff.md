@@ -105,8 +105,8 @@ and limits arrive too soon. Every session:
 History is in the audit plan and `git log`; only what still matters is here.
 
 - **2026-12-22, the report email** (finding 140, `2b6baa2`, live): its button opens
-  the reports screen on the website. The version before it reached your inbox;
-  this layout has only been seen rendered locally.
+  the reports screen on the website. You reached a
+  real test report through it, signed in as admin; both test rows are deleted.
 - **2026-12-22, security audit → findings 137–139** (`82e498e`, `bac7fc6`, live):
   the report email function trusts only a report id, clients can write only the
   columns the app sends, and a sign-in link for another account asks first.
