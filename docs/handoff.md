@@ -184,7 +184,7 @@ store side.
 ## Prod state worth knowing (checked by query)
 
 - 2026-12-22: 9 auth users, 9 profiles, 11 entries, 1 reaction, 0 blocks,
-  3 reports (the open one, on `codex-qa-24e3a82f`, is a test). On 2026-10-22 no profile had a private chapter and every
+  2 reports, none open. On 2026-10-22 no profile had a private chapter and every
   `avatar_url` was null.
 - Every migration is applied: through `20261022010000` pasted by you, then
   `20261216000000`, `20261219000000` and `20261221000000` through the Management API.
