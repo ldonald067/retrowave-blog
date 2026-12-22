@@ -4,18 +4,18 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-21. In short:
+Last rewritten 2026-12-22. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
 - **The web is ahead of build 4.** The site and all eleven simulators run
-  `90f7644` (`index-DFrHp1Dh.js`); build 4 carries `index-CK2fTV8H.js`, without
+  `bac7fc6` (`index-BHmQiHDH.js`); build 4 carries `index-CK2fTV8H.js`, without
   `04a912d` (five copy lines), `cb2e15b` (findings 119–120), `258335f`
-  (121–125) and `fdea33e` + `7408351` + `90f7644` (126–136). They ship in
-  the next build and don't hold up the resubmission.
+  (121–125), `fdea33e` + `7408351` + `90f7644` (126–136) and `bac7fc6` (139).
+  They ship in the next build and don't hold up the resubmission.
 - **Three follow-ups from the audits** — steps 3, 4 and 5 below.
-- Main is clean and CI is green (437 tests, 51 files); Supabase was
+- Main is clean and CI is green (456 tests, 53 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -37,14 +37,16 @@ Last rewritten 2026-12-21. In short:
    live 2026-12-21) still use them; the site, build 4 and the keep-awake job already use the publishable key. Agent: read
    the memory note `legacy-jwt-key-retirement` first, for the order and why. Do it
    before resubmitting or after the review ends, not during.
-4. **Exercise the writes `258335f` and `20261219000000` touched**, in the app and
+4. **Exercise the writes `258335f`, `20261219000000` and `20261221000000` touched**, in the app and
    with your OK. The 10 privacy smoke checks pass on prod (2026-12-21), but only a
    refused 11th entry has been tried in the app since. Not yet: a save that
-   succeeds, an edit, a delete, a reaction, a report with its email, an account
+   succeeds, an edit, a delete, a reaction, a report with its email (the function
+   was rewritten 2026-12-21, finding 137, so this one matters most), an account
    deletion (`rainbowpudding1` is free).
-5. **Fix the open findings from the security audit of 2026-12-21.** Details are in
-   the memory note `security-audit-open-findings`, not here, because this repo is
-   public. Each prod change needs your OK.
+5. **Decide the smaller items from the security audit of 2026-12-21.** The three
+   main ones are fixed (findings 137–139). The rest are in the memory note
+   `security-audit-open-findings`, not here, because this repo is public. Each
+   prod change needs your OK.
 
 What was uploaded (2026-12-15 15:59, `xcodebuild -exportArchive` with
 `destination` `upload`, log said "Upload succeeded."):
@@ -103,6 +105,9 @@ and limits arrive too soon. Every session:
 
 History is in the audit plan and `git log`; only what still matters is here.
 
+- **2026-12-22, security audit → findings 137–139** (`82e498e`, `bac7fc6`, live):
+  the report email function trusts only a report id, clients can write only the
+  columns the app sends, and a sign-in link for another account asks first.
 - **2026-12-21, visual audit → findings 126–136** (`fdea33e`, `7408351`,
   `90f7644`, live).
   The two that mattered: a private chapter let phones slide the page sideways,
@@ -172,7 +177,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 437 tests across 51 files.** `npm run check` = CI; lint is type-aware.
+- **CI green, 456 tests across 53 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
   It also runs the Supabase GitHub integration against prod, which does nothing
   while `db.migrations.enabled` is false (`gotchas.md` → "Supabase and RPCs").
@@ -183,7 +188,9 @@ store side.
   2 reports. On 2026-10-22 no profile had a private chapter and every
   `avatar_url` was null.
 - Every migration is applied: through `20261022010000` pasted by you, then
-  `20261216000000` and `20261219000000` through the Management API.
+  `20261216000000`, `20261219000000` and `20261221000000` through the Management API.
+- Clients can write only named columns of `posts` and `post_reactions`
+  (`20261221000000`): **a new column the app writes needs a grant.**
 - `get_blocked_users` (`20261017000000`): SECURITY DEFINER, authenticated only;
   returns names only while the blocked page is public, because a post's owner can
   read reactors' ids. That is safe only because nothing blocks a raw id:
@@ -205,8 +212,8 @@ store side.
   until abuse or volume. Six templates live and equal to the repo, pushed
   2026-10-20 (`node supabase/templates/build.mjs --push`; read back through
   `/v1/projects/<ref>/config/auth`).
-- Edge functions: all three live versions equal the repo, deployed 2026-12-19:
-  `delete-account` v7, `notify-report` v11, `moderate-content` v13.
+- Edge functions: all three live versions equal the repo: `delete-account` v7 and
+  `moderate-content` v13 (2026-12-19), `notify-report` v12 (2026-12-21).
 - SECURITY DEFINER EXECUTE (`20261219000000`, 2026-12-20): anon can call only
   `get_public_profile`, `is_username_available`, `report_public_post`,
   `is_post_publicly_visible` and the three trigger functions. Security advisor:
@@ -273,24 +280,24 @@ Three runtimes now: **iOS 26.5** (the original six iPhones and the iPads),
 be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
-re-check the installed build. All were shut down at the end of 2026-12-21.
+re-check the installed build. All were shut down at the end of 2026-12-22.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `90f7644` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `90f7644` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `90f7644` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `90f7644` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `90f7644` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `90f7644` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `90f7644` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `90f7644` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `90f7644` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `90f7644` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `90f7644` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `bac7fc6` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `bac7fc6` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `bac7fc6` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `bac7fc6` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `bac7fc6` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `bac7fc6` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `bac7fc6` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `bac7fc6` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `bac7fc6` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `bac7fc6` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `bac7fc6` (Debug) — = iPad15,3 | `ldonald234` |
 
-Every simulator has the same Debug build (bundle `index-DFrHp1Dh.js`,
-CFBundleVersion 4), installed in place 2026-12-21. Only the 27.2 iPhone 17 Pro
+Every simulator has the same Debug build (bundle `index-BHmQiHDH.js`,
+CFBundleVersion 4), installed in place 2026-12-22. Only the 27.2 iPhone 17 Pro
 was opened afterwards, so the other sessions are as last seen before that.
 Pick devices by UDID: names repeat across runtimes (27.2 and 27.3 each have
 their own unused iPhone 17, 17e, Air and iPad A16).

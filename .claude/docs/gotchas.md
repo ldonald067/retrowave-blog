@@ -60,6 +60,8 @@ section they belong to — not at the bottom.
 
 ## Simulator and verification
 
+- [2026-12-22 /ios] **To see a two-account or failure state in the iOS app, point a copy of it at the mock backend.** Build the web bundle with the mock's `VITE_SUPABASE_*` values and `--outDir` in the scratchpad, copy `App.app`, swap in its `public/index.html` and `public/assets`, add `NSAppTransportSecurity` → `NSAllowsArbitraryLoads` to that copy's `Info.plist`, re-sign with `codesign -f -s -`, and install it on a signed-out simulator. Its session has its own key (`sb-127-auth-token`). Reinstall the real build afterwards.
+- [2026-12-22 /ios] **The stored session on disk lags the app by several seconds.** `Library/Preferences/com.retrowave.journal.plist` showed the old account 2s after a switch. Wait, or read what the app asked the server for.
 - [2026-12-21 /frontend] **The signed-in app can be checked without a sign-in or prod data.** Point `VITE_SUPABASE_URL` at a small local HTTP server that answers `/auth/v1/token`, `/rest/v1/profiles`, `/rest/v1/posts` (HEAD with `content-range`) and the RPCs, then sign in with any test values. Process env beats `.env.local`, so a temporary `.claude/launch.json` entry is enough. This is the only way to see a long feed, a failed page or an empty journal on demand. iOS Safari in a simulator reaches the same `localhost`.
 - [2026-09-27 /mobile] **Check a dark theme on device without writing to prod.** The profile editor's "vibe" tab repaints the whole app live when a theme is picked, before anything saves, and cancel reverts it. Use that instead of saving a theme onto a test account (and then restoring it).
 - [2026-09-27 /mobile] **A late tap can land on the composer's save button.** The first tap on "write ur first entry" arrived seconds late, so the next tap at the same height hit "save" on the freshly opened composer. Screenshot before every tap, and never aim a tap where a control appears once the previous tap lands.
@@ -131,6 +133,9 @@ section they belong to — not at the bottom.
 - Deleted `devSignUp` used `signInAnonymously()` against the hosted project, creating permanent ghost users. Anonymous sign-ins are off in prod (`external_anonymous_users_enabled: false`, checked 2026-10-07).
 
 - [2026-10-22 /adversarial-review] **`AuthRetryableFetchError` does not mean offline.** supabase-js raises it for no response (`status` 0) and for 502–504 and 520–530. Only status 0 is the user's connection (finding 117, `b11b9ed`). supabase-js also keeps the `fetch` it had when the client was created, so stubbing `window.fetch` in the pane cannot fake an auth error.
+
+- [2026-12-22 /feature] **Reading a token does not tell you whose session it opens.** `setSession` with an EXPIRED access token never checks that token; it just uses the refresh token beside it. So `consumeAuthCallback` asks `/auth/v1/user` who a link belongs to (`fetchLinkOwner`, `lib/auth-link.ts`) whenever someone is signed in. It uses a plain `fetch` because `supabase.auth.getUser(jwt)` signs the current person out when that token's session has ended.
+- [2026-12-22 /feature] `detectSessionInUrl` is a function on web (it skips a link for another account, which `auth-callback.ts` then asks about) and `false` on native. `storageKey` is spelled out in `auth-link.ts`; a test pins it to supabase-js's default, because any other key signs everyone out.
 
 ## Session storage and lifecycle (iOS)
 
