@@ -15,7 +15,7 @@ Last rewritten 2026-12-22. In short:
   (121–125), `fdea33e` + `7408351` + `90f7644` (126–136) and `bac7fc6` (139).
   They ship in the next build and don't hold up the resubmission.
 - **Three follow-ups from the audits** — steps 3, 4 and 5 below.
-- Main is clean and CI is green (456 tests, 53 files); Supabase was
+- Main is clean and CI is green (457 tests, 53 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -104,6 +104,9 @@ and limits arrive too soon. Every session:
 
 History is in the audit plan and `git log`; only what still matters is here.
 
+- **2026-12-22, the report email** (finding 140, `2b6baa2`, live): its button opens
+  the reports screen on the website. The version before it reached your inbox;
+  this layout has only been seen rendered locally.
 - **2026-12-22, security audit → findings 137–139** (`82e498e`, `bac7fc6`, live):
   the report email function trusts only a report id, clients can write only the
   columns the app sends, and a sign-in link for another account asks first.
@@ -176,7 +179,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 456 tests across 53 files.** `npm run check` = CI; lint is type-aware.
+- **CI green, 457 tests across 53 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
   It also runs the Supabase GitHub integration against prod, which does nothing
   while `db.migrations.enabled` is false (`gotchas.md` → "Supabase and RPCs").
@@ -212,7 +215,7 @@ store side.
   2026-10-20 (`node supabase/templates/build.mjs --push`; read back through
   `/v1/projects/<ref>/config/auth`).
 - Edge functions: all three live versions equal the repo: `delete-account` v7 and
-  `moderate-content` v13 (2026-12-19), `notify-report` v12 (2026-12-21).
+  `moderate-content` v13 (2026-12-19), `notify-report` v13 (2026-12-22).
 - SECURITY DEFINER EXECUTE (`20261219000000`, 2026-12-20): anon can call only
   `get_public_profile`, `is_username_available`, `report_public_post`,
   `is_post_publicly_visible` and the three trigger functions. Security advisor:

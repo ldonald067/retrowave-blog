@@ -173,7 +173,7 @@ section they belong to — not at the bottom.
 
 - `protect_is_admin_on_update` reverts any `is_admin` change for **every** role, service role included. Granting admin needs the trigger disabled around the update in one transaction; re-verify afterwards that a second promotion is reverted.
 - Admin belongs to the owner account only. Never `appreview@retrowaveblog.com` — App Review signs into it.
-- The report email's "Review in app" link (`#/report/<id>`) carries no authority. `is_admin` is checked at three layers: route render, `GRANT`/`REVOKE`, and `is_admin()` inside each RPC.
+- The report email's button opens `#/report/<id>` on the website, never the app's own scheme (mail apps can drop it). The link carries no authority. `is_admin` is checked at three layers: route render, `GRANT`/`REVOKE`, and `is_admin()` inside each RPC.
 - `notify-report` is fail-soft: every path returns HTTP 200 with `emailed:false` on failure. Check `emailed` in the body, not the status.
 - Reporting is anonymous-capable by design (Guideline 1.2); blocking needs an account. Ban is not implemented.
 - **Content moderation is a client-side gate.** `App.tsx` calls `moderateContent` (local word lists, then the `moderate-content` edge function through `functions.invoke`) before saving an entry that will be publicly visible; no trigger runs it, so an insert sent straight to the REST API is never moderated. The edge function repeats the lists so the check does not rest on the client's copy. Reports and blocking are the backstop.
