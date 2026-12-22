@@ -45,9 +45,11 @@ Last rewritten 2026-12-22. In short:
    deletion (`rainbowpudding1` is free).
 5. **After the App Review ends: a backup, then the Postgres update.** The security
    audit's findings are all fixed (137–139, 141–143). What is left needs you:
-   prod has **no backups** (the free plan makes none), and Postgres 17.6 can go to
-   17.12, about an hour offline by Supabase's estimate, with a collation reindex
-   to do. Back up first, and not while a reviewer needs `retrodemo`.
+   Supabase makes **no backups** on the free plan, and Postgres 17.6 can go to
+   17.12, about an hour offline by its estimate, with a collation reindex to do.
+   A data-only copy was made on 2026-12-22 (no logins, so not a full restore; see
+   the memory note `prod-data-backup`). Before the update make a fresh one plus a
+   full dump, and don't start while a reviewer needs `retrodemo`.
 
 What was uploaded (2026-12-15 15:59, `xcodebuild -exportArchive` with
 `destination` `upload`, log said "Upload succeeded."):
