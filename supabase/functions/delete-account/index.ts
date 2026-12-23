@@ -23,6 +23,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { renderEmail, p, escapeHtml, BRAND } from '../_shared/email.ts';
+import { publishableKey } from '../_shared/keys.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://retrowaveblog.com';
@@ -70,7 +71,9 @@ async function sendDeletionEmail(to: string, username: string | null): Promise<b
     heading: '~ farewell friend ~',
     body:
       p(`ur ${BRAND.name} account${who} was permanently deleted on ${escapeHtml(when)}.`) +
-      p('that includes every entry, ur profile, ur reactions and ur block list. it can&rsquo;t be undone, and there&rsquo;s nothing else u need 2 do.') +
+      p(
+        'that includes every entry, ur profile, ur reactions and ur block list. it can&rsquo;t be undone, and there&rsquo;s nothing else u need 2 do.'
+      ) +
       p('thanks 4 writing with us &#9825; ur always welcome back.', '0'),
     footNote: `You&rsquo;re getting this because the account for this address was deleted from inside the app. If you didn&rsquo;t ask for this, reply to this email or write to <a href="mailto:${SUPPORT_EMAIL}" style="color:${BRAND.accent};">${SUPPORT_EMAIL}</a>.`,
     signOff: '&#10024; xoxo, Retrowave Journal &#10024;',
@@ -126,14 +129,14 @@ Deno.serve(async (req) => {
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  if (!supabaseUrl || !anonKey) {
-    console.error('delete-account: missing SUPABASE_URL or SUPABASE_ANON_KEY');
+  const apiKey = publishableKey();
+  if (!supabaseUrl || !apiKey) {
+    console.error('delete-account: missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEYS');
     return json({ error: 'Server misconfiguration' }, origin, 500);
   }
 
   // The caller's own client: every query below runs as them, under RLS.
-  const supabase = createClient(supabaseUrl, anonKey, {
+  const supabase = createClient(supabaseUrl, apiKey, {
     global: { headers: { Authorization: authHeader } },
   });
 
@@ -141,7 +144,10 @@ Deno.serve(async (req) => {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
-  if (authError || !user) return json({ error: 'Unauthorized' }, origin, 401);
+  if (authError || !user) {
+    console.warn('delete-account: sign-in check failed:', authError?.message);
+    return json({ error: 'Unauthorized' }, origin, 401);
+  }
 
   // Captured before deletion — afterwards there is no one to look up.
   const email = user.email ?? null;

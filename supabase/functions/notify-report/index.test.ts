@@ -16,12 +16,16 @@ const report = {
 };
 let found: (typeof report)[];
 let reportsToday: number;
-let calls: { url: string; body?: string }[];
+let calls: { url: string; body?: string; headers?: HeadersInit }[];
 
 beforeAll(async () => {
   vi.stubGlobal('Deno', {
     env: {
-      get: (name: string) => (name === 'SUPABASE_URL' ? 'https://db.test' : `test-${name}`),
+      get: (name: string) =>
+        ({
+          SUPABASE_URL: 'https://db.test',
+          SUPABASE_SECRET_KEYS: '{"default":"sb_secret_test","other":"wrong"}',
+        })[name] ?? `test-${name}`,
     },
     serve: (fn: typeof handler) => {
       handler = fn;
@@ -37,7 +41,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
-    calls.push({ url, body: init?.body as string | undefined });
+    calls.push({ url, body: init?.body as string | undefined, headers: init?.headers });
     if (url.includes(`content_reports?id=eq.`)) return Promise.resolve(Response.json(found));
     if (url.includes('content_reports?created_at=')) {
       return Promise.resolve(Response.json(Array.from({ length: reportsToday }, () => ({}))));
@@ -59,6 +63,15 @@ describe('notify-report', () => {
     const { body, email } = await call({ id: ID });
     expect(body).toEqual({ ok: true, emailed: true });
     expect(email?.body).toContain('from the database');
+  });
+
+  it('reads the database with the secret key, never as a bearer token', async () => {
+    await call({ id: ID });
+    const lookups = calls.filter((c) => c.url.startsWith('https://db.test/rest/'));
+    expect(lookups.length).toBeGreaterThan(1);
+    // The new keys are not JWTs: in an Authorization header they are refused.
+    for (const { headers } of lookups) expect(headers).toEqual({ apikey: 'sb_secret_test' });
+    expect(calls.find((c) => /resend/.test(c.url))?.body).not.toContain('sb_secret_test');
   });
 
   it('links to the website, not the app, with a readable date', async () => {

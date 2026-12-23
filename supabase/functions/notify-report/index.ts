@@ -27,11 +27,12 @@
 // thinner.
 
 import { renderEmail, p, callout, escapeHtml, BRAND } from '../_shared/email.ts';
+import { secretKey } from '../_shared/keys.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://retrowaveblog.com';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
-const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+const SECRET_KEY = secretKey();
 const TO_EMAIL = 'support@retrowaveblog.com';
 // Resend requires a verified sending domain — retrowaveblog.com is already
 // verified there for the auth emails.
@@ -73,11 +74,13 @@ const REASON_LABELS: Record<string, string> = {
   other: 'Something else',
 };
 
-
 async function restGet(path: string): Promise<Record<string, unknown>[]> {
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return [];
+  if (!SUPABASE_URL || !SECRET_KEY) {
+    console.error('notify-report: missing SUPABASE_URL or SUPABASE_SECRET_KEYS');
+    return [];
+  }
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
+    headers: { apikey: SECRET_KEY },
   });
   if (!res.ok) {
     console.error('notify-report: lookup failed', path, res.status);
@@ -182,7 +185,10 @@ Deno.serve(async (req) => {
     const author = ctx.authorUsername ? `@${ctx.authorUsername}` : String(row.reported_user_id);
     const repeat =
       ctx.reportCount && ctx.reportCount > 1
-        ? callout(`<strong>${ctx.reportCount} reports</strong> have been filed against this entry.`, 'amber')
+        ? callout(
+            `<strong>${ctx.reportCount} reports</strong> have been filed against this entry.`,
+            'amber'
+          )
         : '';
     const alreadyPrivate = ctx.isPrivate
       ? callout('This entry is already private — it is not publicly visible.', 'purple')
@@ -210,7 +216,9 @@ Deno.serve(async (req) => {
       preheader: escapeHtml(`${reason} — reported by ${reporter}`),
       heading: '~ new report 2 review ~',
       body:
-        p(`<strong>${escapeHtml(reason)}</strong><br><span style="color:${BRAND.muted};font-size:13px;">reported by ${escapeHtml(reporter)} · ${escapeHtml(formatDate(row.created_at))}</span>`) +
+        p(
+          `<strong>${escapeHtml(reason)}</strong><br><span style="color:${BRAND.muted};font-size:13px;">reported by ${escapeHtml(reporter)} · ${escapeHtml(formatDate(row.created_at))}</span>`
+        ) +
         repeat +
         alreadyPrivate +
         entry +

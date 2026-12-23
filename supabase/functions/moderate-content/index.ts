@@ -13,6 +13,7 @@
 // The client-side moderation.ts mirrors this same fail-open pattern.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { publishableKey } from '../_shared/keys.ts';
 
 // CORS: only allow the app's origins (not '*'). SITE_URL is the canonical apex
 // (https://retrowaveblog.com); the www host serves the same app, so allow both.
@@ -292,14 +293,14 @@ Deno.serve(async (req) => {
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
-  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
+  const apiKey = publishableKey();
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    console.error('Missing SUPABASE_URL or SUPABASE_ANON_KEY env vars');
+  if (!supabaseUrl || !apiKey) {
+    console.error('Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEYS env vars');
     return jsonResponse({ error: 'Server misconfiguration' }, origin, 500);
   }
 
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  const supabase = createClient(supabaseUrl, apiKey, {
     global: { headers: { Authorization: authHeader } },
   });
 
@@ -309,6 +310,7 @@ Deno.serve(async (req) => {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
+    console.warn('moderate-content: sign-in check failed:', authError?.message);
     return jsonResponse({ error: 'Unauthorized' }, origin, 401);
   }
   // ── End auth check ───────────────────────────────────────────────────
