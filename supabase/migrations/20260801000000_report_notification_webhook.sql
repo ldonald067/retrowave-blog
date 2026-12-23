@@ -1,5 +1,8 @@
 -- Report notification webhook — the record of dashboard-created state.
 --
+-- SUPERSEDED by 20261222010000, which has the live trigger. Do not apply this
+-- one again: it uses a legacy key, and those are switched off.
+--
 -- ⚠️ NOT auto-runnable. See "Applying this" at the bottom: the Authorization
 -- header needs a real key, which deliberately is not in this file.
 --

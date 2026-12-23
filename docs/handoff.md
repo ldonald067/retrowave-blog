@@ -4,7 +4,7 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-22. In short:
+Last rewritten 2026-12-23. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
@@ -14,8 +14,8 @@ Last rewritten 2026-12-22. In short:
   `04a912d` (five copy lines), `cb2e15b` (findings 119–120), `258335f`
   (121–125), `fdea33e` + `7408351` + `90f7644` (126–136) and `bac7fc6` (139).
   They ship in the next build and don't hold up the resubmission.
-- **Three follow-ups from the audits** — steps 3, 4 and 5 below.
-- Main is clean and CI is green (457 tests, 53 files); Supabase was
+- **Two follow-ups from the audits** — steps 3 and 4 below.
+- Main is clean and CI is green (458 tests, 53 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -32,18 +32,13 @@ Last rewritten 2026-12-22. In short:
 2. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
    on 2026-12-21 (management API); it paused once this month, and the
    reviewer's `retrodemo` account depends on it.
-3. **Move off Supabase's legacy API keys — a task for one new chat, with you.**
-   The three edge functions and the report webhook (`notify_on_report`, checked
-   live 2026-12-21) still use them; the site, build 4 and the keep-awake job already use the publishable key. Agent: read
-   the memory note `legacy-jwt-key-retirement` first, for the order and why. Do it
-   before resubmitting or after the review ends, not during.
-4. **Exercise the writes `258335f`, `20261219000000`,
+3. **Exercise the writes `258335f`, `20261219000000`,
    `20261221000000` and `20261222000000` touched**, in the app and
    with your OK. The 10 privacy smoke checks pass on prod (2026-12-21), but only a
-   refused 11th entry has been tried in the app since. Not yet: a save that
-   succeeds, an edit, a delete, a reaction, an account
-   deletion (`rainbowpudding1` is free).
-5. **After the App Review ends: a backup, then the Postgres update.** The security
+   refused 11th entry and one public save (2026-12-23) have been tried in the app
+   since. Not yet: an edit, a delete, a reaction, an account deletion
+   (`rainbowpudding1` is free), which also runs on a new key now.
+4. **After the App Review ends: a backup, then the Postgres update.** The security
    audit's findings are all fixed (137–139, 141–143). What is left needs you:
    Supabase makes **no backups** on the free plan, and Postgres 17.6 can go to
    17.12, about an hour offline by its estimate, with a collation reindex to do.
@@ -108,6 +103,11 @@ and limits arrive too soon. Every session:
 
 History is in the audit plan and `git log`; only what still matters is here.
 
+- **2026-12-23, off Supabase's legacy keys** (`e437290`, `20261222010000`, live).
+  The edge functions and the report webhook use the new API keys; you then turned
+  the legacy API keys off and revoked the HS256 signing key. Checked after each
+  step: the site, sign-in service, and all three functions answer. A real report
+  email and a real moderated save ran on the new keys before the switch.
 - **2026-12-22, the report email** (finding 140, `2b6baa2`, live): its button opens
   the reports screen on the website. You reached a
   real test report through it, signed in as admin; both test rows are deleted.
@@ -185,7 +185,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 457 tests across 53 files.** `npm run check` = CI; lint is type-aware.
+- **CI green, 458 tests across 53 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
   It also runs the Supabase GitHub integration against prod, which does nothing
   while `db.migrations.enabled` is false (`gotchas.md` → "Supabase and RPCs").
@@ -196,8 +196,12 @@ store side.
   2 reports, none open. On 2026-10-22 no profile had a private chapter and every
   `avatar_url` was null.
 - Every migration is applied: through `20261022010000` pasted by you, then
-  `20261216000000`, `20261219000000`, `20261221000000` and `20261222000000`
-  through the Management API.
+  `20261216000000`, `20261219000000`, `20261221000000`, `20261222000000` and
+  `20261222010000` through the Management API.
+- **API keys (2026-12-23):** only the new `sb_publishable_` / `sb_secret_` keys
+  work. The legacy `anon` / `service_role` keys are off and the HS256 signing key
+  is revoked: leave both that way. Sign-ins are signed with ES256. How to use the
+  new keys: `gotchas.md` → "Supabase and RPCs".
 - Clients can write only named columns of `posts` and `post_reactions`
   (`20261221000000`): **a new column the app writes needs a grant.** `profiles`
   INSERT is by column too, and `avatar_url` takes only DiceBear (`20261222000000`).
@@ -225,8 +229,8 @@ store side.
   until abuse or volume. Six templates live and equal to the repo, pushed
   2026-10-20 (`node supabase/templates/build.mjs --push`; read back through
   `/v1/projects/<ref>/config/auth`).
-- Edge functions: all three live versions equal the repo: `delete-account` v7 and
-  `moderate-content` v13 (2026-12-19), `notify-report` v13 (2026-12-22).
+- Edge functions: all three live versions equal the repo: `delete-account` v8,
+  `moderate-content` v14 and `notify-report` v14 (2026-12-23).
 - SECURITY DEFINER EXECUTE (`20261219000000`, 2026-12-20): anon can call only
   `get_public_profile`, `is_username_available`, `report_public_post`,
   `is_post_publicly_visible` and the three trigger functions. Security advisor:
