@@ -1,0 +1,177 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { useAuth } from '../hooks/useAuth';
+import type { usePosts } from '../hooks/usePosts';
+import type { Post } from '../types/post';
+import type { Profile } from '../types/profile';
+
+// The two hooks that talk to the server are stood in for, so each test can put
+// App in a state that is hard to reach for real: a failed feed, a failed profile.
+const server = vi.hoisted(() => ({ auth: {}, feed: {} }));
+vi.mock('../hooks/useAuth', () => ({ useAuth: () => server.auth }));
+vi.mock('../hooks/usePosts', () => ({ usePosts: () => server.feed }));
+vi.mock('../hooks/useChapters', () => ({
+  useChapters: () => ({ chapters: [], loading: false, refetch: vi.fn() }),
+}));
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
+    from: vi.fn(),
+    auth: { getSession: vi.fn().mockResolvedValue({ data: { session: null } }) },
+  },
+}));
+
+import App from '../App';
+
+const profile: Profile = {
+  id: 'user-1',
+  username: 'jane',
+  display_name: 'Jane',
+  bio: null,
+  avatar_url: null,
+  birth_year: 2000,
+  age_verified: true,
+  tos_accepted: true,
+  theme: null,
+  current_mood: null,
+  current_music: null,
+  status_message: null,
+  is_admin: false,
+  is_public: false,
+  private_chapters: [],
+  username_changed_at: null,
+  created_at: '2026-04-17T00:00:00Z',
+  updated_at: '2026-04-17T00:00:00Z',
+};
+
+const post = {
+  id: 'post-1',
+  user_id: 'user-1',
+  title: 'first entry',
+  content: 'hi',
+  author: 'Jane',
+  mood: '🎧 vibing',
+  is_private: false,
+  created_at: '2026-04-17T00:00:00Z',
+  updated_at: '2026-04-17T00:00:00Z',
+} as Post;
+
+function setAuth(overrides: Partial<ReturnType<typeof useAuth>> = {}) {
+  server.auth = {
+    user: { id: 'user-1', email: 'jane@example.com', user_metadata: {} },
+    profile,
+    profileError: null,
+    loading: false,
+    signOut: vi.fn().mockResolvedValue({ error: null }),
+    updateProfile: vi.fn().mockResolvedValue({ error: null }),
+    refetchProfile: vi.fn().mockResolvedValue(undefined),
+    passwordRecovery: false,
+    clearPasswordRecovery: vi.fn(),
+    sessionExpired: false,
+    clearSessionExpired: vi.fn(),
+    ...overrides,
+  };
+}
+
+function setFeed(overrides: Partial<ReturnType<typeof usePosts>> = {}) {
+  server.feed = {
+    posts: [],
+    loading: false,
+    loadingMore: false,
+    hasMore: false,
+    error: null,
+    loadMoreError: null,
+    totalCount: null,
+    createPost: vi.fn(),
+    updatePost: vi.fn(),
+    deletePost: vi.fn(),
+    loadMore: vi.fn(),
+    refetch: vi.fn(),
+    applyOptimisticReaction: vi.fn(),
+    fetchPost: vi.fn(),
+    ...overrides,
+  };
+}
+
+const press = (name: string) => fireEvent.click(screen.getAllByRole('button', { name })[0]!);
+
+describe('App', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    window.location.hash = '';
+    window.scrollTo = vi.fn() as never;
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    const Observer = class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    };
+    vi.stubGlobal('IntersectionObserver', Observer);
+    vi.stubGlobal('ResizeObserver', Observer);
+    setAuth();
+    setFeed();
+  });
+
+  it.each(['Open settings', 'Edit profile', 'Create new entry'])(
+    'opens "%s" when the feed failed to load',
+    async (name) => {
+      setFeed({ error: 'Network error. Please check your connection.' });
+      render(<App />);
+      expect(screen.getByText(/something went wrong/i)).toBeInTheDocument();
+
+      press(name);
+
+      expect(await screen.findByRole('dialog', {}, { timeout: 5000 })).toBeInTheDocument();
+    }
+  );
+
+  it('says why log out failed when the feed failed to load', async () => {
+    setAuth({ signOut: vi.fn().mockResolvedValue({ error: 'x', offline: true }) });
+    setFeed({ error: 'Network error. Please check your connection.' });
+    render(<App />);
+
+    press('Sign out of your account');
+
+    expect(await screen.findByText(/ur offline, connect 2 log out/)).toBeInTheDocument();
+  });
+
+  it('shows a retry and log out, not the journal, when the profile cannot load', () => {
+    // The editor used to open blank here and save the blanks over the profile.
+    const refetchProfile = vi.fn().mockResolvedValue(undefined);
+    setAuth({ profile: null, profileError: '~ couldnt load ur profile :( ~', refetchProfile });
+    setFeed({ posts: [post] });
+    render(<App />);
+
+    expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument();
+    expect(screen.queryByText('first entry')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /log out/ })).toBeInTheDocument();
+    press('~ try again ~');
+    expect(refetchProfile).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the saved mood filter through a reload, until no entry has that mood', () => {
+    const savedMood = () =>
+      (JSON.parse(localStorage.getItem('feed-preferences')!) as { moodFilter: string }).moodFilter;
+    localStorage.setItem('feed-preferences', JSON.stringify({ moodFilter: post.mood }));
+
+    // A launch: signed in but not yet asked for entries, loading, then one page of more.
+    const { rerender } = render(<App />);
+    setFeed({ loading: true, hasMore: true });
+    rerender(<App />);
+    setFeed({ posts: [{ ...post, mood: null }], hasMore: true });
+    rerender(<App />);
+    setFeed({ posts: [post] });
+    rerender(<App />);
+    expect(savedMood()).toBe(post.mood);
+
+    setFeed({ posts: [{ ...post, mood: null }] });
+    rerender(<App />);
+    expect(savedMood()).toBe('');
+  });
+});

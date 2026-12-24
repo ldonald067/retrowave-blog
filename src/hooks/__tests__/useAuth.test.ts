@@ -313,4 +313,35 @@ describe('returning to the app', () => {
     expect(result.current.profile?.theme).toBe('emo-dark');
     expect(applyTheme).toHaveBeenLastCalledWith('emo-dark');
   });
+
+  it('keeps the loaded profile when a refresh fails', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.profile).not.toBeNull());
+    const loaded = result.current.profile;
+
+    query.single.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'PGRST301', message: 'JWT expired' },
+    });
+    await comeBackToTheApp();
+
+    expect(quiet).toHaveBeenCalled();
+    expect(result.current.profile).toBe(loaded);
+    expect(result.current.profileError).toBeNull();
+    quiet.mockRestore();
+  });
+
+  it('reports a first load that fails, since there is no profile to keep', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    query.single.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'PGRST301', message: 'JWT expired' },
+    });
+    const { result } = renderHook(() => useAuth());
+
+    await waitFor(() => expect(result.current.profileError).toMatch(/couldnt load/));
+    expect(result.current.profile).toBeNull();
+    quiet.mockRestore();
+  });
 });

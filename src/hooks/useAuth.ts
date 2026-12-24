@@ -132,8 +132,11 @@ export function useAuth(): UseAuthReturn {
     } catch (err) {
       if (activeAuthUserIdRef.current !== userId) return;
       console.error('Error fetching profile:', toUserMessage(err));
-      setProfileState(null);
-      setProfileError('~ couldnt load ur profile :( try refreshing ~');
+      // This also runs on every return to the app, so one dropped request must
+      // not throw away the profile already on screen: the editor then opened
+      // blank and saved the blanks (finding 144).
+      if (profileIdRef.current === userId) return;
+      setProfileError('~ couldnt load ur profile :( ~');
     } finally {
       if (fetchingProfileFor.current === userId) {
         fetchingProfileFor.current = null;
@@ -286,7 +289,7 @@ export function useAuth(): UseAuthReturn {
           }
           console.error('Error creating profile after retries:', toUserMessage(error));
           if (activeAuthUserIdRef.current === userId) {
-            setProfileError('~ couldnt set up ur profile :( try refreshing ~');
+            setProfileError('~ couldnt set up ur profile :( ~');
           }
           return null;
         }
@@ -299,7 +302,7 @@ export function useAuth(): UseAuthReturn {
         }
         console.error('Error creating profile:', toUserMessage(err));
         if (activeAuthUserIdRef.current === userId) {
-          setProfileError('~ couldnt set up ur profile :( try refreshing ~');
+          setProfileError('~ couldnt set up ur profile :( ~');
         }
         return null;
       }

@@ -529,15 +529,6 @@ function AppInner() {
   const emojiStyle = useEmojiStyle();
   const isOnline = useOnlineStatus();
 
-  // UX: Show toast when profile creation/fetch fails silently
-  const profileErrorShownRef = useRef(false);
-  useEffect(() => {
-    if (profileError && !profileErrorShownRef.current) {
-      profileErrorShownRef.current = true;
-      showError(profileError);
-    }
-  }, [profileError, showError]);
-
   // Auth resolved: let the splash curtain start its exit, and hide the native
   // splash in case the curtain never mounted (it hides it itself once painted;
   // SplashScreen.hide is idempotent).
@@ -608,8 +599,14 @@ function AppInner() {
   }, [visibilityFilter, musicFilter, moodFilter, sortFilter]);
 
   // Clear a mood filter that no longer matches any post — guarded render
-  // adjustment, converges in one pass.
-  if (moodFilter && !moodOptions.some((option) => option.value === moodFilter)) {
+  // adjustment, converges in one pass. Not until every entry is in: at launch
+  // there are none yet, and that used to erase the saved filter (finding 149).
+  if (
+    moodFilter &&
+    posts.length > 0 &&
+    !hasMore &&
+    !moodOptions.some((option) => option.value === moodFilter)
+  ) {
     setMoodFilter('');
   }
 
@@ -1224,20 +1221,13 @@ function AppInner() {
             window.location.hash = '';
           }}
         />
+        {toastLayer}
+        {newPasswordLayer}
       </Suspense>
     );
   }
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen themed-bg flex items-center justify-center safe-area-top page-safe-bottom px-4">
-        <LoadingSpinner fullScreen={false} />
-      </div>
-    );
-  }
-
-  // Guard against age gate flash: profile fetch is async after session resolves.
-  if (user && !profile && !profileError) {
     return (
       <div className="min-h-screen themed-bg flex items-center justify-center safe-area-top page-safe-bottom px-4">
         <LoadingSpinner fullScreen={false} />
@@ -1282,7 +1272,29 @@ function AppInner() {
     );
   }
 
-  if (user && profile && !profile.age_verified) {
+  // Nothing below renders without the profile. While it loads, the age gate would
+  // flash. If it cannot load, the editor would save blanks over it, and private
+  // chapters would be taken for public ones (finding 144).
+  if (!profile) {
+    return (
+      <div className="min-h-screen themed-bg flex flex-col items-center justify-center safe-area-top page-safe-bottom px-4">
+        {profileError ? (
+          <>
+            <ErrorMessage error={profileError} onRetry={() => void refetchProfile()} />
+            <button onClick={() => void handleSignOut()} className="xanga-link text-xs px-2">
+              ~ log out ~
+            </button>
+          </>
+        ) : (
+          <LoadingSpinner fullScreen={false} />
+        )}
+        {toastLayer}
+        {newPasswordLayer}
+      </div>
+    );
+  }
+
+  if (!profile.age_verified) {
     return (
       <Suspense fallback={<LoadingSpinner />}>
         <AgeVerification
@@ -1315,45 +1327,6 @@ function AppInner() {
         {toastLayer}
         {newPasswordLayer}
       </Suspense>
-    );
-  }
-
-  if (postsLoading) {
-    return (
-      <div className="min-h-screen themed-bg page-safe-bottom">
-        <Header
-          onNewPost={handleNewPost}
-          profile={profile}
-          onSignOut={handleSignOut}
-          onProfileClick={handleProfileClick}
-          onSettingsClick={() => setShowSettingsModal(true)}
-          onSaveStatus={handleSaveStatus}
-        />
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <div className="flex flex-col lg:flex-row gap-6">
-            <SidebarSkeleton />
-            <main className="flex-1 min-w-0">
-              <PostSkeleton />
-            </main>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen themed-bg page-safe-bottom">
-        <Header
-          onNewPost={handleNewPost}
-          profile={profile}
-          onSignOut={handleSignOut}
-          onProfileClick={handleProfileClick}
-          onSettingsClick={() => setShowSettingsModal(true)}
-          onSaveStatus={handleSaveStatus}
-        />
-        <ErrorMessage error={error} onRetry={refetch} />
-      </div>
     );
   }
 
@@ -1397,141 +1370,161 @@ function AppInner() {
           )}
         </AnimatePresence>
 
-        {/* Xanga-style sidebar layout */}
-        {/* No bottom padding under a visible feed on phones, for the same reason
-              as the footer's smaller margin: .feed-fab-clearance already ends it. */}
-        <div
-          className={`max-w-7xl mx-auto px-4 pt-4 sm:pt-6 ${visiblePosts.length > 0 ? 'pb-0 lg:pb-6' : 'pb-4 sm:pb-6'}`}
-        >
-          <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
-            {/* Left Sidebar */}
-            <Sidebar
-              user={user}
-              profile={profile}
-              onEditProfile={handleProfileClick}
-              postCount={entryCountLabel}
-              chapters={chapters}
-              activeChapter={chapterFilter}
-              onChapterSelect={setChapterFilter}
-              looseCount={entryCounts.loose}
-              looseKey={LOOSE_ENTRIES}
-              privateChapters={profile?.private_chapters ?? []}
-            />
+        {/* Only this part waits for the feed. The header above and the windows it
+            opens stay up while it loads and when it fails (finding 146). */}
+        {postsLoading ? (
+          <div className="max-w-7xl mx-auto px-4 py-6">
+            <div className="flex flex-col lg:flex-row gap-6">
+              <SidebarSkeleton />
+              <main id="main-content" className="flex-1 min-w-0">
+                <PostSkeleton />
+              </main>
+            </div>
+          </div>
+        ) : error ? (
+          <main id="main-content">
+            <ErrorMessage error={error} onRetry={refetch} />
+          </main>
+        ) : (
+          // No bottom padding under a visible feed on phones, for the same reason
+          // as the footer's smaller margin: .feed-fab-clearance already ends it.
+          <div
+            className={`max-w-7xl mx-auto px-4 pt-4 sm:pt-6 ${visiblePosts.length > 0 ? 'pb-0 lg:pb-6' : 'pb-4 sm:pb-6'}`}
+          >
+            <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
+              {/* Left Sidebar */}
+              <Sidebar
+                user={user}
+                profile={profile}
+                onEditProfile={handleProfileClick}
+                postCount={entryCountLabel}
+                chapters={chapters}
+                activeChapter={chapterFilter}
+                onChapterSelect={setChapterFilter}
+                looseCount={entryCounts.loose}
+                looseKey={LOOSE_ENTRIES}
+                privateChapters={profile?.private_chapters ?? []}
+              />
 
-            {/* Mobile: horizontal chapter chips above feed */}
-            <ChapterChips
-              chapters={chapters}
-              activeChapter={chapterFilter}
-              onChapterSelect={setChapterFilter}
-              postCount={entryCountLabel}
-              looseCount={entryCounts.loose}
-              looseKey={LOOSE_ENTRIES}
-              privateChapters={profile?.private_chapters ?? []}
-            />
+              {/* Mobile: horizontal chapter chips above feed */}
+              <ChapterChips
+                chapters={chapters}
+                activeChapter={chapterFilter}
+                onChapterSelect={setChapterFilter}
+                postCount={entryCountLabel}
+                looseCount={entryCounts.loose}
+                looseKey={LOOSE_ENTRIES}
+                privateChapters={profile?.private_chapters ?? []}
+              />
 
-            {/* Main Content Area */}
-            <main id="main-content" className="flex-1 min-w-0">
-              {/* Chapter filter banner */}
-              {chapterFilter &&
-                (() => {
-                  const isRealChapter = chapterFilter !== LOOSE_ENTRIES;
-                  const chapterIsPrivate =
-                    isRealChapter && isChapterPrivate(profile?.private_chapters, chapterFilter);
-                  return (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="xanga-box p-3 mb-4"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="text-xs title-bold min-w-0 flex-1 line-clamp-2"
-                          style={{ color: 'var(--text-title)' }}
-                        >
-                          {chapterFilter === LOOSE_ENTRIES
-                            ? '🍃 loose entries'
-                            : `${chapterIsPrivate ? '🤫' : '📖'} ${chapterFilter}`}
-                          <span className="ml-2 font-normal" style={{ color: 'var(--text-muted)' }}>
-                            ({archiveProgressText ?? visibleCountText})
-                          </span>
-                        </span>
-                        {/* gap-3: Apple asks for ~12pt between bezeled controls */}
-                        <div className="flex items-center justify-end gap-3 flex-shrink-0">
-                          {isRealChapter && (
-                            <button
-                              onClick={() => requestChapterPrivacyToggle(chapterFilter)}
-                              disabled={chapterPrivacySaving}
-                              // Ghost, both ways: it publishes or hides a chapter, so
-                              // it is an action, and "make private" was grey.
-                              className="hidden lg:inline-flex xanga-button-ghost items-center text-xs px-2 py-1 lg:min-h-[28px]"
-                              aria-label={
-                                chapterIsPrivate ? 'Make chapter public' : 'Make chapter private'
-                              }
-                            >
-                              {chapterIsPrivate ? '📖 make public' : '🤫 make private'}
-                            </button>
-                          )}
-                          <button
-                            onClick={() => setChapterFilter(null)}
-                            className="xanga-link text-xs px-2"
+              {/* Main Content Area */}
+              <main id="main-content" className="flex-1 min-w-0">
+                {/* Chapter filter banner */}
+                {chapterFilter &&
+                  (() => {
+                    const isRealChapter = chapterFilter !== LOOSE_ENTRIES;
+                    const chapterIsPrivate =
+                      isRealChapter && isChapterPrivate(profile?.private_chapters, chapterFilter);
+                    return (
+                      <motion.div
+                        initial={{ opacity: 0, y: -8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="xanga-box p-3 mb-4"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="text-xs title-bold min-w-0 flex-1 line-clamp-2"
+                            style={{ color: 'var(--text-title)' }}
                           >
-                            ~ show all ~
-                          </button>
+                            {chapterFilter === LOOSE_ENTRIES
+                              ? '🍃 loose entries'
+                              : `${chapterIsPrivate ? '🤫' : '📖'} ${chapterFilter}`}
+                            <span
+                              className="ml-2 font-normal"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              ({archiveProgressText ?? visibleCountText})
+                            </span>
+                          </span>
+                          {/* gap-3: Apple asks for ~12pt between bezeled controls */}
+                          <div className="flex items-center justify-end gap-3 flex-shrink-0">
+                            {isRealChapter && (
+                              <button
+                                onClick={() => requestChapterPrivacyToggle(chapterFilter)}
+                                disabled={chapterPrivacySaving}
+                                // Ghost, both ways: it publishes or hides a chapter, so
+                                // it is an action, and "make private" was grey.
+                                className="hidden lg:inline-flex xanga-button-ghost items-center text-xs px-2 py-1 lg:min-h-[28px]"
+                                aria-label={
+                                  chapterIsPrivate ? 'Make chapter public' : 'Make chapter private'
+                                }
+                              >
+                                {chapterIsPrivate ? '📖 make public' : '🤫 make private'}
+                              </button>
+                            )}
+                            <button
+                              onClick={() => setChapterFilter(null)}
+                              className="xanga-link text-xs px-2"
+                            >
+                              ~ show all ~
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                      {/* Phones get the composer's private/public pair instead of
+                        {/* Phones get the composer's private/public pair instead of
                           the one-tap button: the lit side states the chapter's
                           privacy, so no glyph has to mean "the state" and "the
                           action" at once. Tapping the lit side does nothing, and
                           the public side asks first (requestChapterPrivacyToggle):
                           on its own the pair only halved the area a stray tap
                           could publish from (finding 95). */}
-                      {isRealChapter && (
-                        <div
-                          className="lg:hidden mt-2 grid grid-cols-2 gap-2"
-                          role="group"
-                          aria-label="Chapter privacy"
-                          aria-busy={chapterPrivacySaving}
-                        >
-                          {[
-                            { label: '🤫 private', on: chapterIsPrivate },
-                            { label: '📖 public', on: !chapterIsPrivate },
-                          ].map(({ label, on }) => (
-                            <button
-                              key={label}
-                              type="button"
-                              aria-pressed={on}
-                              disabled={chapterPrivacySaving}
-                              onClick={() => {
-                                if (!on) requestChapterPrivacyToggle(chapterFilter);
-                              }}
-                              className="rounded border-2 border-dotted px-3 py-2 text-xs title-bold transition min-h-[44px]"
-                              style={{
-                                backgroundColor: on
-                                  ? 'color-mix(in srgb, var(--accent-primary) 14%, var(--card-bg))'
-                                  : 'var(--card-bg)',
-                                borderColor: on ? 'var(--accent-primary)' : 'var(--border-primary)',
-                                // Body text, as in PostModal: accent on its own
-                                // 14% tint measured 3.92:1.
-                                color: 'var(--text-body)',
-                              }}
-                            >
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </motion.div>
-                  );
-                })()}
+                        {isRealChapter && (
+                          <div
+                            className="lg:hidden mt-2 grid grid-cols-2 gap-2"
+                            role="group"
+                            aria-label="Chapter privacy"
+                            aria-busy={chapterPrivacySaving}
+                          >
+                            {[
+                              { label: '🤫 private', on: chapterIsPrivate },
+                              { label: '📖 public', on: !chapterIsPrivate },
+                            ].map(({ label, on }) => (
+                              <button
+                                key={label}
+                                type="button"
+                                aria-pressed={on}
+                                disabled={chapterPrivacySaving}
+                                onClick={() => {
+                                  if (!on) requestChapterPrivacyToggle(chapterFilter);
+                                }}
+                                className="rounded border-2 border-dotted px-3 py-2 text-xs title-bold transition min-h-[44px]"
+                                style={{
+                                  backgroundColor: on
+                                    ? 'color-mix(in srgb, var(--accent-primary) 14%, var(--card-bg))'
+                                    : 'var(--card-bg)',
+                                  borderColor: on
+                                    ? 'var(--accent-primary)'
+                                    : 'var(--border-primary)',
+                                  // Body text, as in PostModal: accent on its own
+                                  // 14% tint measured 3.92:1.
+                                  color: 'var(--text-body)',
+                                }}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </motion.div>
+                    );
+                  })()}
 
-              {posts.length > 0 && (
-                <motion.section
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="xanga-box p-4 mb-4"
-                >
-                  {/* A disclosure, not a permanently open panel. Expanded, this
+                {posts.length > 0 && (
+                  <motion.section
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="xanga-box p-4 mb-4"
+                  >
+                    {/* A disclosure, not a permanently open panel. Expanded, this
                         is a heading, a description, a search box and four selects
                         — on a phone it filled the whole first screen and pushed
                         the entries themselves below the fold, which is backwards
@@ -1539,116 +1532,118 @@ function AppInner() {
                         for finding them. Collapsed it is one row, and one tap
                         away. The count stays in the summary so "showing 3 of 12"
                         is readable without opening anything. */}
-                  <button
-                    type="button"
-                    onClick={() => setFiltersOpen((open) => !open)}
-                    aria-expanded={filtersOpen}
-                    // flex-wrap: the count used to be flex-shrink-0 beside the
-                    // heading, so on a 375pt phone at large text it left the
-                    // heading a column too narrow for a word ("entri / es").
-                    // Now the count drops to its own line when the two do not fit.
-                    className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-left min-h-[44px]"
-                  >
-                    <h2
-                      className="xanga-title text-base sm:text-lg flex items-center gap-2"
-                      style={{ color: 'var(--text-title)' }}
+                    <button
+                      type="button"
+                      onClick={() => setFiltersOpen((open) => !open)}
+                      aria-expanded={filtersOpen}
+                      // flex-wrap: the count used to be flex-shrink-0 beside the
+                      // heading, so on a 375pt phone at large text it left the
+                      // heading a column too narrow for a word ("entri / es").
+                      // Now the count drops to its own line when the two do not fit.
+                      className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-left min-h-[44px]"
                     >
-                      <Windows95MyComputer size={18} alt="" />
-                      find old entries
-                    </h2>
-                    <span className="flex items-center gap-2 flex-shrink-0">
-                      <span
-                        className="text-xs title-bold"
-                        aria-live="polite"
-                        style={{ color: 'var(--text-muted)' }}
+                      <h2
+                        className="xanga-title text-base sm:text-lg flex items-center gap-2"
+                        style={{ color: 'var(--text-title)' }}
                       >
-                        {feedCountText}
+                        <Windows95MyComputer size={18} alt="" />
+                        find old entries
+                      </h2>
+                      <span className="flex items-center gap-2 flex-shrink-0">
+                        <span
+                          className="text-xs title-bold"
+                          aria-live="polite"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {feedCountText}
+                        </span>
+                        <span aria-hidden="true" style={{ color: 'var(--text-muted)' }}>
+                          {filtersOpen ? '\u2303' : '\u2304'}
+                        </span>
                       </span>
-                      <span aria-hidden="true" style={{ color: 'var(--text-muted)' }}>
-                        {filtersOpen ? '\u2303' : '\u2304'}
-                      </span>
-                    </span>
-                  </button>
+                    </button>
 
-                  {filtersOpen && (
-                    <>
-                      <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
-                        search your archive by text, privacy, mood, music, or last edit
-                      </p>
-                      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
-                        <Input
-                          label="search"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="title, chapter, mood..."
-                          icon={<Windows95Notepad size={16} alt="" />}
-                          aria-label="Search entries"
-                        />
-                        <Select
-                          label="visibility"
-                          value={visibilityFilter}
-                          onChange={(e) => setVisibilityFilter(e.target.value as VisibilityFilter)}
-                          options={[...VISIBILITY_FILTER_OPTIONS]}
-                          aria-label="Filter by visibility"
-                        />
-                        <Select
-                          label="music"
-                          value={musicFilter}
-                          onChange={(e) => setMusicFilter(e.target.value as MusicFilter)}
-                          options={[...MUSIC_FILTER_OPTIONS]}
-                          aria-label="Filter by music"
-                        />
-                        <Select
-                          label="mood"
-                          value={moodFilter}
-                          onChange={(e) => setMoodFilter(e.target.value)}
-                          placeholder="any mood"
-                          options={moodOptions}
-                          aria-label="Filter by mood"
-                        />
-                        <Select
-                          label="sort"
-                          value={sortFilter}
-                          onChange={(e) => setSortFilter(e.target.value as SortFilter)}
-                          options={[...SORT_FILTER_OPTIONS]}
-                          aria-label="Sort entries"
-                        />
-                      </div>
-                    </>
-                  )}
+                    {filtersOpen && (
+                      <>
+                        <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+                          search your archive by text, privacy, mood, music, or last edit
+                        </p>
+                        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
+                          <Input
+                            label="search"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="title, chapter, mood..."
+                            icon={<Windows95Notepad size={16} alt="" />}
+                            aria-label="Search entries"
+                          />
+                          <Select
+                            label="visibility"
+                            value={visibilityFilter}
+                            onChange={(e) =>
+                              setVisibilityFilter(e.target.value as VisibilityFilter)
+                            }
+                            options={[...VISIBILITY_FILTER_OPTIONS]}
+                            aria-label="Filter by visibility"
+                          />
+                          <Select
+                            label="music"
+                            value={musicFilter}
+                            onChange={(e) => setMusicFilter(e.target.value as MusicFilter)}
+                            options={[...MUSIC_FILTER_OPTIONS]}
+                            aria-label="Filter by music"
+                          />
+                          <Select
+                            label="mood"
+                            value={moodFilter}
+                            onChange={(e) => setMoodFilter(e.target.value)}
+                            placeholder="any mood"
+                            options={moodOptions}
+                            aria-label="Filter by mood"
+                          />
+                          <Select
+                            label="sort"
+                            value={sortFilter}
+                            onChange={(e) => setSortFilter(e.target.value as SortFilter)}
+                            options={[...SORT_FILTER_OPTIONS]}
+                            aria-label="Sort entries"
+                          />
+                        </div>
+                      </>
+                    )}
 
-                  {(filtersOpen || activeFeedFilters.length > 0) && (
-                    <div className="mt-3 flex flex-col gap-2 text-xs">
-                      {/* Bulk clears live inside the panel; the chips below stay
+                    {(filtersOpen || activeFeedFilters.length > 0) && (
+                      <div className="mt-3 flex flex-col gap-2 text-xs">
+                        {/* Bulk clears live inside the panel; the chips below stay
                           visible either way. Collapsed, three rows of
                           filter-management outweighed the one row of filters
                           they managed — and each chip already carries its own ×,
                           so nothing is lost by folding these away. */}
-                      {filtersOpen && (
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                          <span style={{ color: 'var(--text-muted)' }}>
-                            {activeFeedSummaryText}
-                          </span>
-                          {hasFeedFilters && (
-                            <button
-                              onClick={clearFeedFilters}
-                              className="xanga-link text-xs min-h-[44px]"
-                            >
-                              ~ clear search + filters ~
-                            </button>
-                          )}
-                          {(hasFeedFilters || chapterFilter) && (
-                            <button
-                              onClick={clearAllFilters}
-                              className="xanga-link text-xs min-h-[44px]"
-                            >
-                              ~ reset everything ~
-                            </button>
-                          )}
-                        </div>
-                      )}
+                        {filtersOpen && (
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <span style={{ color: 'var(--text-muted)' }}>
+                              {activeFeedSummaryText}
+                            </span>
+                            {hasFeedFilters && (
+                              <button
+                                onClick={clearFeedFilters}
+                                className="xanga-link text-xs min-h-[44px]"
+                              >
+                                ~ clear search + filters ~
+                              </button>
+                            )}
+                            {(hasFeedFilters || chapterFilter) && (
+                              <button
+                                onClick={clearAllFilters}
+                                className="xanga-link text-xs min-h-[44px]"
+                              >
+                                ~ reset everything ~
+                              </button>
+                            )}
+                          </div>
+                        )}
 
-                      {/* `max-w-full` + `min-w-0` + `truncate` on the label below:
+                        {/* `max-w-full` + `min-w-0` + `truncate` on the label below:
                           a chapter can be 100 characters with no spaces, and the
                           label embeds it as `chapter: <name>`. Without these the
                           pill grew past the viewport and forced the whole
@@ -1656,103 +1651,107 @@ function AppInner() {
                           journal title and every card shifted left and were
                           clipped. The × stays outside the truncated span or it
                           gets ellipsed away with the text. */}
-                      {activeFeedFilters.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                          {activeFeedFilters.map((filter) => (
-                            <button
-                              key={filter.key}
-                              type="button"
-                              onClick={() => clearSingleFeedFilter(filter.key)}
-                              className="inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs title-bold transition min-h-[44px] max-w-full min-w-0"
-                              style={{
-                                borderColor: 'var(--border-primary)',
-                                backgroundColor:
-                                  'color-mix(in srgb, var(--bg-primary) 45%, var(--card-bg))',
-                                color: 'var(--text-body)',
-                              }}
-                              aria-label={`Clear filter ${filter.label}`}
-                            >
-                              <span className="truncate min-w-0">{filter.label}</span>
-                              <span aria-hidden="true" className="flex-shrink-0">
-                                ×
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </motion.section>
-              )}
+                        {activeFeedFilters.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {activeFeedFilters.map((filter) => (
+                              <button
+                                key={filter.key}
+                                type="button"
+                                onClick={() => clearSingleFeedFilter(filter.key)}
+                                className="inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs title-bold transition min-h-[44px] max-w-full min-w-0"
+                                style={{
+                                  borderColor: 'var(--border-primary)',
+                                  backgroundColor:
+                                    'color-mix(in srgb, var(--bg-primary) 45%, var(--card-bg))',
+                                  color: 'var(--text-body)',
+                                }}
+                                aria-label={`Clear filter ${filter.label}`}
+                              >
+                                <span className="truncate min-w-0">{filter.label}</span>
+                                <span aria-hidden="true" className="flex-shrink-0">
+                                  ×
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </motion.section>
+                )}
 
-              {posts.length === 0 ? (
-                <EmptyState onCreatePost={handleNewPost} />
-              ) : visiblePosts.length === 0 && loadingArchive ? (
-                <div className="xanga-box p-6 text-center">
-                  <p
-                    className="text-sm"
-                    style={{ color: 'var(--text-muted)', fontFamily: 'var(--title-font)' }}
-                  >
-                    ~ flipping thru ur older entries... ~
-                  </p>
-                </div>
-              ) : visiblePosts.length === 0 && archiveIncomplete ? (
-                // Stopped by an error part way. "nothing matches" would be a guess.
-                <div className="xanga-box p-6 text-center">
-                  <p
-                    className="text-xs"
-                    role="alert"
-                    style={{ color: 'var(--accent-secondary)', fontFamily: 'var(--title-font)' }}
-                  >
-                    ❌ {archiveError}
-                  </p>
-                  <button
-                    onClick={() => void retryArchive()}
-                    className="xanga-link text-xs mt-2 min-h-[44px]"
-                  >
-                    ~ try again ~
-                  </button>
-                </div>
-              ) : visiblePosts.length === 0 ? (
-                <div className="xanga-box p-6 text-center">
-                  <p
-                    className="text-sm"
-                    style={{ color: 'var(--text-muted)', fontFamily: 'var(--title-font)' }}
-                  >
-                    {archiveEmptyStateText} ✨
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-                    {chapterFilter && (
-                      <button onClick={() => setChapterFilter(null)} className="xanga-link text-xs">
-                        ~ clear chapter ~
-                      </button>
-                    )}
-                    {hasFeedFilters && (
-                      <button onClick={clearFeedFilters} className="xanga-link text-xs">
-                        ~ clear search + filters ~
-                      </button>
-                    )}
-                    <button onClick={clearAllFilters} className="xanga-link text-xs">
-                      ~ show everything ~
+                {posts.length === 0 ? (
+                  <EmptyState onCreatePost={handleNewPost} />
+                ) : visiblePosts.length === 0 && loadingArchive ? (
+                  <div className="xanga-box p-6 text-center">
+                    <p
+                      className="text-sm"
+                      style={{ color: 'var(--text-muted)', fontFamily: 'var(--title-font)' }}
+                    >
+                      ~ flipping thru ur older entries... ~
+                    </p>
+                  </div>
+                ) : visiblePosts.length === 0 && archiveIncomplete ? (
+                  // Stopped by an error part way. "nothing matches" would be a guess.
+                  <div className="xanga-box p-6 text-center">
+                    <p
+                      className="text-xs"
+                      role="alert"
+                      style={{ color: 'var(--accent-secondary)', fontFamily: 'var(--title-font)' }}
+                    >
+                      ❌ {archiveError}
+                    </p>
+                    <button
+                      onClick={() => void retryArchive()}
+                      className="xanga-link text-xs mt-2 min-h-[44px]"
+                    >
+                      ~ try again ~
                     </button>
                   </div>
-                </div>
-              ) : (
-                <PostList
-                  posts={visiblePosts}
-                  onView={handleViewPost}
-                  onReaction={handleReaction}
-                  onChapterClick={handleChapterClick}
-                  currentUserId={user?.id}
-                  onLoadMore={retryArchive}
-                  loadingMore={loadingMore}
-                  hasMore={hasMore}
-                  loadMoreError={archiveError}
-                />
-              )}
-            </main>
+                ) : visiblePosts.length === 0 ? (
+                  <div className="xanga-box p-6 text-center">
+                    <p
+                      className="text-sm"
+                      style={{ color: 'var(--text-muted)', fontFamily: 'var(--title-font)' }}
+                    >
+                      {archiveEmptyStateText} ✨
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+                      {chapterFilter && (
+                        <button
+                          onClick={() => setChapterFilter(null)}
+                          className="xanga-link text-xs"
+                        >
+                          ~ clear chapter ~
+                        </button>
+                      )}
+                      {hasFeedFilters && (
+                        <button onClick={clearFeedFilters} className="xanga-link text-xs">
+                          ~ clear search + filters ~
+                        </button>
+                      )}
+                      <button onClick={clearAllFilters} className="xanga-link text-xs">
+                        ~ show everything ~
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <PostList
+                    posts={visiblePosts}
+                    onView={handleViewPost}
+                    onReaction={handleReaction}
+                    onChapterClick={handleChapterClick}
+                    currentUserId={user?.id}
+                    onLoadMore={retryArchive}
+                    loadingMore={loadingMore}
+                    hasMore={hasMore}
+                    loadMoreError={archiveError}
+                  />
+                )}
+              </main>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Post Modal */}
         {showModal && (
@@ -1776,7 +1775,7 @@ function AppInner() {
 
         {/* A profile with no display name is a new one: it gets the three-step
             setup, which cannot be dismissed. Everyone else edits in the modal. */}
-        {needsProfileSetup && profile && (
+        {needsProfileSetup && (
           <Suspense fallback={<LazyFallback />}>
             <ProfileSetup
               profile={profile}

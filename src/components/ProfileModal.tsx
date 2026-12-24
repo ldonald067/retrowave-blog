@@ -98,7 +98,7 @@ function ProfileSectionPanel({
 }
 
 interface ProfileModalProps {
-  profile: Profile | null;
+  profile: Profile;
   userId?: string;
   onSave: (updates: Partial<Profile>) => Promise<{ error: string | null }>;
   onClose: () => void;
@@ -148,7 +148,7 @@ export default function ProfileModal({
   const [unblocking, setUnblocking] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   // Keep local previews reversible until the user saves.
-  const originalThemeRef = useRef<string>(profile?.theme || DEFAULT_THEME);
+  const originalThemeRef = useRef<string>(profile.theme || DEFAULT_THEME);
   const originalEmojiStyleRef = useRef<EmojiStyleId>(getEmojiStyle());
   const { toggleBlock, fetchBlockedUsers } = useBlocks();
 
@@ -174,17 +174,15 @@ export default function ProfileModal({
   const [prevProfile, setPrevProfile] = useState<Profile | null>(null);
   if (profile !== prevProfile) {
     setPrevProfile(profile);
-    if (profile) {
-      setDisplayName(profile.display_name || '');
-      setUsername(profile.username || '');
-      setStatusMessage(profile.status_message || '');
-      setBio(profile.bio || '');
-      setAvatarUrl(profile.avatar_url || '');
-      setCurrentMood(profile.current_mood || '');
-      setCurrentMusic(profile.current_music || '');
-      setSelectedTheme(profile.theme || DEFAULT_THEME);
-      setIsPublic(profile.is_public ?? false);
-    }
+    setDisplayName(profile.display_name || '');
+    setUsername(profile.username || '');
+    setStatusMessage(profile.status_message || '');
+    setBio(profile.bio || '');
+    setAvatarUrl(profile.avatar_url || '');
+    setCurrentMood(profile.current_mood || '');
+    setCurrentMusic(profile.current_music || '');
+    setSelectedTheme(profile.theme || DEFAULT_THEME);
+    setIsPublic(profile.is_public ?? false);
   }
 
   useEffect(() => {
@@ -203,11 +201,11 @@ export default function ProfileModal({
     setActiveSection('profile');
   }
 
-  const usernameChanged = normalizeUsername(username) !== (profile?.username ?? '');
+  const usernameChanged = normalizeUsername(username) !== (profile.username ?? '');
   // One rename every 30 days, the first one free. The database is what enforces
   // it (guard_username_change); this just means nobody types a new name, waits
   // for a save, and only then gets told no.
-  const cooldownEndsAt = usernameCooldownEndsAt(profile?.username_changed_at);
+  const cooldownEndsAt = usernameCooldownEndsAt(profile.username_changed_at);
   const usernameHintId = useId();
 
   const validate = (): boolean => {
@@ -282,7 +280,7 @@ export default function ProfileModal({
     // unpublish on another device, then save an unrelated bio change here and
     // the stale `true` goes back up. Publishing state is the one field where a
     // last-write-wins blind update is a privacy problem, not just a lost edit.
-    if (isPublic !== (profile?.is_public ?? false)) {
+    if (isPublic !== (profile.is_public ?? false)) {
       updates.is_public = isPublic;
     }
 
@@ -316,8 +314,8 @@ export default function ProfileModal({
   };
 
   const fallbackSeed = userId || 'guest';
-  const savedIsPublic = profile?.is_public ?? false;
-  const publicProfileUrl = profile?.username ? buildPublicProfileUrl(profile.username) : null;
+  const savedIsPublic = profile.is_public ?? false;
+  const publicProfileUrl = profile.username ? buildPublicProfileUrl(profile.username) : null;
   const shareSupported = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const visibleSections = PROFILE_SECTIONS.filter(
     (section) => section.id !== 'safety' || blockedLoading || blockedUsers.length > 0
@@ -363,7 +361,7 @@ export default function ProfileModal({
     try {
       if (shareSupported) {
         await navigator.share({
-          title: `${displayName || profile?.username || 'My'} journal`,
+          title: `${displayName || profile.username || 'My'} journal`,
           text: 'come read my public journal',
           url: publicProfileUrl,
         });
