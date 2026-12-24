@@ -9,6 +9,7 @@ import { Avatar } from './ui';
 import { formatDate } from '../utils/formatDate';
 import LoadingSpinner from './LoadingSpinner';
 import ConfirmDialog from './ConfirmDialog';
+import ErrorMessage from './ErrorMessage';
 import ReportDialog from './ReportDialog';
 import { blockUserByUsername } from '../lib/reporting';
 import type { PublicPost } from '../types/profile';
@@ -158,7 +159,7 @@ export default function PublicProfileView({
   onSignUp,
   onGoHome,
 }: PublicProfileViewProps) {
-  const { data, loading, notFound } = usePublicProfile(username);
+  const { data, loading, notFound, error, retry } = usePublicProfile(username);
   const [reportingPost, setReportingPost] = useState<PublicPost | null>(null);
   const [confirmingBlock, setConfirmingBlock] = useState(false);
   const [blocking, setBlocking] = useState(false);
@@ -237,6 +238,17 @@ export default function PublicProfileView({
         style={{ backgroundColor: 'var(--bg-primary)' }}
       >
         <LoadingSpinner fullScreen={false} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div
+        className="min-h-screen safe-area-top page-safe-bottom flex flex-col items-center justify-center px-4"
+        style={{ backgroundColor: 'var(--bg-primary)' }}
+      >
+        <ErrorMessage error={error} onRetry={retry} />
       </div>
     );
   }

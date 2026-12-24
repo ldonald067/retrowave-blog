@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { motion } from 'framer-motion';
 import type { ToastType } from '../hooks/useToast';
 
@@ -23,12 +23,14 @@ export default function Toast({
   duration = 2500,
   index = 0,
 }: ToastProps) {
-  // Auto-dismiss
+  // Auto-dismiss. An effect event, because App passes a new onClose on every
+  // render and each one used to restart the countdown (finding 150).
+  const onTimeUp = useEffectEvent(onClose);
   useEffect(() => {
     if (duration <= 0) return undefined;
-    const timer = setTimeout(onClose, duration);
+    const timer = setTimeout(() => onTimeUp(), duration);
     return () => clearTimeout(timer);
-  }, [duration, onClose]);
+  }, [duration]);
 
   // Minimal centered pill — tap anywhere to dismiss.
   //

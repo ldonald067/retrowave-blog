@@ -103,7 +103,9 @@ export function useReactions(options: UseReactionsOptions = {}): UseReactionsRet
               reaction_type: emoji,
             })
           );
-          if (error) throw error;
+          // 23505: already saved, by a try whose reply was lost or on another
+          // device. That is what was asked for, not a failure (finding 148).
+          if (error && error.code !== '23505') throw error;
         }
 
         return { error: null };

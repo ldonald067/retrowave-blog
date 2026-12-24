@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 vi.mock('../../lib/supabase', () => ({
   supabase: {
@@ -63,9 +63,15 @@ describe('usePublicProfile', () => {
     expect(result.current.notFound).toBe(true);
   });
 
-  it('clears loading and marks notFound when the RPC throws', async () => {
+  it.each([
+    ['throws', () => Promise.reject(new Error('network failed'))],
+    [
+      'returns an error',
+      () => Promise.resolve({ data: null, error: { message: 'network failed' } }),
+    ],
+  ])('reports a failure, not a missing page, when the RPC %s, and can retry', async (_, fail) => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    vi.mocked(supabase.rpc).mockRejectedValueOnce(new Error('network failed'));
+    vi.mocked(supabase.rpc).mockImplementationOnce(fail as never);
 
     try {
       const { result } = renderHook(() => usePublicProfile('jane'));
@@ -73,8 +79,16 @@ describe('usePublicProfile', () => {
       await waitFor(() => expect(result.current.loading).toBe(false));
 
       expect(result.current.data).toBeNull();
-      expect(result.current.notFound).toBe(true);
-      expect(warnSpy).toHaveBeenCalledWith('[usePublicProfile] fetch failed:', expect.any(Error));
+      expect(result.current.notFound).toBe(false);
+      expect(result.current.error).toMatch(/network error/i);
+
+      vi.mocked(supabase.rpc).mockResolvedValueOnce({
+        data: mockPublicProfile,
+        error: null,
+      } as never);
+      act(() => result.current.retry());
+      await waitFor(() => expect(result.current.data?.profile.username).toBe('jane'));
+      expect(result.current.error).toBeNull();
     } finally {
       warnSpy.mockRestore();
     }

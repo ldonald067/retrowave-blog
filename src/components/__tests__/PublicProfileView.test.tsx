@@ -34,6 +34,7 @@ vi.mock('../LoadingSpinner', () => ({
 }));
 
 vi.mock('../ui', () => ({
+  Pepicon: () => null,
   Avatar: ({ alt }: { alt: string }) => <div data-testid="avatar">{alt}</div>,
 }));
 
@@ -90,6 +91,8 @@ describe('PublicProfileView', () => {
       data: publicData,
       loading: false,
       notFound: false,
+      error: null,
+      retry: vi.fn(),
     });
   });
 
@@ -168,6 +171,8 @@ describe('PublicProfileView', () => {
       data: { ...publicData, profile: { ...publicData.profile, status_message: '  ' } },
       loading: false,
       notFound: false,
+      error: null,
+      retry: vi.fn(),
     });
     const { container } = render(
       <PublicProfileView
@@ -198,11 +203,36 @@ describe('PublicProfileView', () => {
     );
   });
 
+  it('offers a retry, not "profile not found", when the page could not be loaded', () => {
+    const retry = vi.fn();
+    vi.mocked(usePublicProfile).mockReturnValue({
+      data: null,
+      loading: false,
+      notFound: false,
+      error: 'Network error. Please check your connection.',
+      retry,
+    });
+    render(
+      <PublicProfileView
+        username="jane"
+        isAuthenticated={false}
+        onSignUp={vi.fn()}
+        onGoHome={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText(/profile not found/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
   it('offers "browse home" only to someone signed in, since signed out it is the sign-up form', () => {
     vi.mocked(usePublicProfile).mockReturnValue({
       data: publicData,
       loading: false,
       notFound: false,
+      error: null,
+      retry: vi.fn(),
     });
     const view = (isAuthenticated: boolean) => (
       <PublicProfileView
@@ -230,6 +260,8 @@ describe('PublicProfileView', () => {
       },
       loading: false,
       notFound: false,
+      error: null,
+      retry: vi.fn(),
     });
     render(
       <PublicProfileView
@@ -256,6 +288,8 @@ describe('PublicProfileView', () => {
       },
       loading: false,
       notFound: false,
+      error: null,
+      retry: vi.fn(),
     });
     render(
       <PublicProfileView

@@ -139,6 +139,21 @@ describe('useReactions', () => {
     return response;
   }
 
+  it('keeps a reaction the server already has', async () => {
+    // A retry after a lost reply, or the same reaction made on another device.
+    mockInsertChain({ code: '23505', message: 'duplicate key value' });
+    const onOptimisticUpdate = vi.fn();
+
+    const { result } = renderHook(() => useReactions({ onOptimisticUpdate }));
+    let response: { error: string | null } = { error: 'unset' };
+    await act(async () => {
+      response = await result.current.toggleReaction('post-1', '❤️', []);
+    });
+
+    expect(response.error).toBeNull();
+    expect(onOptimisticUpdate).toHaveBeenCalledOnce();
+  });
+
   it('names the reaction limit when the insert is refused by RLS', async () => {
     const { eq } = mockRefusedInsert({ data: { id: 'post-1' }, error: null });
     const response = await reactTo('post-1');
