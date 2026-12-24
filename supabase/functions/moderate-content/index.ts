@@ -13,6 +13,7 @@
 // The client-side moderation.ts mirrors this same fail-open pattern.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { BLOCKED_LINK_REASON, extractUrls, isBlockedUrl } from '../_shared/blocked-links.ts';
 import { publishableKey } from '../_shared/keys.ts';
 
 // CORS: only allow the app's origins (not '*'). SITE_URL is the canonical apex
@@ -44,165 +45,11 @@ function corsHeaders(origin: string | null) {
   };
 }
 
-// ── URL blocklist ─────────────────────────────────────────────────────────
-// Repeated from src/lib/moderation.ts so the check does not rest on the
-// client's copy of the lists. It is still a client-side gate: the app calls
-// this function before saving a public entry, and an insert sent straight to
-// the REST API never comes here.
-
-const BLOCKED_DOMAINS = [
-  // Major porn sites
-  'pornhub',
-  'xvideos',
-  'xnxx',
-  'xhamster',
-  'redtube',
-  'youporn',
-  'tube8',
-  'spankbang',
-  'xozilla',
-  'eporner',
-  'pornone',
-  'thumbzilla',
-  'xtube',
-  'porn.com',
-  'porn',
-  'xxx',
-  'sex.com',
-  'brazzers',
-  'bangbros',
-  'realitykings',
-  'naughtyamerica',
-  'mofos',
-  'fakehub',
-  'teamskeet',
-  'blacked',
-  'tushy',
-  'vixen',
-  // Cam sites
-  'chaturbate',
-  'stripchat',
-  'bongacams',
-  'livejasmin',
-  'cam4',
-  'camsoda',
-  'myfreecams',
-  'flirt4free',
-  // OnlyFans and similar
-  'onlyfans',
-  'fansly',
-  'fanvue',
-  'loyalfans',
-  'justforfans',
-  // Hentai/animated
-  'hentai',
-  'nhentai',
-  'hanime',
-  'rule34',
-  'e621',
-  'gelbooru',
-  'danbooru',
-  // Image sharing adult
-  'imgur.com/a/', // Imgur albums can contain NSFW
-  'redgifs',
-  'gfycat', // Often used for NSFW
-  // Escort/hookup
-  'backpage',
-  'skipthegames',
-  'bedpage',
-  'escortdirectory',
-  // Gore/shock
-  'liveleak',
-  'bestgore',
-  'rotten',
-  'theync',
-  'documenting',
-  'kaotic',
-  // Piracy
-  'thepiratebay',
-  'kickass',
-  '1337x',
-  'rarbg',
-];
-
-// Kept in sync with ADULT_URL_KEYWORDS in src/lib/moderation.ts.
-const ADULT_URL_KEYWORDS = [
-  'porn',
-  'xxx',
-  'sex',
-  'nude',
-  'naked',
-  'nsfw',
-  'adult',
-  'escort',
-  'camgirl',
-  'onlyfan',
-  'hentai',
-  'erotic',
-  'fetish',
-  'bdsm',
-  'milf',
-  // L11: 'teen' and 'gay' intentionally excluded (false-positive risk)
-  // 'ass' removed — matches 'class', 'massachusetts', 'bass', etc.
-  'fuck',
-  'pussy',
-  'cock',
-  'dick',
-  'boob',
-  'tits',
-  'anal',
-  'blowjob',
-  'creampie',
-  'cumshot',
-  'gangbang',
-  'threesome',
-  'orgasm',
-  'masturbat',
-  'dildo',
-  'vibrator',
-  'stripper',
-  'hooker',
-  'whore',
-  'slut',
-];
-
-/** Check a single URL against the server-side blocklist */
-function isBlockedUrl(url: string): { blocked: boolean; reason?: string } {
-  const lowerUrl = url.toLowerCase();
-
-  for (const domain of BLOCKED_DOMAINS) {
-    if (lowerUrl.includes(domain)) {
-      return { blocked: true, reason: 'Links to adult or inappropriate websites are not allowed.' };
-    }
-  }
-
-  try {
-    const urlObj = new URL(url);
-    const pathAndQuery = (urlObj.pathname + urlObj.search).toLowerCase();
-    for (const keyword of ADULT_URL_KEYWORDS) {
-      if (pathAndQuery.includes(keyword) || urlObj.hostname.includes(keyword)) {
-        return { blocked: true, reason: 'Links containing adult content are not allowed.' };
-      }
-    }
-  } catch {
-    // If URL parsing fails, do a simple keyword check
-    for (const keyword of ADULT_URL_KEYWORDS) {
-      if (lowerUrl.includes(keyword)) {
-        return { blocked: true, reason: 'Links containing adult content are not allowed.' };
-      }
-    }
-  }
-
-  return { blocked: false };
-}
-
-/** Extract all http(s) URLs from text */
-function extractUrls(text: string): string[] {
-  return text.match(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi) || [];
-}
-
 /**
- * Validate all URLs — from text content AND from embedded_links.
+ * Validate all URLs — from text content AND from embedded_links. The app runs the
+ * same check first; this one does not rest on the client having done so. It is
+ * still a client-side gate: an insert sent straight to the REST API never comes
+ * here.
  * Returns a ModerationResult if any URL is blocked, or null if all clean.
  */
 function checkAllUrls(
@@ -221,22 +68,18 @@ function checkAllUrls(
     }
   }
 
-  for (const url of urls) {
-    const result = isBlockedUrl(url);
-    if (result.blocked) {
-      return {
-        allowed: false,
-        reason: result.reason ?? 'Blocked URL detected.',
-        flagged_content: url,
-        severity: 'blocked',
-      };
-    }
+  const blockedUrl = [...urls].find(isBlockedUrl);
+  if (blockedUrl) {
+    return {
+      allowed: false,
+      reason: BLOCKED_LINK_REASON,
+      flagged_content: blockedUrl,
+      severity: 'blocked',
+    };
   }
 
   return null;
 }
-// ── End URL blocklist ─────────────────────────────────────────────────────
-
 interface ModerationRequest {
   title: string;
   content: string;
@@ -263,8 +106,13 @@ function jsonResponse(
   });
 }
 
-// Max request body size (100 KB)
-const MAX_BODY_SIZE = 100_000;
+// An entry may be 50,000 characters, and one can take 6 bytes in JSON. At 100 KB
+// a long entry in Japanese was refused here, and the app let it through unchecked.
+const MAX_BODY_SIZE = 320_000;
+
+// OpenAI's checker errors on long text that is not Latin script (from about 6,000
+// characters), which also lets the entry through. It takes a list of pieces.
+const PIECE = /[\s\S]{1,2000}/gu;
 
 // OpenAI fetch timeout (5 seconds)
 const OPENAI_TIMEOUT_MS = 5_000;
@@ -335,6 +183,9 @@ Deno.serve(async (req) => {
       return jsonResponse({ allowed: true, severity: 'clean', checked: false }, origin);
     }
 
+    const text = `${title}\n\n${content}`;
+    const pieces = text.match(PIECE) ?? [];
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), OPENAI_TIMEOUT_MS);
 
@@ -346,7 +197,7 @@ Deno.serve(async (req) => {
           Authorization: `Bearer ${openaiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ input: `${title}\n\n${content}` }),
+        body: JSON.stringify({ input: pieces.length > 1 ? pieces : text }),
         signal: controller.signal,
       });
     } catch (fetchError) {
@@ -363,17 +214,24 @@ Deno.serve(async (req) => {
     }
 
     const moderationData = await moderationResponse.json();
-    const result = moderationData.results?.[0];
+    const results = moderationData.results as
+      | Array<{ flagged: boolean; categories: Record<string, boolean> }>
+      | undefined;
 
-    if (!result) {
+    if (!results?.length) {
       console.error('OpenAI returned unexpected response shape:', moderationData);
       return jsonResponse({ allowed: true, severity: 'clean', checked: false }, origin);
     }
 
-    if (result.flagged) {
-      const flaggedCategories = Object.entries(result.categories as Record<string, boolean>)
-        .filter(([, flagged]) => flagged)
-        .map(([category]) => category);
+    const flaggedResults = results.filter((result) => result.flagged);
+    if (flaggedResults.length > 0) {
+      const flaggedCategories = [
+        ...new Set(
+          flaggedResults.flatMap(({ categories }) =>
+            Object.keys(categories).filter((category) => categories[category])
+          )
+        ),
+      ];
 
       const severeCategories = [
         'hate',

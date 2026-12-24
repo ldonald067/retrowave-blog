@@ -36,6 +36,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     css: false,
+    // How the edge functions (Deno) import it.
+    alias: { 'npm:@supabase/supabase-js@2': '@supabase/supabase-js' },
     // src/lib/supabase.ts throws at import time when these are missing — a
     // deliberate production guard. Any test file that transitively imports it
     // therefore failed to load anywhere the developer's .env.local was absent,
