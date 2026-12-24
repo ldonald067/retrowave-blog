@@ -5,7 +5,12 @@
  *
  * USAGE:
  *   import { withRetry } from '../lib/retry';
- *   const result = await withRetry(() => supabase.from('posts').select('*'));
+ *   const result = await withRetry(async () => supabase.from('posts').select('*').retry(false));
+ *
+ * `.retry(false)` goes on every `.select()` read in here. supabase-js retries
+ * those by itself for 7s, and the two multiplied: 12 requests and 22s before a
+ * profile that could not load said so (finding 152). It leaves `.rpc()` and
+ * writes alone.
  */
 
 import { POSTGREST_CODES } from './errors';

@@ -15,6 +15,7 @@ vi.mock('../../lib/supabase', () => ({
     },
     from: vi.fn().mockReturnValue({
       select: vi.fn().mockReturnThis(),
+      retry: vi.fn().mockReturnThis(),
       update: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       single: vi.fn().mockResolvedValue({ data: null, error: null }),
@@ -116,6 +117,7 @@ describe('useAuth', () => {
       update: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       select: vi.fn().mockReturnThis(),
+      retry: vi.fn().mockReturnThis(),
       single: vi.fn().mockResolvedValue({ data: savedProfile, error: null }),
     };
     vi.mocked(supabase.from).mockReturnValueOnce(query);
@@ -147,6 +149,7 @@ describe('useAuth', () => {
     let nextProfile = initialProfile;
     const query = {
       select: vi.fn().mockReturnThis(),
+      retry: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       single: vi.fn().mockImplementation(() => Promise.resolve({ data: nextProfile, error: null })),
     };
@@ -262,6 +265,7 @@ describe('returning to the app', () => {
   let row: Profile = savedProfile;
   const query = {
     select: vi.fn().mockReturnThis(),
+    retry: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     // A fresh object per fetch, as PostgREST returns.
     single: vi.fn().mockImplementation(() => Promise.resolve({ data: { ...row }, error: null })),

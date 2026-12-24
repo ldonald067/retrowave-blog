@@ -66,7 +66,7 @@ export function useFullEntryText(
     void (async () => {
       try {
         const { data, error: queryError } = await withRetry(async () =>
-          supabase.from('posts').select('id, content').in('id', keys.map(idOf))
+          supabase.from('posts').select('id, content').retry(false).in('id', keys.map(idOf))
         );
         if (queryError) throw queryError;
         if (cancelled) return;

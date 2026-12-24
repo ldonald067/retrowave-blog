@@ -85,6 +85,7 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         supabase
           .from('posts')
           .select('id', { count: 'exact', head: true })
+          .retry(false)
           .eq('user_id', requestedUserId)
       );
       if (countError) throw countError;

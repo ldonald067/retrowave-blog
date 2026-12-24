@@ -3,7 +3,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 
 const { mockIn } = vi.hoisted(() => ({ mockIn: vi.fn() }));
 vi.mock('../../lib/supabase', () => ({
-  supabase: { from: () => ({ select: () => ({ in: mockIn }) }) },
+  supabase: { from: () => ({ select: () => ({ retry: () => ({ in: mockIn }) }) }) },
 }));
 vi.mock('../../lib/retry', () => ({
   withRetry: vi.fn((fn: () => Promise<unknown>) => fn()),

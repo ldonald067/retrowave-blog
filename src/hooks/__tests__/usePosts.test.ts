@@ -400,7 +400,7 @@ describe('usePosts', () => {
     const fullPage = Array.from({ length: 20 }, (_, i) => ({ ...mockPost, id: `post-${i}` }));
     const mockCount = (count: number) => {
       const eq = vi.fn().mockResolvedValue({ count, error: null });
-      const select = vi.fn().mockReturnValue({ eq });
+      const select = vi.fn().mockReturnValue({ retry: () => ({ eq }) });
       vi.mocked(supabase.from).mockReturnValue({ select });
       return { select, eq };
     };
@@ -431,7 +431,7 @@ describe('usePosts', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       vi.mocked(supabase.rpc).mockResolvedValue({ data: fullPage, error: null } as never);
       const eq = vi.fn().mockResolvedValue({ count: null, error: new Error('nope') });
-      vi.mocked(supabase.from).mockReturnValue({ select: () => ({ eq }) });
+      vi.mocked(supabase.from).mockReturnValue({ select: () => ({ retry: () => ({ eq }) }) });
 
       const { result } = renderHook(() => usePosts(mockUser.id));
       await waitFor(() => expect(warn).toHaveBeenCalled());

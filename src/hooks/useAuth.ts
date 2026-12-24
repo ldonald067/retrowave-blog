@@ -99,7 +99,7 @@ export function useAuth(): UseAuthReturn {
 
     try {
       const { data, error } = await withRetry(async () =>
-        supabase.from('profiles').select('*').eq('id', userId).single()
+        supabase.from('profiles').select('*').retry(false).eq('id', userId).single()
       );
 
       if (activeAuthUserIdRef.current !== userId) return;
