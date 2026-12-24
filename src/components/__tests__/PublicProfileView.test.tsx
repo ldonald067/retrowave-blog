@@ -119,6 +119,22 @@ describe('PublicProfileView', () => {
     expect(screen.getByRole('button', { name: /send report/i })).toBeDisabled();
   });
 
+  it('reports the page itself, never one of its entries', () => {
+    render(
+      <PublicProfileView
+        username="jane"
+        isAuthenticated={false}
+        onSignUp={vi.fn()}
+        onGoHome={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: "Report @jane's page" }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('report this page');
+    expect(dialog).toHaveTextContent('@jane');
+  });
+
   it('offers a reachable block control that routes signed-out users to sign-up', () => {
     // The PostCard block button can never render on a public page (the feed RPC
     // returns own posts only), so this is the app's only reachable block path.

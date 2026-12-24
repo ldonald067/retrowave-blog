@@ -125,4 +125,22 @@ describe('notify-report', () => {
     reportsToday = 51;
     expect((await call({ id: ID })).email).toBeUndefined();
   });
+
+  it('describes a reported page by its own words, not by an entry', async () => {
+    found = [{ ...report, post_id: null as unknown as string }];
+    const plain = vi.mocked(globalThis.fetch).getMockImplementation()!;
+    vi.mocked(globalThis.fetch).mockImplementation((input, init) =>
+      String(input).includes('/profiles?')
+        ? Promise.resolve(
+            Response.json([{ username: 'meanie', bio: 'cruel <bio>', is_public: true }])
+          )
+        : plain(input, init)
+    );
+    const { email } = await call({ id: ID });
+    const { html, subject } = JSON.parse(email!.body!) as { html: string; subject: string };
+    expect(subject).toContain('meanie');
+    expect(html).toContain('PAGE OF @meanie');
+    expect(html).toContain('cruel &lt;bio&gt;');
+    expect(calls.some((c) => c.url.includes('/posts?') || c.url.includes('eq.null'))).toBe(false);
+  });
 });

@@ -142,6 +142,18 @@ checks as (
     end
   from defs
 
+  -- What a moderator hid stays hidden: without these triggers its author can make
+  -- it public again (20261224000000).
+  union all
+  select
+    11,
+    'hidden entries and pages are held private',
+    count(*) = 2,
+    coalesce(string_agg(tgname, ', ' order by tgname), '<none>')
+  from pg_trigger
+  where tgname in ('posts_hold_hidden_entry', 'profiles_hold_hidden_page')
+    and tgenabled = 'O'
+
   -- Finding 118: a direct insert into user_blocks let an entry's owner block a
   -- reactor's raw id and read their name from get_blocked_users. Blocks are
   -- made only by block_user_by_username (SECURITY DEFINER).

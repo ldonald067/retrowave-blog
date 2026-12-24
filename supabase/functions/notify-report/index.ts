@@ -116,6 +116,8 @@ async function loadReport(id: unknown): Promise<Record<string, unknown> | null> 
 }
 
 interface ReportContext {
+  /** What was reported: an entry, or its author's public page (post_id is null). */
+  kind: 'entry' | 'page';
   title?: string;
   excerpt?: string;
   isPrivate?: boolean;
@@ -126,15 +128,24 @@ interface ReportContext {
 
 /** Everything needed to judge the report without opening the dashboard. */
 async function loadContext(row: Record<string, unknown>): Promise<ReportContext> {
-  const ctx: ReportContext = {};
+  const ctx: ReportContext = { kind: row.post_id ? 'entry' : 'page' };
   try {
     const [posts, authors, reporters, reports] = await Promise.all([
-      restGet(`posts?id=eq.${row.post_id}&select=title,content,is_private`),
-      restGet(`profiles?id=eq.${row.reported_user_id}&select=username`),
+      row.post_id
+        ? restGet(`posts?id=eq.${row.post_id}&select=title,content,is_private`)
+        : Promise.resolve([]),
+      restGet(
+        `profiles?id=eq.${row.reported_user_id}` +
+          '&select=username,display_name,status_message,bio,current_music,is_public'
+      ),
       row.reporter_id
         ? restGet(`profiles?id=eq.${row.reporter_id}&select=username`)
         : Promise.resolve([]),
-      restGet(`content_reports?post_id=eq.${row.post_id}&select=id`),
+      restGet(
+        row.post_id
+          ? `content_reports?post_id=eq.${row.post_id}&select=id`
+          : `content_reports?post_id=is.null&reported_user_id=eq.${row.reported_user_id}&select=id`
+      ),
     ]);
 
     const post = posts[0];
@@ -145,7 +156,15 @@ async function loadContext(row: Record<string, unknown>): Promise<ReportContext>
         content.length > EXCERPT_LIMIT ? `${content.slice(0, EXCERPT_LIMIT)}…` : content;
       ctx.isPrivate = Boolean(post.is_private);
     }
-    if (authors[0]) ctx.authorUsername = String(authors[0].username ?? '');
+    const author = authors[0];
+    if (author) ctx.authorUsername = String(author.username ?? '');
+    if (author && ctx.kind === 'page') {
+      ctx.title = String(author.display_name || author.username);
+      ctx.excerpt =
+        [author.status_message, author.bio, author.current_music].filter(Boolean).join('\n\n') ||
+        '(no status or bio)';
+      ctx.isPrivate = !author.is_public;
+    }
     if (reporters[0]) ctx.reporterUsername = String(reporters[0].username ?? '');
     if (reports.length) ctx.reportCount = reports.length;
   } catch (err) {
@@ -186,23 +205,23 @@ Deno.serve(async (req) => {
     const repeat =
       ctx.reportCount && ctx.reportCount > 1
         ? callout(
-            `<strong>${ctx.reportCount} reports</strong> have been filed against this entry.`,
+            `<strong>${ctx.reportCount} reports</strong> have been filed against this ${ctx.kind}.`,
             'amber'
           )
         : '';
     const alreadyPrivate = ctx.isPrivate
-      ? callout('This entry is already private — it is not publicly visible.', 'purple')
+      ? callout(`This ${ctx.kind} is already private — it is not publicly visible.`, 'purple')
       : '';
 
     const subjectTitle = ctx.title
       ? `“${ctx.title.slice(0, 60)}”`
-      : `entry ${String(row.post_id).slice(0, 8)}`;
+      : `${ctx.kind} ${String(row.post_id ?? row.reported_user_id).slice(0, 8)}`;
 
     // The operator's email, so plain English where it counts: this is a
     // decision, made quickly, often from a phone. The shell is the same as
     // every user-facing email (_shared/email.ts).
     const entry = `<div style="margin:6px 0 16px;padding:12px 16px;border:2px dotted ${BRAND.border};border-radius:10px;background:#fff8fb;">
-        <p style="margin:0 0 6px;font-family:Verdana,sans-serif;font-size:11px;letter-spacing:1px;color:${BRAND.subtitle};">ENTRY BY ${escapeHtml(author)}</p>
+        <p style="margin:0 0 6px;font-family:Verdana,sans-serif;font-size:11px;letter-spacing:1px;color:${BRAND.subtitle};">${ctx.kind === 'page' ? 'PAGE OF' : 'ENTRY BY'} ${escapeHtml(author)}</p>
         <p style="margin:0 0 8px;font-family:'Comic Sans MS','Comic Neue',cursive;font-size:17px;font-weight:bold;color:${BRAND.title};">${escapeHtml(ctx.title ?? '(no title)')}</p>
         <div style="white-space:pre-wrap;font-family:Verdana,sans-serif;font-size:14px;line-height:1.5;color:${BRAND.body};">${escapeHtml(ctx.excerpt ?? '(content unavailable)')}</div>
       </div>`;
@@ -228,7 +247,7 @@ Deno.serve(async (req) => {
         label: '~ review it ~',
       },
       footNote:
-        'Opens the moderation screen on the website, where you can hide the entry or dismiss the report. You must be signed in as an admin. The link grants nothing on its own.',
+        'Opens the moderation screen on the website, where you can hide it or dismiss the report. You must be signed in as an admin. The link grants nothing on its own.',
       signOff: '&#10024; thanks 4 keeping it kind &#10024;',
     });
 

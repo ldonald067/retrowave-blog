@@ -129,4 +129,11 @@ describe('toUserMessage', () => {
       "That username isn't allowed. Try another one."
     );
   });
+
+  it('says why a hidden entry or page cannot be made public', () => {
+    const refused = (kind: string) =>
+      toUserMessage({ code: '42501', message: `hidden_by_moderation:${kind}` });
+    expect(refused('entry')).toMatch(/^This entry was hidden after a report/);
+    expect(refused('page')).toMatch(/^Your page was hidden after a report/);
+  });
 });

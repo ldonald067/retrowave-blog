@@ -13,7 +13,8 @@ type Report = {
   details: string | null;
   status: string;
   created_at: string;
-  post_id: string;
+  /** Null when the report is about the author's page: title and excerpt are its text. */
+  post_id: string | null;
   post_title: string | null;
   post_excerpt: string | null;
   post_is_private: boolean | null;
@@ -29,6 +30,11 @@ const REASON_LABELS: Record<string, string> = {
   spam: 'spam or scam',
   other: 'something else',
 };
+
+const kindOf = (r: Report) => (r.post_id ? 'entry' : 'page');
+
+/** Several reports can be about one entry or page. */
+const targetOf = (r: Report) => r.post_id ?? `page:${r.author_username}`;
 
 interface ModerationViewProps {
   /** Report to scroll to, from the report email's #/report/<id> link. */
@@ -47,6 +53,7 @@ interface ModerationViewProps {
  */
 export default function ModerationView({ focusReportId, onGoHome }: ModerationViewProps) {
   const [reports, setReports] = useState<Report[] | null>(null);
+  const [hidden, setHidden] = useState<Report[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -54,11 +61,15 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
   const load = useCallback(async () => {
     setError(null);
     try {
-      const { data, error: rpcError } = await withRetry(async () =>
-        supabase.rpc('admin_list_reports', { p_status: 'open' })
+      const [open, actioned] = await Promise.all(
+        ['open', 'actioned'].map((status) =>
+          withRetry(async () => supabase.rpc('admin_list_reports', { p_status: status }))
+        )
       );
+      const rpcError = open!.error ?? actioned!.error;
       if (rpcError) throw rpcError;
-      setReports(data ?? []);
+      setReports(open!.data ?? []);
+      setHidden(actioned!.data ?? []);
     } catch (err) {
       setError(toUserMessage(err));
       setReports([]);
@@ -69,7 +80,9 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
     void load();
   }, [load]);
 
-  async function resolve(reportId: string, action: 'remove' | 'dismiss') {
+  async function resolve(report: Report, action: 'remove' | 'dismiss' | 'restore') {
+    const reportId = report.report_id;
+    const isSameTarget = (r: Report) => targetOf(r) === targetOf(report);
     setBusyId(reportId);
     setError(null);
     try {
@@ -77,8 +90,20 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
         supabase.rpc('admin_resolve_report', { p_report_id: reportId, p_action: action })
       );
       if (rpcError) throw rpcError;
-      setReports((prev) => (prev ?? []).filter((r) => r.report_id !== reportId));
-      setNotice(action === 'remove' ? '~ entry hidden ~' : '~ report dismissed ~');
+      if (action === 'restore') {
+        setHidden((prev) => prev.filter((r) => !isSameTarget(r)));
+        setNotice(`~ hide lifted. the author can make the ${kindOf(report)} public again ~`);
+        return;
+      }
+      setReports((prev) =>
+        (prev ?? [])
+          .filter((r) => r.report_id !== reportId)
+          .map((r) =>
+            action === 'remove' && isSameTarget(r) ? { ...r, post_is_private: true } : r
+          )
+      );
+      if (action === 'remove') setHidden((prev) => [report, ...prev]);
+      setNotice(action === 'remove' ? `~ ${kindOf(report)} hidden ~` : '~ report dismissed ~');
     } catch (err) {
       setError(toUserMessage(err));
     } finally {
@@ -87,6 +112,10 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
   }
 
   if (reports === null) return <LoadingSpinner fullScreen />;
+
+  const hiddenTargets = hidden.filter(
+    (r, i) => hidden.findIndex((other) => targetOf(other) === targetOf(r)) === i
+  );
 
   return (
     <div className="min-h-screen themed-bg safe-area-top page-safe-bottom">
@@ -142,7 +171,7 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
 
             {r.report_count > 1 && (
               <p className="text-xs mb-2" style={{ color: 'var(--accent-primary)' }}>
-                ⚠ {r.report_count} reports on this entry
+                ⚠ {r.report_count} reports on this {kindOf(r)}
               </p>
             )}
             {r.post_is_private && (
@@ -158,7 +187,8 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
               }}
             >
               <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
-                entry by {r.author_username ? `@${r.author_username}` : 'unknown'}
+                {r.post_id ? 'entry by' : 'page of'}{' '}
+                {r.author_username ? `@${r.author_username}` : 'unknown'}
               </p>
               {/* The reported entry is the evidence — it is what an operator has
                   to read to judge the report — and it was `text-xs`, the same
@@ -175,7 +205,7 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
                 className="prose-reading whitespace-pre-wrap"
                 style={{ color: 'var(--text-body)', overflowWrap: 'anywhere' }}
               >
-                {r.post_excerpt || '(content unavailable)'}
+                {r.post_excerpt || (r.post_id ? '(content unavailable)' : '(no status or bio)')}
               </p>
             </div>
 
@@ -187,14 +217,14 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
 
             <div className="flex gap-3">
               <button
-                onClick={() => resolve(r.report_id, 'remove')}
+                onClick={() => resolve(r, 'remove')}
                 disabled={busyId === r.report_id}
                 className="xanga-button text-xs px-4 py-2 min-h-[44px] flex-1"
               >
-                {busyId === r.report_id ? '...' : '~ hide entry ~'}
+                {busyId === r.report_id ? '...' : `~ hide ${kindOf(r)} ~`}
               </button>
               <button
-                onClick={() => resolve(r.report_id, 'dismiss')}
+                onClick={() => resolve(r, 'dismiss')}
                 disabled={busyId === r.report_id}
                 className="xanga-button-ghost px-4 py-2 text-xs title-bold min-h-[44px] flex-1"
               >
@@ -210,8 +240,38 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
             report was dismissed. */}
         {reports.length > 0 && (
           <p className="text-xs text-center mt-6" style={{ color: 'var(--text-muted)' }}>
-            hiding an entry makes it private. it is reversible and the author keeps their writing.
+            hiding makes it private, and only u can lift that. the author keeps their writing.
           </p>
+        )}
+
+        {hiddenTargets.length > 0 && (
+          <section className="mt-8">
+            <h2 className="xanga-title text-lg mb-3">~ hidden right now ~</h2>
+            {hiddenTargets.map((r) => (
+              <div key={r.report_id} className="xanga-box p-4 mb-3">
+                <p
+                  className="text-sm font-bold mb-1"
+                  style={{ color: 'var(--text-body)', overflowWrap: 'anywhere' }}
+                >
+                  {r.post_title || '(no title)'}
+                </p>
+                <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+                  {r.post_id ? 'entry by' : 'page of'}{' '}
+                  {r.author_username ? `@${r.author_username}` : 'unknown'}
+                </p>
+                <button
+                  onClick={() => resolve(r, 'restore')}
+                  disabled={busyId === r.report_id}
+                  className="xanga-button-ghost px-4 py-2 text-xs title-bold min-h-[44px] w-full"
+                >
+                  {busyId === r.report_id ? '...' : '~ lift the hide ~'}
+                </button>
+              </div>
+            ))}
+            <p className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>
+              lifting it publishes nothing. it just lets the author make it public again.
+            </p>
+          </section>
         )}
       </div>
     </div>

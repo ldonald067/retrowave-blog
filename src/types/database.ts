@@ -330,6 +330,15 @@ export interface Database {
         };
         Returns: { reported: boolean };
       };
+      // The same for the page itself: its name, status and bio.
+      report_public_profile: {
+        Args: {
+          p_username: string;
+          p_reason: string;
+          p_details: string | null;
+        };
+        Returns: { reported: boolean };
+      };
       // Admin-only moderation. Both raise 'admin only' unless is_admin() is
       // true for the caller, which is what keeps content_reports invisible to
       // everyone else while still being actionable by the operator.
@@ -343,7 +352,8 @@ export interface Database {
           details: string | null;
           status: string;
           created_at: string;
-          post_id: string;
+          /** Null: the report is about the author's page, and title and excerpt are its text. */
+          post_id: string | null;
           post_title: string | null;
           post_excerpt: string | null;
           post_is_private: boolean | null;
@@ -355,7 +365,7 @@ export interface Database {
       admin_resolve_report: {
         Args: {
           p_report_id: string;
-          p_action: 'remove' | 'dismiss';
+          p_action: 'remove' | 'dismiss' | 'restore';
         };
         Returns: string;
       };

@@ -196,14 +196,14 @@ Result: 13+ in 172 countries (Vietnam and Korea 12+, Brazil A14).
 
 **Guideline 1.2 (UGC safety) — all four present:**
 
-1. **Filter** — client + server slur/hate regex + adult-URL/domain blocklists, **plus live OpenAI moderation** on every **public** entry (the `moderate-content` edge function; the API key is set and verified active in production). Private entries are deliberately not sent to OpenAI — they have no audience to protect, and shipping a user's diary to a third party for no benefit would contradict the privacy promise in the listing.
-2. **Report** — an in-app report dialog on every public entry (5 reason categories + optional detail) writes a durable row to `content_reports` via the `report_public_post` RPC, and confirms to the user. Works signed-out, since a public page is reachable from a shared link. A database webhook fires the `notify-report` edge function, which emails support@retrowaveblog.com so the queue is not left unread.
+1. **Filter** — a slur/hate word list in the app, an adult-link blocklist in the app and on the server, **plus OpenAI moderation** of an entry when it is saved as public (the `moderate-content` edge function; the API key is set in production). Builds after 1.0 (4), and the website, also check a private chapter's entries when it is opened and the words on a public page. The app asks for these checks; the database does not enforce them, so don't claim "every". Private entries are deliberately not sent to OpenAI — they have no audience to protect, and shipping a user's diary to a third party for no benefit would contradict the privacy promise in the listing.
+2. **Report** — an in-app report dialog on every public entry (5 reason categories + optional detail) writes a durable row to `content_reports` via the `report_public_post` RPC, and confirms to the user. Builds after 1.0 (4), and the website, can also report the page itself (`report_public_profile`). Works signed-out, since a public page is reachable from a shared link. A database webhook fires the `notify-report` edge function, which emails support@retrowaveblog.com so the queue is not left unread.
 3. **Block** — a `block @username` control on the public profile page, via the `block_user_by_username` RPC. Blocked authors' content is excluded from the feed RPCs.
-4. **Policy + action** — Terms/Privacy published and reachable in-app via SFSafariViewController; solo operator reviews `content_reports` and hides reported entries from the in-app moderation queue. **There is no account ban** — do not claim one (see finding 43).
+4. **Policy + action** — Terms/Privacy published and reachable in-app via SFSafariViewController; solo operator reviews `content_reports` and hides reported entries and pages from the in-app moderation queue. Since `20261224000000` a hide holds: the author cannot make it public again until the operator lifts it. **There is no account ban** — do not claim one (see finding 43).
 
-**Report queue operations.** Reports land in `public.content_reports` (`status` = `open` → `actioned` / `dismissed`). RLS is enabled with **no policies**, so the table is unreadable via the API.
+**Report queue operations.** Reports land in `public.content_reports` (`status` = `open` → `actioned` (hidden and held) → `reviewed` (hold lifted), or `open` → `dismissed`; `post_id` null = a report on a page). RLS is enabled with **no policies**, so the table is unreadable via the API.
 
-The operator gets an email per report carrying the entry title, an excerpt, the author's and reporter's usernames, and how many reports the entry has — enough to judge it without opening anything. The email links to an in-app moderation queue (`#/report/<id>`), which lists open reports with **hide entry** (sets `is_private`, reversible) and **dismiss**.
+The operator gets an email per report carrying the entry title, an excerpt, the author's and reporter's usernames, and how many reports the entry has — enough to judge it without opening anything. The email links to an in-app moderation queue (`#/report/<id>`), which lists open reports with **hide** and **dismiss**, and below them everything hidden now, with **lift the hide** (it publishes nothing; the author may).
 
 That link carries no authority: the screen only renders for a profile with `is_admin`, and `admin_list_reports` / `admin_resolve_report` are revoked from `anon` and re-check `is_admin()` server-side. Admin is held by the owner account only — **never the `appreview@` demo account**, since App Review signs into it.
 
@@ -241,14 +241,14 @@ MAKE PUBLIC: in the editor, under "entry privacy", tap "public" before saving.
 Public entries appear on the user's public page once it is turned on: tap the
 profile icon, open the "public page" tab.
 
-UGC SAFETY (Guideline 1.2): FILTER = automated moderation on every public entry
-(client + server slur/hate + adult-URL blocklist, plus OpenAI moderation via a
+UGC SAFETY (Guideline 1.2): FILTER = automated moderation when an entry is
+saved as public (word list, adult-link blocklist, and OpenAI moderation via a
 Supabase edge function). REPORT = a report dialog on every public entry writes a
 durable record, and a database webhook emails support@retrowaveblog.com so it is
 seen promptly. BLOCK = a "block @username" control on the public profile page hides
 that author's content. Policy: Terms https://retrowaveblog.com/terms, Privacy
-https://retrowaveblog.com/privacy. We monitor the report queue and remove reported
-content as needed.
+https://retrowaveblog.com/privacy. We monitor the report queue and hide reported
+content as needed; its author cannot make it public again.
 
 AGE GATE: signup collects birth year and blocks under-13 (COPPA). Birth year is
 used only for age verification and is never shown publicly.

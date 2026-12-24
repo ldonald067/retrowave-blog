@@ -74,6 +74,14 @@ const AUTH_MESSAGE_MAP: Array<[RegExp, string]> = [
   ],
 ];
 
+// hold_hidden_entry() and hold_hidden_page() raise these as 42501 when an author
+// tries to publish something a moderator hid.
+const HIDDEN_BY_MODERATION: Record<string, string> = {
+  entry:
+    'This entry was hidden after a report, so it has to stay private. Questions? support@retrowaveblog.com',
+  page: 'Your page was hidden after a report, so it has to stay private. Questions? support@retrowaveblog.com',
+};
+
 /** `toUserMessage`'s catch-all. A caller with its own in-voice line shows that instead. */
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
@@ -120,9 +128,11 @@ function classifyMessage(msg: string): string {
 export function toUserMessage(err: unknown): string {
   if (!err) return FALLBACK_ERROR_MESSAGE;
 
-  // Ahead of the code map: this one carries a date that must survive.
+  // Ahead of the code map: these say something their code alone does not.
   const cooldown = usernameCooldownMessage(rawMessageOf(err));
   if (cooldown) return cooldown;
+  const hidden = /hidden_by_moderation:(\w+)/.exec(rawMessageOf(err));
+  if (hidden) return HIDDEN_BY_MODERATION[hidden[1]!] ?? FALLBACK_ERROR_MESSAGE;
 
   let message: string;
 

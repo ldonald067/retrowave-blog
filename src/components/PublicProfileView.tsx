@@ -11,6 +11,7 @@ import LoadingSpinner from './LoadingSpinner';
 import ConfirmDialog from './ConfirmDialog';
 import ErrorMessage from './ErrorMessage';
 import ReportDialog from './ReportDialog';
+import type { ReportTarget } from '../lib/reporting';
 import { blockUserByUsername } from '../lib/reporting';
 import type { PublicPost } from '../types/profile';
 
@@ -160,7 +161,7 @@ export default function PublicProfileView({
   onGoHome,
 }: PublicProfileViewProps) {
   const { data, loading, notFound, error, retry } = usePublicProfile(username);
-  const [reportingPost, setReportingPost] = useState<PublicPost | null>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [confirmingBlock, setConfirmingBlock] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -464,6 +465,16 @@ export default function PublicProfileView({
                 block @{profile.username}
               </button>
             )}
+            {/* For the page's own words. An entry has its own report button, and
+                this must never fall back to one: reporting an abusive bio used to
+                file against posts[0], an unrelated entry. */}
+            <button
+              onClick={() => setReporting({ kind: 'page', username: profile.username })}
+              className="xanga-link-caution inline-flex items-center justify-center text-xs min-h-[44px] px-3"
+              aria-label={`Report @${profile.username}'s page`}
+            >
+              report this page
+            </button>
           </div>
           {blockError && (
             <p className="text-xs mt-3" style={{ color: 'var(--accent-primary)' }} role="alert">
@@ -483,7 +494,11 @@ export default function PublicProfileView({
             </div>
           ) : (
             posts.map((post) => (
-              <PublicPostCard key={post.id} post={post} onReport={setReportingPost} />
+              <PublicPostCard
+                key={post.id}
+                post={post}
+                onReport={({ id, title }) => setReporting({ kind: 'entry', id, title })}
+              />
             ))
           )}
         </div>
@@ -507,22 +522,10 @@ export default function PublicProfileView({
           <p className="text-xs mt-4" style={{ color: 'var(--text-muted)' }}>
             powered by ✨ Retrowave Journal
           </p>
-          {/* No "report public page" control. It used to alias to posts[0], so
-              reporting a profile whose BIO was abusive filed a report against an
-              unrelated, innocent entry — an operator inspecting the reported
-              object would dismiss it and miss the actual violation. Every entry
-              carries its own working report button, and blocking covers the
-              person rather than the post. */}
         </motion.div>
       </div>
 
-      {reportingPost && (
-        <ReportDialog
-          postId={reportingPost.id}
-          postTitle={reportingPost.title}
-          onClose={() => setReportingPost(null)}
-        />
-      )}
+      {reporting && <ReportDialog target={reporting} onClose={() => setReporting(null)} />}
 
       {confirmingBlock && (
         <ConfirmDialog

@@ -31,6 +31,7 @@ import type { Post, CreatePostInput } from './types/post';
 import type { Profile } from './types/profile';
 import { useEmojiStyle, getEmojiAttribution } from './lib/emojiStyles';
 import { moderateContent } from './lib/moderation';
+import { checkChapterEntries, checkPageText, entryTextToCheck } from './lib/publish-check';
 import { FALLBACK_ERROR_MESSAGE, toUserMessage } from './lib/errors';
 import { withRetry } from './lib/retry';
 import { SUCCESS_MESSAGES } from './lib/constants';
@@ -811,6 +812,13 @@ function AppInner() {
         ? current.filter((c) => !isSameChapter(c, chapter))
         : [...current, chapter];
       setChapterPrivacySaving(true);
+      // Its entries were never checked: the composer skips one a private chapter hides.
+      const problem = isPrivate ? await checkChapterEntries(profile.id, chapter) : null;
+      if (problem) {
+        setChapterPrivacySaving(false);
+        showError(`~ ${problem} ~`);
+        return;
+      }
       const { error: err } = await updateProfile({ private_chapters: updated });
       setChapterPrivacySaving(false);
       if (err) {
@@ -990,12 +998,7 @@ function AppInner() {
     if (willBePubliclyVisible) {
       // PostModal already ran the local check for instant feedback; this adds
       // the OpenAI check, failing open if the service is down.
-      // Fold public user-authored fields (author name, music) into the moderated
-      // text so they can't bypass the AI check the way title/content can't.
-      const moderatedContent = [postData.content, postData.author, postData.music]
-        .filter(Boolean)
-        .join('\n');
-      const modResult = await moderateContent(postData.title, moderatedContent);
+      const modResult = await moderateContent(postData.title, entryTextToCheck(postData));
       if (!modResult.allowed) {
         showError(modResult.reason || '~ content violates community guidelines ~');
         throw new Error(modResult.reason || 'Content blocked by moderation');
@@ -1106,17 +1109,21 @@ function AppInner() {
 
   const handleSaveStatus = useCallback(
     async (statusMessage: string | null) => {
-      const { error } = await updateProfile({ status_message: statusMessage });
+      const updates = { status_message: statusMessage };
+      const problem = await checkPageText(profile, updates);
+      const { error } = problem ? { error: problem } : await updateProfile(updates);
       if (error) {
         showError(error.startsWith('~') ? error : `~ ${error} ~`);
       }
       return { error };
     },
-    [updateProfile, showError]
+    [profile, updateProfile, showError]
   );
 
   const handleSaveProfile = useCallback(
     async (updates: Partial<Profile>) => {
+      const problem = await checkPageText(profile, updates);
+      if (problem) return { error: `~ ${problem} ~` };
       const { error } = await updateProfile(updates);
       if (!error && needsProfileSetup) {
         setOpenComposerAfterProfileSetup(true);
@@ -1124,7 +1131,7 @@ function AppInner() {
       }
       return { error };
     },
-    [updateProfile, needsProfileSetup]
+    [profile, updateProfile, needsProfileSetup]
   );
 
   // Open the composer once profile setup completes — guarded render

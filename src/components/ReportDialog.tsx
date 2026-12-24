@@ -1,31 +1,30 @@
 import { useId, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { REPORT_REASONS, reportPublicPost, type ReportReason } from '../lib/reporting';
+import {
+  REPORT_REASONS,
+  reportContent,
+  type ReportReason,
+  type ReportTarget,
+} from '../lib/reporting';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface ReportDialogProps {
-  postId: string;
-  postTitle: string;
+  target: ReportTarget;
   onClose: () => void;
 }
 
 /**
  * In-app report flow (Apple Guideline 1.2).
  *
- * Shared by the signed-in feed and the public profile view. It lived inside
- * PublicProfileView for a while, which meant only the public surface ever got
- * the working flow — the feed was still handing Guideline 1.2 to a `mailto:`
- * anchor that does nothing in a WKWebView without a configured Mail account.
- *
- * Takes the post's id and title rather than a post object, because the two
- * callers have different row types and the dialog needs nothing else.
+ * Reports one public entry, or the public page itself: its name, status or bio,
+ * which no entry's report button covers.
  *
  * Deliberately self-contained: the public view renders outside App's toast
  * layer, so success and failure are shown inline rather than through a toast
  * that would never appear. Works signed-out — the RPC accepts anonymous
  * reporters, which is what lets a visitor report without an account.
  */
-export default function ReportDialog({ postId, postTitle, onClose }: ReportDialogProps) {
+export default function ReportDialog({ target, onClose }: ReportDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
@@ -43,7 +42,7 @@ export default function ReportDialog({ postId, postTitle, onClose }: ReportDialo
     if (!reason) return;
     setSubmitting(true);
     setError(null);
-    const { error: err } = await reportPublicPost(postId, reason, details);
+    const { error: err } = await reportContent(target, reason, details);
     setSubmitting(false);
     if (err) {
       setError(err);
@@ -85,7 +84,8 @@ export default function ReportDialog({ postId, postTitle, onClose }: ReportDialo
                   keep, and it is the kind of claim App Review reads. Restore
                   the sentence when a ban actually exists. */}
               <p className="text-sm mb-5" style={{ color: 'var(--text-body)' }}>
-                This entry has been sent to us for review. We remove content that breaks the rules.
+                This {target.kind} has been sent to us for review. We remove content that breaks the
+                rules.
               </p>
               <button
                 type="button"
@@ -98,10 +98,14 @@ export default function ReportDialog({ postId, postTitle, onClose }: ReportDialo
           ) : (
             <>
               <h3 id={titleId} className="xanga-title text-lg mb-1">
-                <span aria-hidden="true">🚩</span> ~ report this entry ~
+                <span aria-hidden="true">🚩</span> ~ report this {target.kind} ~
               </h3>
               <p className="text-xs mb-3 break-words" style={{ color: 'var(--text-muted)' }}>
-                &ldquo;{postTitle}&rdquo;
+                {target.kind === 'entry' ? (
+                  <>&ldquo;{target.title}&rdquo;</>
+                ) : (
+                  `@${target.username}`
+                )}
               </p>
 
               <fieldset className="mb-3">
