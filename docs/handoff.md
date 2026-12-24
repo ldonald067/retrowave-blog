@@ -9,13 +9,15 @@ Last rewritten 2026-12-23. In short:
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
-- **The web is ahead of build 4.** The site and all eleven simulators run
-  `bac7fc6` (`index-BHmQiHDH.js`); build 4 carries `index-CK2fTV8H.js`, without
-  `04a912d` (five copy lines), `cb2e15b` (findings 119–120), `258335f`
-  (121–125), `fdea33e` + `7408351` + `90f7644` (126–136) and `bac7fc6` (139).
+- **The web is ahead of build 4.** The site runs `bbf3202`
+  (`index-D9l_JjeH.js`), as does the 27.2 iPhone 17 Pro; the other ten simulators
+  are on `bac7fc6`. Build 4 carries `index-CK2fTV8H.js`, without `04a912d` (five
+  copy lines), `cb2e15b` (findings 119–120), `258335f` (121–125), `fdea33e` +
+  `7408351` + `90f7644` (126–136), `bac7fc6` (139) and `ec43bc8`..`bbf3202`
+  (144–150).
   They ship in the next build and don't hold up the resubmission.
 - **Two follow-ups from the audits** — steps 3 and 4 below.
-- Main is clean and CI is green (458 tests, 53 files); Supabase was
+- Main is clean and CI is green (491 tests, 55 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -23,6 +25,11 @@ Last rewritten 2026-12-23. In short:
 
 ## Next — in this order
 
+0. **Deploy `moderate-content`, then commit it.** The code audit's server half is
+   uncommitted in this folder (`supabase/functions/moderate-content/`,
+   `vite.config.ts`): you approved it on 2026-12-23 and the deploy was waiting on the
+   Mac's keychain prompt. Deploy before committing. Until then the server still
+   refuses ordinary links in public entries (finding 145).
 1. **App Store Connect — you do this.** Once build 1.0 (4) has finished
    processing (it shows under TestFlight / the version's Build section; Apple
    emails when it is ready), attach **4, not 3**, to version 1.0, send the reply below in
@@ -103,6 +110,14 @@ and limits arrive too soon. Every session:
 
 History is in the audit plan and `git log`; only what still matters is here.
 
+- **2026-12-23, code audit → findings 144–150** (`ec43bc8`, `19e48d0`, `bbf3202`,
+  live). The one that mattered: a failed profile refresh let the editor save
+  blanks over the profile. **Found, not picked by you yet:** clutter
+  (`chapterFiltering.test.ts` tests a copy of the filter, not the app; the unbuilt
+  link-preview code; `lib/cache.ts`, which never gets a hit; the Ctrl/Cmd+N
+  shortcut browsers reserve; `jsconfig.json`; two unused dev packages; unused
+  messages, helpers and CSS; the legacy-key fallback; the splash part of
+  `generate-icons.mjs`), and reads retried twice over (`gotchas.md` → supabase-js).
 - **2026-12-23, off Supabase's legacy keys** (`e437290`, `20261222010000`, live).
   The edge functions and the report webhook use the new API keys; you then turned
   the legacy API keys off and revoked the HS256 signing key. Checked after each
@@ -185,7 +200,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 458 tests across 53 files.** `npm run check` = CI; lint is type-aware.
+- **CI green, 491 tests across 55 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
   It also runs the Supabase GitHub integration against prod, which does nothing
   while `db.migrations.enabled` is false (`gotchas.md` → "Supabase and RPCs").
@@ -308,14 +323,14 @@ re-check the installed build. All were shut down at the end of 2026-12-22.
 | iPhone 17e                 | 26.5    | `bac7fc6` (Debug)              | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `bac7fc6` (Debug)              | signed out   |
 | iPad (A16)                 | 26.5    | `bac7fc6` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `bac7fc6` (Debug)              | `ldonald234` |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `bbf3202` (Debug)              | `ldonald234` |
 | iPad Air 11 M3 (iOS 27.2)  | 27.2    | `bac7fc6` (Debug) — = iPad15,3 | signed out   |
 | iPhone 17 Pro (iOS 27.3)   | 27.3    | `bac7fc6` (Debug)              | signed out   |
 | iPad Air 11 M3 (iOS 27.3)  | 27.3    | `bac7fc6` (Debug) — = iPad15,3 | `ldonald234` |
 
-Every simulator has the same Debug build (bundle `index-BHmQiHDH.js`,
-CFBundleVersion 4), installed in place 2026-12-22. Only the 27.2 iPhone 17 Pro
-was opened afterwards, so the other sessions are as last seen before that.
+The `bac7fc6` build is bundle `index-BHmQiHDH.js`, installed in place 2026-12-22;
+`bbf3202` is `index-D9l_JjeH.js`, 2026-12-23. Both are Debug, CFBundleVersion 4.
+Only the 27.2 iPhone 17 Pro was opened afterwards, so the other sessions are as last seen before that.
 Pick devices by UDID: names repeat across runtimes (27.2 and 27.3 each have
 their own unused iPhone 17, 17e, Air and iPad A16).
 The 27.3 iPad shows the enlarge/rotate buttons; the 27.2

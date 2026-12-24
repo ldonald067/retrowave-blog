@@ -104,6 +104,8 @@ section they belong to — not at the bottom.
 - [2026-09-30 /migration] **Keep SQL function bodies ASCII.** Prod's `guard_username_change` carried `‚Äî` where the repo has an em dash — the paste into the SQL editor double-encoded it. Harmless in a comment, not in a string literal.
 
 - `ModerationResult` is duplicated between `lib/moderation.ts` and the Deno edge function on purpose (Deno cannot import through Vite). Change both together.
+- **The link blocklist is one file, `supabase/functions/_shared/blocked-links.ts`** (no imports, so Vite can load it too). A change there reaches the app on push, and the server only when `moderate-content` is deployed. A word that is also part of ordinary words goes in `BLOCKED_IN_SITE_NAME`: matched anywhere, "sex" blocked essex.ac.uk and "rotten" blocked Rotten Tomatoes (finding 145).
+- [2026-12-23] **supabase-js retries reads by itself** (GET: a network error, 503 or 520, three times over 7s) and `withRetry` repeats that, so a profile load that keeps failing takes 22s to say so. In a test, wait for the error itself, not a few seconds.
 - SECURITY DEFINER functions with `SET search_path = public, pg_temp` need fully-qualified `auth.users`.
 - PostgREST parses `jsonb` returns into objects automatically.
 - The `get_posts_result` composite type must be **dropped and recreated** to add a column; `ALTER TYPE ADD ATTRIBUTE` fails while dependent functions exist.
