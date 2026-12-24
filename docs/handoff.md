@@ -9,15 +9,15 @@ Last rewritten 2026-12-24. In short:
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
-- **The web is ahead of build 4.** The site runs `855e437`
-  (`index-De86X519.js`); the 27.2 iPhone 17 Pro has `bbf3202` and the other ten
+- **The web is ahead of build 4.** The site runs `c448290`
+  (`index-CtKxH5fX.js`); the 27.2 iPhone 17 Pro has `bbf3202` and the other ten
   simulators `bac7fc6`. Build 4 carries `index-CK2fTV8H.js`, without `04a912d` (five
   copy lines), `cb2e15b` (findings 119–120), `258335f` (121–125), `fdea33e` +
-  `7408351` + `90f7644` (126–136), `bac7fc6` (139) and `ec43bc8`..`855e437`
-  (144–152).
+  `7408351` + `90f7644` (126–136), `bac7fc6` (139) and `ec43bc8`..`c448290`
+  (144–153).
   They ship in the next build and don't hold up the resubmission.
 - **Two follow-ups from the audits** — steps 3 and 4 below.
-- Main is clean and CI is green (499 tests, 57 files); Supabase was
+- Main is clean and CI is green (503 tests, 58 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -114,8 +114,9 @@ History is in the audit plan and `git log`; only what still matters is here.
   messages, helpers and CSS; the legacy-key fallback; the splash part of
   `generate-icons.mjs`).
 - **2026-12-24, finding 152** (`855e437`, live): a profile that cannot load says so in
-  about 1s, not 22. **Finding 153 is open:** offline with an expired token, the app
-  loads for 50s and then shows the signed-out intro to someone still signed in.
+  about 1s, not 22. **Finding 153**
+  (`c448290`, live): opened offline with an expired token, the app says it cannot connect
+  after 4s and opens by itself later; it used to load for 50s, then look signed out.
 - **2026-12-23, off Supabase's legacy keys** (`e437290`, `20261222010000`, live).
   The edge functions and the report webhook use the new API keys; you then turned
   the legacy API keys off and revoked the HS256 signing key. Checked after each
@@ -198,7 +199,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 499 tests across 57 files.** `npm run check` = CI; lint is type-aware.
+- **CI green, 503 tests across 58 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
   It also runs the Supabase GitHub integration against prod, which does nothing
   while `db.migrations.enabled` is false (`gotchas.md` → "Supabase and RPCs").
