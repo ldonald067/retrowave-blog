@@ -27,6 +27,12 @@ interface UseAuthReturn {
   /** Set when profile fetch or creation fails so the UI can surface it. */
   profileError: string | null;
   loading: boolean;
+  /**
+   * True when the saved session could not be renewed because nothing answered.
+   * That is not signed out: supabase-js keeps the session and goes on trying.
+   */
+  sessionUnreachable: boolean;
+  retrySession: () => void;
   signOut: (options?: {
     scope?: 'global' | 'local';
   }) => Promise<{ error: string | null; offline?: boolean }>;
@@ -45,11 +51,18 @@ interface UseAuthReturn {
   clearSessionExpired: () => void;
 }
 
+/**
+ * How long opening the app waits for the saved session. supabase-js retries an
+ * unreachable token refresh for up to 30s, and does it twice at launch.
+ */
+const SESSION_WAIT_MS = 4000;
+
 export function useAuth(): UseAuthReturn {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [sessionUnreachable, setSessionUnreachable] = useState<boolean>(false);
   const [passwordRecovery, setPasswordRecovery] = useState<boolean>(false);
   const [sessionExpired, setSessionExpired] = useState<boolean>(false);
   /** Set only by the signOut action, so an unrequested SIGNED_OUT is distinguishable. */
@@ -66,6 +79,8 @@ export function useAuth(): UseAuthReturn {
 
   const fetchingProfileFor = useRef<string | null>(null);
   const activeAuthUserIdRef = useRef<string | null>(null);
+  /** The latest openSession call. An older one, or an unmounted one, is ignored. */
+  const openAttemptRef = useRef<symbol | null>(null);
   const lastFetchRef = useRef<{ userId: string | null; time: number }>({
     userId: null,
     time: 0,
@@ -155,6 +170,7 @@ export function useAuth(): UseAuthReturn {
     activeAuthUserIdRef.current = nextUser?.id ?? null;
     setUser(nextUser);
     setProfileError(null);
+    setSessionUnreachable(false);
 
     if (!nextUser) {
       lastFetchRef.current = { userId: null, time: 0 };
@@ -173,6 +189,36 @@ export function useAuth(): UseAuthReturn {
     }
 
     void fetchProfile(nextUser.id);
+  };
+
+  /**
+   * Reads the saved session, at launch and from "try again". If the wait runs
+   * out, supabase-js is still trying: a refresh that gets through later arrives
+   * as TOKEN_REFRESHED and opens the journal without another tap.
+   */
+  const openSession = async (): Promise<void> => {
+    const attempt = Symbol('openSession');
+    openAttemptRef.current = attempt;
+
+    const reportUnreachable = () => {
+      if (openAttemptRef.current !== attempt || activeAuthUserIdRef.current) return;
+      setSessionUnreachable(true);
+      setLoading(false);
+    };
+    const timer = setTimeout(reportUnreachable, SESSION_WAIT_MS);
+
+    const { data, error } = await supabase.auth.getSession();
+    clearTimeout(timer);
+    // "No session" beside a network error means unknown, not signed out. Taken
+    // for signed out, it showed the intro to someone signed in (finding 153).
+    if (isAuthRetryableFetchError(error)) return reportUnreachable();
+    if (openAttemptRef.current === attempt) syncAuthState(data.session?.user ?? null);
+  };
+
+  const retrySession = (): void => {
+    setSessionUnreachable(false);
+    setLoading(true);
+    void openSession();
   };
 
   useEffect(() => {
@@ -215,19 +261,16 @@ export function useAuth(): UseAuthReturn {
     const onSessionExpired = () => reportSessionExpired();
     window.addEventListener(AUTH_SESSION_EXPIRED, onSessionExpired);
 
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (cancelled) return;
-
-      syncAuthState(session?.user ?? null);
-    });
+    void openSession();
 
     return () => {
       cancelled = true;
+      openAttemptRef.current = null;
       subscription.unsubscribe();
       window.removeEventListener(AUTH_PASSWORD_RECOVERY, onNativeRecovery);
       window.removeEventListener(AUTH_SESSION_EXPIRED, onSessionExpired);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only auth subscription; including syncAuthState (unmemoized) would resubscribe every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only auth subscription; including syncAuthState and openSession (unmemoized) would resubscribe every render
   }, []);
 
   const createProfileForUser = async (userId: string): Promise<Profile | null> => {
@@ -387,6 +430,8 @@ export function useAuth(): UseAuthReturn {
     profile,
     profileError,
     loading,
+    sessionUnreachable,
+    retrySession,
     signOut,
     updateProfile,
     refetchProfile,

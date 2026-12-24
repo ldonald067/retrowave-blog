@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { useAuth } from '../hooks/useAuth';
 import type { usePosts } from '../hooks/usePosts';
 import type { Post } from '../types/post';
@@ -62,6 +62,8 @@ function setAuth(overrides: Partial<ReturnType<typeof useAuth>> = {}) {
     profile,
     profileError: null,
     loading: false,
+    sessionUnreachable: false,
+    retrySession: vi.fn(),
     signOut: vi.fn().mockResolvedValue({ error: null }),
     updateProfile: vi.fn().mockResolvedValue({ error: null }),
     refetchProfile: vi.fn().mockResolvedValue(undefined),
@@ -153,6 +155,18 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: /log out/ })).toBeInTheDocument();
     press('~ try again ~');
     expect(refetchProfile).toHaveBeenCalledOnce();
+  });
+
+  it('offers a retry, not the intro or the sign-in form, when the server cannot be reached', async () => {
+    const retrySession = vi.fn();
+    setAuth({ user: null, profile: null, sessionUnreachable: true, retrySession });
+    render(<App />);
+    await act(async () => {}); // the intro flag is read asynchronously
+
+    expect(screen.getByText(/cant connect rn/)).toBeInTheDocument();
+    expect(screen.queryByText(/ur personal diary|sign in/)).not.toBeInTheDocument();
+    press('~ try again ~');
+    expect(retrySession).toHaveBeenCalledOnce();
   });
 
   it('keeps the saved mood filter through a reload, until no entry has that mood', () => {

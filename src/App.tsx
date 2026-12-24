@@ -405,6 +405,8 @@ function AppInner() {
     profile,
     profileError,
     loading: authLoading,
+    sessionUnreachable,
+    retrySession,
     signOut,
     updateProfile,
     refetchProfile,
@@ -1231,6 +1233,16 @@ function AppInner() {
     return (
       <div className="min-h-screen themed-bg flex items-center justify-center safe-area-top page-safe-bottom px-4">
         <LoadingSpinner fullScreen={false} />
+      </div>
+    );
+  }
+
+  // Not signed out, so neither the intro nor the sign-in form (finding 153).
+  if (sessionUnreachable) {
+    return (
+      <div className="min-h-screen themed-bg flex flex-col items-center justify-center safe-area-top page-safe-bottom px-4">
+        <ErrorMessage error="~ cant connect rn :( ~" onRetry={retrySession} />
+        {toastLayer}
       </div>
     );
   }
