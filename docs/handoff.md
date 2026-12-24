@@ -17,7 +17,7 @@ Last rewritten 2026-12-23. In short:
   (144–150).
   They ship in the next build and don't hold up the resubmission.
 - **Two follow-ups from the audits** — steps 3 and 4 below.
-- Main is clean and CI is green (491 tests, 55 files); Supabase was
+- Main is clean and CI is green (498 tests, 56 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -25,11 +25,6 @@ Last rewritten 2026-12-23. In short:
 
 ## Next — in this order
 
-0. **Deploy `moderate-content`, then commit it.** The code audit's server half is
-   uncommitted in this folder (`supabase/functions/moderate-content/`,
-   `vite.config.ts`): you approved it on 2026-12-23 and the deploy was waiting on the
-   Mac's keychain prompt. Deploy before committing. Until then the server still
-   refuses ordinary links in public entries (finding 145).
 1. **App Store Connect — you do this.** Once build 1.0 (4) has finished
    processing (it shows under TestFlight / the version's Build section; Apple
    emails when it is ready), attach **4, not 3**, to version 1.0, send the reply below in
@@ -110,8 +105,8 @@ and limits arrive too soon. Every session:
 
 History is in the audit plan and `git log`; only what still matters is here.
 
-- **2026-12-23, code audit → findings 144–150** (`ec43bc8`, `19e48d0`, `bbf3202`,
-  live). The one that mattered: a failed profile refresh let the editor save
+- **2026-12-23, code audit → findings 144–151** (`ec43bc8`, `19e48d0`, `bbf3202`,
+  `b679d27`, live; `moderate-content` v16). The one that mattered: a failed profile refresh let the editor save
   blanks over the profile. **Found, not picked by you yet:** clutter
   (`chapterFiltering.test.ts` tests a copy of the filter, not the app; the unbuilt
   link-preview code; `lib/cache.ts`, which never gets a hit; the Ctrl/Cmd+N
@@ -200,7 +195,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 491 tests across 55 files.** `npm run check` = CI; lint is type-aware.
+- **CI green, 498 tests across 56 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
   It also runs the Supabase GitHub integration against prod, which does nothing
   while `db.migrations.enabled` is false (`gotchas.md` → "Supabase and RPCs").
