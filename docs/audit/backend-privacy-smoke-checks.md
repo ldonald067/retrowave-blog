@@ -39,8 +39,8 @@ python3 -c "import json,sys;print(json.dumps({'query':open('supabase/tests/priva
 
 ## Expected Result
 
-Every result row should have `passed = true`. All 10 passed against prod on
-2026-12-21.
+Every result row should have `passed = true`. All 11 passed against prod on
+2026-12-24.
 
 ## When a check fails, read the function before believing it
 

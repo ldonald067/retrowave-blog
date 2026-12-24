@@ -9,14 +9,14 @@ Last rewritten 2026-12-24. In short:
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
-- **The web is ahead of build 4.** The site runs `c448290` (`index-CtKxH5fX.js`).
+- **The web is ahead of build 4.** The site runs `d716358` (`index-DPhbw3BP.js`).
   Build 4 (`index-CK2fTV8H.js`) lacks every app change since `855c22c`: findings
-  119–136, 139 and 144–153, and five copy lines. They ship in the next build and
+  119–136, 139 and 144–156, and five copy lines. They ship in the next build and
   don't hold up the resubmission.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
 - **Two follow-ups from the earlier audits** — steps 3 and 4 below.
-- Main is clean and CI is green (503 tests, 58 files); Supabase was
+- Main is clean and CI is green (516 tests, 60 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -27,15 +27,17 @@ Last rewritten 2026-12-24. In short:
 1. **App Store Connect — you do this.** Once build 1.0 (4) has finished
    processing (it shows under TestFlight / the version's Build section; Apple
    emails when it is ready), attach **4, not 3**, to version 1.0, send the reply below in
-   Resolution Center, and resubmit. You submit; an agent doesn't. If a Missing
+   Resolution Center, and resubmit. Paste the App Review notes again from the guide
+   (Part 5): the old ones said every public entry is moderated, on the server too.
+   You submit; an agent doesn't. If a Missing
    Compliance prompt appears, the answer is no non-exempt encryption (already
    `ITSAppUsesNonExemptEncryption` NO).
 2. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
-   on 2026-12-21 (management API); it paused once this month, and the
+   on 2026-12-24 (management API); it paused once this month, and the
    reviewer's `retrodemo` account depends on it.
 3. **Exercise the writes `258335f`, `20261219000000`,
    `20261221000000` and `20261222000000` touched**, in the app and
-   with your OK. The 10 privacy smoke checks pass on prod (2026-12-21), but only a
+   with your OK. The 11 privacy smoke checks pass on prod (2026-12-24), but only a
    refused 11th entry and one public save (2026-12-23) have been tried in the app
    since. Not yet: an edit, a delete, a reaction, an account deletion
    (`rainbowpudding1` is free), which also runs on a new key now.
@@ -103,6 +105,17 @@ and limits arrive too soon. Every session:
 ## Last done
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
+
+- **2026-12-24, moderation → findings 154–156** (`d716358`, live, with
+  `20261224000000` and `notify-report` v16). A hide now holds until you lift it
+  ("hidden right now" on the reports screen), a public page can be reported and
+  hidden, and the AI check covers a chapter being opened and a public page's text.
+  The database part was rehearsed on prod in a block that rolls back; the screens
+  were tried on the mock backend, and the page's report dialog opened on prod.
+  - **Not tried:** a real page report arriving by email, and any of it on a device.
+  - **Left as is:** the AI check is asked for by the app, not enforced by the
+    database; it lets text through, silently, when OpenAI is down; a hidden author
+    can paste the text into a new entry (hide the page to stop that).
 
 - **2026-12-23 and 24, code audit → findings 144–153** (`ec43bc8`..`c448290`, live;
   `moderate-content` v16). The three you would have noticed: a failed profile
@@ -175,7 +188,7 @@ store side.
   Cloudflare until 2029-07-13.
 - iOS deployment target 16.4 (the CSS needs it). Capacitor 8.6.3, UIScene
   lifecycle since build 3.
-- **CI green, 503 tests across 58 files.** `npm run check` = CI; lint is type-aware.
+- **CI green, 516 tests across 60 files.** `npm run check` = CI; lint is type-aware.
 - Pushing to `main` deploys the site (Cloudflare Workers).
   It also runs the Supabase GitHub integration against prod, which does nothing
   while `db.migrations.enabled` is false (`gotchas.md` → "Supabase and RPCs").
@@ -183,11 +196,12 @@ store side.
 ## Prod state worth knowing (checked by query)
 
 - 2026-12-22: 9 auth users, 9 profiles, 11 entries, 1 reaction, 0 blocks,
-  2 reports, none open. On 2026-10-22 no profile had a private chapter and every
+  2 reports, none open (one is `reviewed`: `retrodemo`'s entry, hidden 2026-09-03 and
+  public again before hides held; it is not locked). On 2026-10-22 no profile had a private chapter and every
   `avatar_url` was null.
 - Every migration is applied: through `20261022010000` pasted by you, then
   `20261216000000`, `20261219000000`, `20261221000000`, `20261222000000` and
-  `20261222010000` through the Management API.
+  `20261222010000` and `20261224000000` through the Management API.
 - **API keys (2026-12-23):** only the new `sb_publishable_` / `sb_secret_` keys
   work. The legacy `anon` / `service_role` keys are off and the HS256 signing key
   is revoked: leave both that way. Sign-ins are signed with ES256. How to use the
@@ -220,9 +234,10 @@ store side.
   2026-10-20 (`node supabase/templates/build.mjs --push`; read back through
   `/v1/projects/<ref>/config/auth`).
 - Edge functions: all three equal the repo, compared 2026-12-24: `delete-account` v9,
-  `moderate-content` v16 and `notify-report` v15.
+  `moderate-content` v16 and `notify-report` v16 (deployed from `d716358`).
 - SECURITY DEFINER EXECUTE (`20261219000000`, 2026-12-20): anon can call only
   `get_public_profile`, `is_username_available`, `report_public_post`,
+  `report_public_profile`,
   `is_post_publicly_visible` and the three trigger functions. Security advisor:
   21 `authenticated_security_definer_function_executable` WARNs are by design
   (signed-in RPCs); leaked-password protection off (Pro plan); `content_reports`
@@ -234,7 +249,8 @@ store side.
 ## Open work, smaller
 
 - Left as is: finding 52 (SE feed slot); SE max-text composer can scroll the
-  field away. Ban not implemented (restore finding 43's sentence only if built).
+  field away. Ban not implemented (restore finding 43's sentence only if built);
+  hiding a page is the nearest thing.
 - "your" is still in a few in-app lines ("~ your journal is empty ~", "~ set your
   status ~", "showing your full archive"); finding 133 did the public page only.
 - YouTube playback was seen 2026-10-28 from the public page; the feed's thumbnail
@@ -290,7 +306,7 @@ be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
 re-check the installed build. Installed builds read back and all shut down
-2026-12-24; none has findings 152–153 yet.
+2026-12-24; none has findings 152–156 yet.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
@@ -328,7 +344,8 @@ alert) through the simulator panel, which needs your access grant.
 
 - **Never `supabase db push`**; never trust a migration as prod — query it.
 - The keychain "Supabase CLI" prompt blocks prod queries until you click Allow
-  ("Always Allow" stops it repeating per query). It can sit hidden behind other
+  ("Always Allow" stops it repeating per query). Put a job's queries in one script
+  that reads the token once, and run it in the background: that is one click. It can sit hidden behind other
   windows, and unanswered it times out into an empty token — check `${#TOKEN}`.
 - Build replacement SQL functions from prod's live body; keep them ASCII.
 - Tap delivery ~1-in-3 and late — screenshot after each tap; swipes are reliable.
