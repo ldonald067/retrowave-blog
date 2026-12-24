@@ -25,8 +25,38 @@ describe('quickContentCheck', () => {
     expect(r.severity).toBe('blocked');
   });
 
-  it('does not block a benign URL', () => {
-    const r = quickContentCheck('my favorite recipe https://example.com/apple-pie');
-    expect(r.allowed).toBe(true);
+  it.each([
+    'https://example.com/apple-pie',
+    'https://www.rottentomatoes.com/m/mean_girls',
+    'https://www.peacocktv.com/watch',
+    'https://www.adultswim.com/videos',
+    'https://www.nytimes.com/2026/01/02/us/politics/election-analysis.html',
+    'https://www.essex.ac.uk/',
+    'https://analytics.google.com/',
+    'https://en.wikipedia.org/wiki/Charles_Dickens',
+    'https://en.wikipedia.org/wiki/Panama_Canal',
+    'https://en.wikipedia.org/wiki/Moby-Dick',
+    'https://www.milford.gov/',
+    'https://example.com/?next=https://essex.ac.uk',
+  ])('allows an ordinary link: %s', (url) => {
+    expect(quickContentCheck(`look at this ${url} lol`).allowed).toBe(true);
+  });
+
+  it.each([
+    'https://www.pornhub.com/watch',
+    'HTTPS://WWW.XVIDEOS.COM',
+    'https://onlyfans.com/someone',
+    'https://sex.com',
+    'https://free-sex.example.net/a',
+    'https://rotten.com/library',
+    'https://www.tube8.com:443/x',
+    'https://rottentomatoes.com@sex.com/',
+    'https://imgur.com/a/abc123',
+    'https://example.com/redirect?to=https://pornhub.com',
+  ])('blocks %s', (url) => {
+    expect(quickContentCheck(`look at this ${url} lol`)).toMatchObject({
+      allowed: false,
+      flagged_content: url,
+    });
   });
 });

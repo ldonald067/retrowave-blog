@@ -1,5 +1,10 @@
 // Content moderation: a local regex and URL check for instant feedback, then
 // the moderate-content edge function (OpenAI) for entries that will be public.
+import {
+  BLOCKED_LINK_REASON,
+  extractUrls,
+  isBlockedUrl,
+} from '../../supabase/functions/_shared/blocked-links';
 import { supabase } from './supabase';
 
 // Obvious slurs and hate speech, checked client-side as a first pass.
@@ -26,194 +31,11 @@ const BLOCKED_PATTERNS = [
   /\bwh[i1!]t[e3]\s*suprem/gi,
 ];
 
-// Blocked adult/porn domains (common ones)
-const BLOCKED_DOMAINS = [
-  // Major porn sites
-  'pornhub',
-  'xvideos',
-  'xnxx',
-  'xhamster',
-  'redtube',
-  'youporn',
-  'tube8',
-  'spankbang',
-  'xozilla',
-  'eporner',
-  'pornone',
-  'thumbzilla',
-  'xtube',
-  'porn.com',
-  'porn',
-  'xxx',
-  'sex.com',
-  'brazzers',
-  'bangbros',
-  'realitykings',
-  'naughtyamerica',
-  'mofos',
-  'fakehub',
-  'teamskeet',
-  'blacked',
-  'tushy',
-  'vixen',
-  // Cam sites
-  'chaturbate',
-  'stripchat',
-  'bongacams',
-  'livejasmin',
-  'cam4',
-  'camsoda',
-  'myfreecams',
-  'flirt4free',
-  // OnlyFans and similar
-  'onlyfans',
-  'fansly',
-  'fanvue',
-  'loyalfans',
-  'justforfans',
-  // Hentai/animated
-  'hentai',
-  'nhentai',
-  'hanime',
-  'rule34',
-  'e621',
-  'gelbooru',
-  'danbooru',
-  // Image sharing adult
-  'imgur.com/a/', // Imgur albums can contain NSFW
-  'redgifs',
-  'gfycat', // Often used for NSFW
-  // Escort/hookup
-  'backpage',
-  'skipthegames',
-  'bedpage',
-  'escortdirectory',
-  // Gore/shock
-  'liveleak',
-  'bestgore',
-  'rotten',
-  'theync',
-  'documenting',
-  'kaotic',
-  // Piracy (bonus protection)
-  'thepiratebay',
-  'kickass',
-  '1337x',
-  'rarbg',
-];
-
-// Adult content keywords in URLs
-const ADULT_URL_KEYWORDS = [
-  'porn',
-  'xxx',
-  'sex',
-  'nude',
-  'naked',
-  'nsfw',
-  'adult',
-  'escort',
-  'camgirl',
-  'onlyfan',
-  'hentai',
-  'erotic',
-  'fetish',
-  'bdsm',
-  'milf',
-  // 'teen' and 'gay' deliberately omitted — extremely high false-positive rate
-  // for legitimate content (e.g., "teenager", "gay rights", "teen vogue").
-  // Actually-adult URLs with these terms are caught by the domain blocklist.
-  'fuck',
-  'pussy',
-  'cock',
-  'dick',
-  'boob',
-  'tits',
-  // 'ass' deliberately omitted — matches 'class', 'massachusetts', 'bass', etc.
-  'anal',
-  'blowjob',
-  'creampie',
-  'cumshot',
-  'gangbang',
-  'threesome',
-  'orgasm',
-  'masturbat',
-  'dildo',
-  'vibrator',
-  'stripper',
-  'hooker',
-  'whore',
-  'slut',
-];
-
 interface ModerationResult {
   allowed: boolean;
   reason?: string;
   flagged_content?: string;
   severity: 'blocked' | 'warning' | 'clean';
-}
-
-function extractUrls(text: string): string[] {
-  const urlPattern = /https?:\/\/[^\s<>"{}|\\^`[\]]+/gi;
-  return text.match(urlPattern) || [];
-}
-
-function isBlockedUrl(url: string): { blocked: boolean; reason?: string } {
-  const lowerUrl = url.toLowerCase();
-
-  for (const domain of BLOCKED_DOMAINS) {
-    if (lowerUrl.includes(domain)) {
-      return {
-        blocked: true,
-        reason: 'Links to adult or inappropriate websites are not allowed.',
-      };
-    }
-  }
-
-  // Keywords count in the path, query or hostname. A URL that will not parse
-  // is matched as plain text.
-  for (const keyword of ADULT_URL_KEYWORDS) {
-    try {
-      const urlObj = new URL(url);
-      const pathAndQuery = (urlObj.pathname + urlObj.search).toLowerCase();
-      if (pathAndQuery.includes(keyword)) {
-        return {
-          blocked: true,
-          reason: 'Links containing adult content are not allowed.',
-        };
-      }
-      if (urlObj.hostname.includes(keyword)) {
-        return {
-          blocked: true,
-          reason: 'Links to adult websites are not allowed.',
-        };
-      }
-    } catch {
-      if (lowerUrl.includes(keyword)) {
-        return {
-          blocked: true,
-          reason: 'Links containing adult content are not allowed.',
-        };
-      }
-    }
-  }
-
-  return { blocked: false };
-}
-
-function checkUrls(text: string): ModerationResult {
-  for (const url of extractUrls(text)) {
-    const result = isBlockedUrl(url);
-    if (result.blocked) {
-      return {
-        allowed: false,
-        reason: result.reason,
-        flagged_content: url,
-        severity: 'blocked',
-      };
-    }
-  }
-
-  return { allowed: true, severity: 'clean' };
 }
 
 /** The local check: blocked URLs and slur patterns. Synchronous, no network. */
@@ -222,9 +44,14 @@ export function quickContentCheck(text: string): ModerationResult {
     return { allowed: true, severity: 'clean' };
   }
 
-  const urlCheck = checkUrls(text);
-  if (!urlCheck.allowed) {
-    return urlCheck;
+  const blockedUrl = extractUrls(text).find(isBlockedUrl);
+  if (blockedUrl) {
+    return {
+      allowed: false,
+      reason: BLOCKED_LINK_REASON,
+      flagged_content: blockedUrl,
+      severity: 'blocked',
+    };
   }
 
   for (const pattern of BLOCKED_PATTERNS) {
