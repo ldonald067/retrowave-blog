@@ -112,7 +112,10 @@ Only what still matters. History: the audit plan (by finding number) and `git lo
   hidden, and the AI check covers a chapter being opened and a public page's text.
   The database part was rehearsed on prod in a block that rolls back; the screens
   were tried on the mock backend, and the page's report dialog opened on prod.
-  - **Not tried:** a real page report arriving by email, and any of it on a device.
+  - **Tried on prod** the same day: a signed-out report on `codex-qa-24e3a82f`'s page
+    was saved, Resend accepted its email, and you dismissed it on the reports screen.
+  - **Not tried:** hiding and lifting on the live site, and any of it on a device. Not
+    confirmed: that the email reached the support@ inbox.
   - **Left as is:** the AI check is asked for by the app, not enforced by the
     database; it lets text through, silently, when OpenAI is down; a hidden author
     can paste the text into a new entry (hide the page to stop that).
@@ -196,7 +199,7 @@ store side.
 ## Prod state worth knowing (checked by query)
 
 - 2026-12-22: 9 auth users, 9 profiles, 11 entries, 1 reaction, 0 blocks,
-  2 reports, none open (one is `reviewed`: `retrodemo`'s entry, hidden 2026-09-03 and
+  3 reports on 2026-12-24, none open (one is `reviewed`: `retrodemo`'s entry, hidden 2026-09-03 and
   public again before hides held; it is not locked). On 2026-10-22 no profile had a private chapter and every
   `avatar_url` was null.
 - Every migration is applied: through `20261022010000` pasted by you, then
