@@ -408,8 +408,10 @@ assigned.
 | 149 | LOW | Filters | The saved mood filter was erased at every launch; the other three were kept | Fixed `ec43bc8`: cleared only once every entry is loaded. Seen on a mock server. Found by the code audit 2026-12-23 |
 | 150 | LOW | Toasts | The countdown restarted on every render of the page, so a 3s message could stay up for 10s | Fixed `bbf3202`: `useEffectEvent`. Covered by a test, not timed on a device. Found by the code audit 2026-12-23 |
 | 151 | MED | Moderation | A long public entry in a non-Latin script skipped the AI check: the function's 100 KB cap was smaller than 50,000 such characters, and OpenAI's checker can fail on long non-Latin text sent whole. Both let the entry through | Fixed `b679d27`, deployed 2026-12-23 (`moderate-content` v16): a 320 KB cap, and text over 2,000 characters goes in pieces. Tested with OpenAI stubbed; no long entry has been saved on prod. OpenAI's per-minute token limit can still refuse the very longest. Found by the code audit 2026-12-23 |
+| 152 | MED | Profile, search | A read that could not reach the server took 22s to say so: supabase-js retries reads by itself and `withRetry` repeated that, 12 requests in all | Fixed `855e437`: `.retry(false)` on the three `.select()` reads inside `withRetry`. About 1s on a mock server, down or dropped. Found while fixing finding 144 |
+| 153 | MED | Session, offline | Opening the app with an expired token (an hour away) and no connection: about 50s of "loading", then the signed-out intro, though the session is kept. supabase-js retries the token refresh for up to 30s, twice, and `useAuth` reads `getSession()`'s network error as signed out | **Open.** Seen on a mock server in the browser, 2026-12-24 |
 
-Findings 45–151 lifted the count from 41 to 148 (numbers 40–42 unassigned).
+Findings 45–153 lifted the count from 41 to 150 (numbers 40–42 unassigned).
 
 ### Findings 38 and 39 — card titles on the header gradient
 
