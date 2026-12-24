@@ -9,14 +9,13 @@ Last rewritten 2026-12-24. In short:
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
-- **The web is ahead of build 4.** The site runs `c448290`
-  (`index-CtKxH5fX.js`); the 27.2 iPhone 17 Pro has `bbf3202` and the other ten
-  simulators `bac7fc6`. Build 4 carries `index-CK2fTV8H.js`, without `04a912d` (five
-  copy lines), `cb2e15b` (findings 119–120), `258335f` (121–125), `fdea33e` +
-  `7408351` + `90f7644` (126–136), `bac7fc6` (139) and `ec43bc8`..`c448290`
-  (144–153).
-  They ship in the next build and don't hold up the resubmission.
-- **Two follow-ups from the audits** — steps 3 and 4 below.
+- **The web is ahead of build 4.** The site runs `c448290` (`index-CtKxH5fX.js`).
+  Build 4 (`index-CK2fTV8H.js`) lacks every app change since `855c22c`: findings
+  119–136, 139 and 144–153, and five copy lines. They ship in the next build and
+  don't hold up the resubmission.
+- **The code audit you asked for is done** (findings 144–153, all live). What it
+  left open is under "Last done".
+- **Two follow-ups from the earlier audits** — steps 3 and 4 below.
 - Main is clean and CI is green (503 tests, 58 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
@@ -103,71 +102,48 @@ and limits arrive too soon. Every session:
 
 ## Last done
 
-History is in the audit plan and `git log`; only what still matters is here.
+Only what still matters. History: the audit plan (by finding number) and `git log`.
 
-- **2026-12-23, code audit → findings 144–151** (`ec43bc8`, `19e48d0`, `bbf3202`,
-  `b679d27`, live; `moderate-content` v16). The one that mattered: a failed profile refresh let the editor save
-  blanks over the profile. **Found, not picked by you yet:** clutter
-  (`chapterFiltering.test.ts` tests a copy of the filter, not the app; the unbuilt
-  link-preview code; `lib/cache.ts`, which never gets a hit; the Ctrl/Cmd+N
-  shortcut browsers reserve; `jsconfig.json`; two unused dev packages; unused
-  messages, helpers and CSS; the legacy-key fallback; the splash part of
-  `generate-icons.mjs`).
-- **2026-12-24, finding 152** (`855e437`, live): a profile that cannot load says so in
-  about 1s, not 22. **Finding 153**
-  (`c448290`, live): opened offline with an expired token, the app says it cannot connect
-  after 4s and opens by itself later; it used to load for 50s, then look signed out.
-- **2026-12-23, off Supabase's legacy keys** (`e437290`, `20261222010000`, live).
-  The edge functions and the report webhook use the new API keys; you then turned
-  the legacy API keys off and revoked the HS256 signing key. Checked after each
-  step: the site, sign-in service, and all three functions answer. A real report
-  email and a real moderated save ran on the new keys before the switch.
-- **2026-12-22, the report email** (finding 140, `2b6baa2`, live): its button opens
-  the reports screen on the website. You reached a
-  real test report through it, signed in as admin; both test rows are deleted.
-- **2026-12-22, the audit's smaller items** (findings 141–143, `273a749`, live):
-  avatar host, profile inserts, default function access. No app change.
-- **2026-12-22, security audit → findings 137–139** (`82e498e`, `bac7fc6`, live):
-  the report email function trusts only a report id, clients can write only the
-  columns the app sends, and a sign-in link for another account asks first.
-- **2026-12-21, visual audit → findings 126–136** (`fdea33e`, `7408351`,
-  `90f7644`, live).
-  The two that mattered: a private chapter let phones slide the page sideways,
-  and search, chapters and counts only covered the 20 loaded entries. Checked on
-  a local mock backend with 64 entries (`gotchas.md` → "Simulator and
-  verification" says how), which needs no sign-in and no prod data. **Not
-  looked at:** intro slides 2–4, first-run setup, the report dialog, hover
-  states. **Not exercised on prod**, where no
-  journal is big enough: the entry count over 20, and search inside an entry over
-  500 characters.
-- **2026-12-20, code audit → findings 121–125** (`258335f`, live). The composer
-  names why a save failed (hourly limit, offline, field too long); entries and
-  reports are sent once, never retried; prod grants, policies and `search_path`
-  tightened and `pg_graphql` dropped (`20261219000000`); edge functions on
-  `Deno.serve` and `npm:` supabase-js; guest-mode leftovers removed; `src/` linted
-  with type information. The hourly-limit message was seen on the 27.2 iPhone 17
-  Pro with an approved fixture, since deleted. **Skipped by you:** two copy
-  findings (the moderation messages' corporate voice, "sign in 2 continue ur
-  journey"). **Not done:** the React Compiler (optional).
-- **2026-12-16, /adversarial-review → findings 118–120** (`20261216000000`,
-  `2fabe39`, `cb2e15b`).
-- **2026-12-15, five copy lines** (`04a912d`). Your call from that review: the
-  2005 theme beats "looks AI-made" — sparkles, emoji, pastels and boxes stay.
-- **2026-12-10 to 12-15, the crash and build 4:** UIScene lifecycle (`2223156`),
-  Capacitor 8.6.3 (`cce15ee`), three iPad fixes (`56383be`, `f478a9f`,
-  `ad2b270`), `npm audit` 26 → 0 (`5f2993a`; drop the `tar` override in
-  `package.json` once a Capacitor CLI release takes tar 8).
-- **2026-10-28, public entries show their song and mood** (`bfd1f18`). The build
-  App Review saw lacks this; build 4 has it.
-- **2026-10-22, App Store Connect filled in with you.** Every answer is in
+- **2026-12-23 and 24, code audit → findings 144–153** (`ec43bc8`..`c448290`, live;
+  `moderate-content` v16). The three you would have noticed: a failed profile
+  refresh let the editor save blanks over the profile (144); a profile that could
+  not load took 22s to say so, now about 1s (152); opened offline after an hour
+  away, the app loaded for 50s and then looked signed out. It now says "cant
+  connect rn" after 4s and opens by itself once back online (153).
+  - **Not tried:** a real public entry through the new server check on the live
+    site, and 153 on a physical iPhone.
+  - **Found, not picked by you** (clutter; nobody is affected by it):
+    `chapterFiltering.test.ts` tests a copy of the filter, not the app; the
+    unbuilt link-preview code; `lib/cache.ts`, which never gets a hit; the
+    Ctrl/Cmd+N shortcut browsers reserve; `jsconfig.json`; two unused dev
+    packages; unused messages, helpers and CSS; the legacy-key fallback; the
+    splash part of `generate-icons.mjs`.
+- **2026-12-22 and 23, security** (findings 137–143, live), then off Supabase's
+  legacy keys (`e437290`). What it left in force is under "Prod state".
+- **2026-12-21, visual audit** (findings 126–136, live). **Not looked at:** intro
+  slides 2–4, first-run setup, the report dialog, hover states. **Not exercised on
+  prod**, where no journal is big enough: the entry count over 20, and search
+  inside an entry over 500 characters.
+- **2026-12-20, code audit** (findings 121–125, live). **Skipped by you:** the
+  moderation messages' corporate voice, and "sign in 2 continue ur journey". **Not
+  done:** the React Compiler (optional).
+- **Your call, 2026-12-15:** the 2005 theme beats "looks AI-made" — sparkles,
+  emoji, pastels and boxes stay.
+- `npm audit` is 0 (`5f2993a`); drop the `tar` override in `package.json` once a
+  Capacitor CLI release takes tar 8.
+- App Store Connect was filled in with you on 2026-10-22; every answer is in
   `docs/app-store-submission-guide.md` Parts 2–4 and 6.
+
+**To see a failure or a big journal without prod or a sign-in**, use the mock
+backend, in the browser or in a copy of the app beside the real one:
+`gotchas.md` → "Simulator and verification".
 
 Still not seen: the offline banner (real device). The new email footer has not
 been seen in an inbox.
 
 **Desktop-only UI** (the sidebar, the chapter header's make public/private button,
 hover states) is checked on the dev server at 1280 (`resize_window`), either on
-the mock backend above or signed in by you in the browser pane, since an agent
+the mock backend or signed in by you in the browser pane, since an agent
 can't; that session expired within two days last time. A hover can be read back with the pane's `hover` action, then
 `getComputedStyle`.
 
@@ -243,8 +219,8 @@ store side.
   until abuse or volume. Six templates live and equal to the repo, pushed
   2026-10-20 (`node supabase/templates/build.mjs --push`; read back through
   `/v1/projects/<ref>/config/auth`).
-- Edge functions: all three live versions equal the repo: `delete-account` v8,
-  `moderate-content` v14 and `notify-report` v14 (2026-12-23).
+- Edge functions: all three equal the repo, compared 2026-12-24: `delete-account` v9,
+  `moderate-content` v16 and `notify-report` v15.
 - SECURITY DEFINER EXECUTE (`20261219000000`, 2026-12-20): anon can call only
   `get_public_profile`, `is_username_available`, `report_public_post`,
   `is_post_publicly_visible` and the three trigger functions. Security advisor:
@@ -284,8 +260,10 @@ store side.
 - Attaching 1.0 (4) and the resubmission — "Next".
 - Prod writes (SQL, dashboard switches) — you paste/flip, the agent verifies
   read-only; email template pushes work from here (with your OK).
-- Real-device only: offline banner, and finding 82 (background >1h, Airplane
-  Mode, reopen — no "session expired").
+- Real-device only: the offline banner, and findings 82 and 153 together. Leave the
+  app closed for over an hour, turn on Airplane Mode, open it: "cant connect rn",
+  never "session expired" or the intro; back online, the journal opens. 153 needs
+  a build newer than 1.0 (4).
 - Signing in: an agent cannot authenticate; sign in and say which account.
 
 ## Accounts
@@ -311,7 +289,8 @@ Three runtimes now: **iOS 26.5** (the original six iPhones and the iPads),
 be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
-re-check the installed build. All were shut down at the end of 2026-12-22.
+re-check the installed build. Installed builds read back and all shut down
+2026-12-24; none has findings 152–153 yet.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
@@ -329,7 +308,8 @@ re-check the installed build. All were shut down at the end of 2026-12-22.
 
 The `bac7fc6` build is bundle `index-BHmQiHDH.js`, installed in place 2026-12-22;
 `bbf3202` is `index-D9l_JjeH.js`, 2026-12-23. Both are Debug, CFBundleVersion 4.
-Only the 27.2 iPhone 17 Pro was opened afterwards, so the other sessions are as last seen before that.
+Sessions are as last seen on
+2026-12-22 (the 27.2 iPhone 17 Pro: 2026-12-23).
 Pick devices by UDID: names repeat across runtimes (27.2 and 27.3 each have
 their own unused iPhone 17, 17e, Air and iPad A16).
 The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
