@@ -112,8 +112,10 @@ Only what still matters. History: the audit plan (by finding number) and `git lo
   public fresh. Page reports keep a copy of the page's words. The database part was
   rehearsed on prod in a block that rolls back; the screens were tried on the mock
   backend, in a browser and on an iPhone 17 Pro simulator.
-  - **Not tried:** a real page report since the change, so the new email is only
-    covered by tests, and opening a chapter or turning a page on at the live site.
+  - **Tried on prod** the same day: a signed-out report on `codex-qa-24e3a82f`'s page
+    saved its copy of the words, and you confirmed the email arrived. That report
+    (`1d87f9d2`) was still open when this was written: dismiss it, don't hide it.
+  - **Not tried:** opening a chapter or turning a page on at the live site.
   - **Left as is:** the mood is shown in reports but the database still accepts
     any text there; a fixed list would need a migration with every new mood. On a
     phone the status box needs a second tap before it takes typing.
@@ -126,8 +128,7 @@ Only what still matters. History: the audit plan (by finding number) and `git lo
   were tried on the mock backend, and the page's report dialog opened on prod.
   - **Tried on prod** the same day: a signed-out report on `codex-qa-24e3a82f`'s page
     was saved, Resend accepted its email, and you dismissed it on the reports screen.
-  - **Not tried:** hiding and lifting on the live site, and any of it on a device. Not
-    confirmed: that the email reached the support@ inbox.
+  - **Not tried:** hiding and lifting on the live site, and any of it on a device.
   - **Left as is:** the AI check is asked for by the app, not enforced by the
     database; it lets text through, silently, when OpenAI is down; a hidden author
     can paste the text into a new entry (hide the page to stop that).
