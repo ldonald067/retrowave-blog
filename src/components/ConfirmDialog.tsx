@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   loading?: boolean;
+  /** Only when `onCancel` really stops the work. Otherwise nothing closes the dialog. */
+  canCancelWhileLoading?: boolean;
   /** 'danger' for confirmations that destroy something: delete, block, discard. */
   tone?: 'default' | 'danger';
   onConfirm: () => void;
@@ -20,12 +22,27 @@ export default function ConfirmDialog({
   confirmLabel = '~ yes, do it ~',
   cancelLabel = 'cancel',
   loading = false,
+  canCancelWhileLoading = false,
   tone = 'default',
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, true, onCancel);
+  // Escape and a tap outside close it only when the cancel button would. Closing
+  // over work that carries on looked like cancelling it.
+  const locked = loading && !canCancelWhileLoading;
+  const cancel = () => {
+    if (!locked) onCancel();
+  };
+  useFocusTrap(dialogRef, true, cancel);
+
+  // The confirm button had the focus and is disabled now, which would drop it out
+  // of the dialog, and Escape with it.
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const stoppable = loading && canCancelWhileLoading;
+  useEffect(() => {
+    if (stoppable) cancelRef.current?.focus();
+  }, [stoppable]);
 
   return (
     <AnimatePresence>
@@ -36,7 +53,7 @@ export default function ConfirmDialog({
         className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex justify-center p-4 modal-overlay-safe"
         onClick={(e) => {
           e.stopPropagation();
-          onCancel();
+          cancel();
         }}
       >
         <motion.div
@@ -71,15 +88,16 @@ export default function ConfirmDialog({
 
           <div className="flex flex-col-reverse sm:flex-row gap-3 justify-end">
             <motion.button
+              ref={cancelRef}
               type="button"
-              onClick={onCancel}
-              disabled={loading}
+              onClick={cancel}
+              disabled={locked}
               whileTap={{ scale: 0.95 }}
               // Outline tier, not grey: .xanga-button-ghost is accent text on
               // --card-bg with a dotted border — the same shape this button had,
               // without draining it to --text-muted. No grey controls (gotchas).
               className="xanga-button-ghost title-bold w-full sm:w-auto px-4 py-2.5 text-xs min-h-[44px]"
-              style={{ opacity: loading ? 0.5 : 1 }}
+              style={{ opacity: locked ? 0.5 : 1 }}
             >
               {cancelLabel}
             </motion.button>

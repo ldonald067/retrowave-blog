@@ -113,6 +113,10 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
 
   if (reports === null) return <LoadingSpinner fullScreen />;
 
+  // Only a hide holds. Its author can also make it private, and back again once
+  // the report looks dealt with.
+  const isHeld = (r: Report) => hidden.some((other) => targetOf(other) === targetOf(r));
+
   const hiddenTargets = hidden.filter(
     (r, i) => hidden.findIndex((other) => targetOf(other) === targetOf(r)) === i
   );
@@ -176,7 +180,9 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
             )}
             {r.post_is_private && (
               <p className="text-xs mb-2" style={{ color: 'var(--text-muted)' }}>
-                ✓ already hidden — not publicly visible
+                {isHeld(r)
+                  ? '✓ already hidden — not publicly visible'
+                  : `private rn, but not held: the author can make it public again. hide the ${kindOf(r)} 2 stop that`}
               </p>
             )}
 
@@ -205,7 +211,7 @@ export default function ModerationView({ focusReportId, onGoHome }: ModerationVi
                 className="prose-reading whitespace-pre-wrap"
                 style={{ color: 'var(--text-body)', overflowWrap: 'anywhere' }}
               >
-                {r.post_excerpt || (r.post_id ? '(content unavailable)' : '(no status or bio)')}
+                {r.post_excerpt || '(content unavailable)'}
               </p>
             </div>
 

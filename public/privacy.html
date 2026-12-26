@@ -204,10 +204,18 @@
       <h2>content moderation</h2>
       <p>
         Text you make public is checked by automated moderation (OpenAI API) to enforce community
-        guidelines: public entries, the entries of a private chapter when you make it public, and
-        the username, display name, status, bio and song on a public page. It is sent to OpenAI for
-        moderation only and is not used for training. Private entries, and entries in a private
-        chapter, are not sent while they stay private.
+        guidelines: public entries, and the username, display name, status, bio and song on a public
+        page. It is sent to OpenAI for moderation only and is not used for training.
+      </p>
+      <p>
+        When you ask to turn your public page on, or to make a private chapter public on it, the
+        entries that would then show are checked first. They are sent even if you stop partway or
+        one is refused and they stay private. Otherwise, private entries and entries in a private
+        chapter are not sent.
+      </p>
+      <p>
+        If someone reports your public page, we keep a copy of the username, name, status, mood,
+        song and bio it showed, so that we can review the report.
       </p>
 
       <h2>cookies &amp; local storage</h2>

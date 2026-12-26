@@ -153,11 +153,13 @@ export default function ProfileModal({
   const { toggleBlock, fetchBlockedUsers } = useBlocks();
 
   const handleCancel = useCallback(() => {
+    // Closing would not stop the save, which can be putting the page online.
+    if (saving) return;
     // Revert previewed theme and emoji style changes
     applyTheme(originalThemeRef.current);
     setEmojiStyle(originalEmojiStyleRef.current);
     onClose();
-  }, [onClose]);
+  }, [saving, onClose]);
 
   const handleEscape = useCallback(() => {
     if (saving || showPublishConfirm) return;

@@ -330,7 +330,7 @@ export interface Database {
         };
         Returns: { reported: boolean };
       };
-      // The same for the page itself: its name, status and bio.
+      // The same for the page itself. Keeps a copy of its words with the report.
       report_public_profile: {
         Args: {
           p_username: string;

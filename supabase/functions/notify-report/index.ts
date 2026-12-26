@@ -98,7 +98,7 @@ async function loadReport(id: unknown): Promise<Record<string, unknown> | null> 
   const since = (ms: number) => encodeURIComponent(new Date(Date.now() - ms).toISOString());
   const [row] = await restGet(
     `content_reports?id=eq.${id}&created_at=gte.${since(MAX_REPORT_AGE_MS)}` +
-      '&select=id,post_id,reported_user_id,reporter_id,reason,details,created_at'
+      '&select=id,post_id,reported_user_id,reporter_id,reason,details,created_at,page_copy'
   );
   if (!row) {
     console.warn('notify-report: no recent report with that id');
@@ -134,10 +134,7 @@ async function loadContext(row: Record<string, unknown>): Promise<ReportContext>
       row.post_id
         ? restGet(`posts?id=eq.${row.post_id}&select=title,content,is_private`)
         : Promise.resolve([]),
-      restGet(
-        `profiles?id=eq.${row.reported_user_id}` +
-          '&select=username,display_name,status_message,bio,current_music,is_public'
-      ),
+      restGet(`profiles?id=eq.${row.reported_user_id}` + '&select=username,display_name,is_public'),
       row.reporter_id
         ? restGet(`profiles?id=eq.${row.reporter_id}&select=username`)
         : Promise.resolve([]),
@@ -160,9 +157,8 @@ async function loadContext(row: Record<string, unknown>): Promise<ReportContext>
     if (author) ctx.authorUsername = String(author.username ?? '');
     if (author && ctx.kind === 'page') {
       ctx.title = String(author.display_name || author.username);
-      ctx.excerpt =
-        [author.status_message, author.bio, author.current_music].filter(Boolean).join('\n\n') ||
-        '(no status or bio)';
+      // The page as it was reported: its owner may have changed it since.
+      if (row.page_copy) ctx.excerpt = String(row.page_copy);
       ctx.isPrivate = !author.is_public;
     }
     if (reporters[0]) ctx.reporterUsername = String(reporters[0].username ?? '');
@@ -210,11 +206,17 @@ Deno.serve(async (req) => {
           )
         : '';
     const alreadyPrivate = ctx.isPrivate
-      ? callout(`This ${ctx.kind} is already private — it is not publicly visible.`, 'purple')
+      ? callout(
+          `This ${ctx.kind} is private right now. Unless you hid it, its author can make it ` +
+            'public again: hide it to stop that.',
+          'purple'
+        )
       : '';
 
+    // One line: Resend refuses a subject with a line break in it, and a name or a
+    // title saved without the app can hold one.
     const subjectTitle = ctx.title
-      ? `“${ctx.title.slice(0, 60)}”`
+      ? `“${ctx.title.replace(/[\s\p{Cc}]+/gu, ' ').slice(0, 60)}”`
       : `${ctx.kind} ${String(row.post_id ?? row.reported_user_id).slice(0, 8)}`;
 
     // The operator's email, so plain English where it counts: this is a

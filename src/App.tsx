@@ -31,7 +31,12 @@ import type { Post, CreatePostInput } from './types/post';
 import type { Profile } from './types/profile';
 import { useEmojiStyle, getEmojiAttribution } from './lib/emojiStyles';
 import { moderateContent } from './lib/moderation';
-import { checkChapterEntries, checkPageText, entryTextToCheck } from './lib/publish-check';
+import {
+  checkChapterEntries,
+  checkPageSave,
+  entryTextToCheck,
+  readSavedPage,
+} from './lib/publish-check';
 import { FALLBACK_ERROR_MESSAGE, toUserMessage } from './lib/errors';
 import { withRetry } from './lib/retry';
 import { SUCCESS_MESSAGES } from './lib/constants';
@@ -799,35 +804,40 @@ function AppInner() {
   // the stale side and a change of mind was dropped (finding 97).
   const [chapterPrivacySaving, setChapterPrivacySaving] = useState(false);
 
-  const toggleChapterPrivacy = useCallback(
-    async (chapter: string) => {
-      if (!profile) return;
-      const current = profile.private_chapters ?? [];
-      // Match the normalized comparison get_public_profile uses (see
-      // 20260729030000): "Therapy", "therapy" and " Therapy " are one chapter.
-      // Exact matching here would let a case variant silently unmark a chapter
-      // in the UI while the server still treated it as private, or vice versa.
-      const isPrivate = current.some((c) => isSameChapter(c, chapter));
-      const updated = isPrivate
-        ? current.filter((c) => !isSameChapter(c, chapter))
-        : [...current, chapter];
+  const setChapterPrivate = useCallback(
+    async (chapter: string, makePrivate: boolean, confirmed = false) => {
       setChapterPrivacySaving(true);
-      // Its entries were never checked: the composer skips one a private chapter hides.
-      const problem = isPrivate ? await checkChapterEntries(profile.id, chapter) : null;
-      if (problem) {
+      try {
+        // From the list as it is saved now: writing back the loaded one would
+        // un-hide a chapter hidden on another device since.
+        const { page, error } = await readSavedPage();
+        if (error !== null) {
+          showError(`~ ${error} ~`);
+          return;
+        }
+        // The page was turned on elsewhere, so this publishes after all.
+        if (!makePrivate && page.is_public && !confirmed) {
+          setChapterToPublish(chapter);
+          return;
+        }
+        // Match the normalized comparison get_public_profile uses (see
+        // 20260729030000): "Therapy", "therapy" and " Therapy " are one chapter.
+        // Exact matching here would let a case variant silently unmark a chapter
+        // in the UI while the server still treated it as private, or vice versa.
+        const others = (page.private_chapters ?? []).filter((c) => !isSameChapter(c, chapter));
+        const { error: err } = await updateProfile({
+          private_chapters: makePrivate ? [...others, chapter] : others,
+        });
+        if (err) {
+          showError(`~ ${err} ~`);
+        } else {
+          success(makePrivate ? '🤫 chapter is now private ~' : '📖 chapter is now public ~');
+        }
+      } finally {
         setChapterPrivacySaving(false);
-        showError(`~ ${problem} ~`);
-        return;
-      }
-      const { error: err } = await updateProfile({ private_chapters: updated });
-      setChapterPrivacySaving(false);
-      if (err) {
-        showError(`~ ${err} ~`);
-      } else {
-        success(isPrivate ? '📖 chapter is now public ~' : '🤫 chapter is now private ~');
       }
     },
-    [profile, updateProfile, showError, success]
+    [updateProfile, showError, success]
   );
 
   // Every chapter-privacy control goes through here. Hiding a chapter saves at
@@ -846,14 +856,31 @@ function AppInner() {
         setChapterToPublish(chapter);
         return;
       }
-      void toggleChapterPrivacy(chapter);
+      void setChapterPrivate(chapter, !isChapterPrivate(profile?.private_chapters, chapter));
     },
-    [chapterPrivacySaving, profile?.private_chapters, profile?.is_public, toggleChapterPrivacy]
+    [chapterPrivacySaving, profile?.private_chapters, profile?.is_public, setChapterPrivate]
   );
+
+  // Its entries were never checked: the composer skips one a private chapter
+  // hides. That can take a while, and backing out has to stop it. The chapter
+  // controls lock only for the save after it.
+  const [chapterCheck, setChapterCheck] = useState<AbortController | null>(null);
 
   const confirmPublishChapter = async () => {
     if (!chapterToPublish) return;
-    await toggleChapterPrivacy(chapterToPublish);
+    const check = new AbortController();
+    setChapterCheck(check);
+    const problem = await checkChapterEntries(chapterToPublish, check.signal);
+    if (check.signal.aborted) return;
+    setChapterCheck(null);
+    if (problem) showError(`~ ${problem} ~`);
+    else await setChapterPrivate(chapterToPublish, false, true);
+    setChapterToPublish(null);
+  };
+
+  const cancelPublishChapter = () => {
+    chapterCheck?.abort();
+    setChapterCheck(null);
     setChapterToPublish(null);
   };
 
@@ -888,8 +915,10 @@ function AppInner() {
       try {
         const live = await refetchChapters();
         if (!live) return; // a failed fetch says nothing about whether it is empty
+        const { page } = await readSavedPage(); // see setChapterPrivate
+        if (!page) return;
         const updated = dropEmptyPrivateChapter(
-          privateChaptersRef.current,
+          page.private_chapters,
           chapter,
           live.map((c) => c.chapter)
         );
@@ -1110,19 +1139,19 @@ function AppInner() {
   const handleSaveStatus = useCallback(
     async (statusMessage: string | null) => {
       const updates = { status_message: statusMessage };
-      const problem = await checkPageText(profile, updates);
+      const problem = await checkPageSave(updates);
       const { error } = problem ? { error: problem } : await updateProfile(updates);
       if (error) {
         showError(error.startsWith('~') ? error : `~ ${error} ~`);
       }
       return { error };
     },
-    [profile, updateProfile, showError]
+    [updateProfile, showError]
   );
 
   const handleSaveProfile = useCallback(
     async (updates: Partial<Profile>) => {
-      const problem = await checkPageText(profile, updates);
+      const problem = await checkPageSave(updates);
       if (problem) return { error: `~ ${problem} ~` };
       const { error } = await updateProfile(updates);
       if (!error && needsProfileSetup) {
@@ -1131,7 +1160,7 @@ function AppInner() {
       }
       return { error };
     },
-    [profile, updateProfile, needsProfileSetup]
+    [updateProfile, needsProfileSetup]
   );
 
   // Open the composer once profile setup completes — guarded render
@@ -1882,9 +1911,10 @@ function AppInner() {
               </div>
             }
             confirmLabel="~ yes, make it public ~"
-            loading={chapterPrivacySaving}
+            loading={chapterCheck !== null || chapterPrivacySaving}
+            canCancelWhileLoading={!chapterPrivacySaving}
             onConfirm={confirmPublishChapter}
-            onCancel={() => setChapterToPublish(null)}
+            onCancel={cancelPublishChapter}
           />
         )}
 

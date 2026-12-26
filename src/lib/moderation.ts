@@ -36,7 +36,13 @@ interface ModerationResult {
   reason?: string;
   flagged_content?: string;
   severity: 'blocked' | 'warning' | 'clean';
+  /** False when the AI never looked at it: allowed only because the check fails open. */
+  checked?: boolean;
 }
+
+// The function gives OpenAI 5s. Past this the check counts as down, so a stalled
+// connection cannot hold a save forever.
+const CHECK_TIMEOUT_MS = 15_000;
 
 /** The local check: blocked URLs and slur patterns. Synchronous, no network. */
 export function quickContentCheck(text: string): ModerationResult {
@@ -89,10 +95,11 @@ export async function moderateContent(title: string, content: string): Promise<M
   // review, and OpenAI's moderation endpoint is free.
   const response = await supabase.functions.invoke<ModerationResult>('moderate-content', {
     body: { title, content },
+    timeout: CHECK_TIMEOUT_MS,
   });
   if (response.error || !response.data) {
     console.warn('Moderation check failed, using local check only:', response.error);
-    return { allowed: true, severity: 'clean' };
+    return { allowed: true, severity: 'clean', checked: false };
   }
   return response.data;
 }

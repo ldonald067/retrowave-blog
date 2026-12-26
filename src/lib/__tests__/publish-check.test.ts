@@ -1,42 +1,58 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Sent = { title: string; content: string };
 
-const { rows, failure, invoke } = vi.hoisted(() => ({
-  rows: [] as Record<string, unknown>[],
-  failure: { current: null as null | { code: string } },
-  invoke: vi.fn<(name: string, options: { body: Sent }) => Promise<unknown>>(),
-}));
+type Row = Record<string, unknown>;
+type Database = { posts: Row[]; profile: Row; failure: { code: string } | null; hang: boolean };
 
-// Only the transport is faked: a small in-memory `posts` that applies the filters
+const { db, invoke, getSession } = vi.hoisted(() => {
+  const db: Database = { posts: [], profile: {}, failure: null, hang: false };
+  return {
+    db,
+    invoke: vi.fn<(name: string, options: { body: Sent }) => Promise<unknown>>(),
+    getSession: vi.fn(),
+  };
+});
+
+// Only the transport is faked: a small in-memory database that applies the filters
 // it is given, so a query that forgot one would send private text to the check.
 vi.mock('../supabase', () => ({
   supabase: {
+    auth: { getSession },
     functions: { invoke },
-    from: () => {
-      let found = [...rows];
+    from: (table: 'posts' | 'profiles') => {
+      let found = table === 'posts' ? [...db.posts] : [db.profile];
+      const answer = <T>(data: T) =>
+        db.hang
+          ? new Promise<never>(() => {})
+          : Promise.resolve(db.failure ? { data: null, error: db.failure } : { data, error: null });
       const query = {
         select: () => query,
         eq: (k: string, v: unknown) => ((found = found.filter((r) => r[k] === v)), query),
-        not: (k: string) => ((found = found.filter((r) => r[k] != null)), query),
         in: (k: string, v: unknown[]) => ((found = found.filter((r) => v.includes(r[k]))), query),
         order: () => query,
         range: (a: number, b: number) => ((found = found.slice(a, b + 1)), query),
-        retry: () =>
-          Promise.resolve(
-            failure.current ? { data: null, error: failure.current } : { data: found, error: null }
-          ),
+        retry: () => query,
+        single: () => answer(found[0]),
+        then: (ok: (value: unknown) => unknown, no: (reason: unknown) => unknown) =>
+          answer(found).then(ok, no),
       };
       return query;
     },
   },
 }));
 
-import { checkChapterEntries, checkPageText, newlyPublicPageText } from '../publish-check';
+type Module = typeof import('../publish-check');
+let checkChapterEntries: Module['checkChapterEntries'];
+let checkPageSave: Module['checkPageSave'];
+let newlyPublicPageText: Module['newlyPublicPageText'];
 
 const sent = () => invoke.mock.calls.map(([, { body }]) => `${body.title}|${body.content}`);
+const titles = () => sent().map((s) => s.split('|')[0]);
 const page = {
+  id: 'me',
   is_public: true,
+  private_chapters: ['therapy'] as string[],
   username: 'glitterkid',
   display_name: 'Glitter',
   status_message: 'hi',
@@ -46,6 +62,7 @@ const page = {
 const entry = (id: string, over = {}) => ({
   id,
   user_id: 'me',
+  updated_at: 't1',
   is_private: false,
   chapter: 'Therapy',
   title: `title ${id}`,
@@ -54,18 +71,44 @@ const entry = (id: string, over = {}) => ({
   music: null,
   ...over,
 });
-
-beforeEach(() => {
-  rows.length = 0;
-  failure.current = null;
-  invoke.mockReset().mockResolvedValue({ data: { allowed: true, severity: 'clean' }, error: null });
+const verdict = (over = {}) => ({
+  data: { allowed: true, severity: 'clean', checked: true, ...over },
+  error: null,
 });
 
-describe('page text', () => {
-  it('is never sent while the page is private', async () => {
-    expect(await checkPageText({ ...page, is_public: false }, { bio: 'secret' })).toBeNull();
-    expect(await checkPageText(page, { bio: 'secret', is_public: false })).toBeNull();
+beforeEach(async () => {
+  db.posts = [];
+  db.profile = { ...page };
+  db.failure = null;
+  db.hang = false;
+  getSession.mockReset().mockResolvedValue({
+    data: { session: { user: { id: 'me' } } },
+    error: null,
+  });
+  invoke.mockReset().mockResolvedValue(verdict());
+  // It remembers what passed until the app is reloaded, so each test reloads it.
+  vi.resetModules();
+  ({ checkChapterEntries, checkPageSave, newlyPublicPageText } = await import('../publish-check'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('saving the page', () => {
+  it('never sends anything while the page is private', async () => {
+    db.posts = [entry('1', { chapter: null })];
+    db.profile.is_public = false;
+    expect(await checkPageSave({ bio: 'secret' })).toBeNull();
+    db.profile.is_public = true;
+    expect(await checkPageSave({ bio: 'secret', is_public: false })).toBeNull();
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('goes by the saved page, not by what the app loaded earlier', async () => {
+    // Turned on from another device: nothing here is told, and it is still checked.
+    expect(await checkPageSave({ bio: 'new bio' })).toBeNull();
+    expect(sent()).toEqual(['|new bio']);
   });
 
   it('is only what changed on a page that is already public', () => {
@@ -73,50 +116,135 @@ describe('page text', () => {
     expect(newlyPublicPageText(page, { ...page })).toBe('');
   });
 
-  it('is all of it when the page is turned on', () => {
-    expect(newlyPublicPageText({ ...page, is_public: false }, { is_public: true })).toBe(
-      'glitterkid\nGlitter\nhi\nold bio'
-    );
-  });
-
   it('refuses a flagged bio, and lets one through when the service is down', async () => {
-    invoke.mockResolvedValueOnce({ data: { allowed: false, severity: 'blocked' }, error: null });
-    expect(await checkPageText(page, { bio: 'awful' })).toMatch(/public page/);
+    invoke.mockResolvedValueOnce(verdict({ allowed: false }));
+    expect(await checkPageSave({ bio: 'awful' })).toMatch(/public page/);
     vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
     invoke.mockResolvedValueOnce({ data: null, error: new Error('down') });
-    expect(await checkPageText(page, { bio: 'fine' })).toBeNull();
+    expect(await checkPageSave({ bio: 'fine' })).toBeNull();
+  });
+
+  it('checks its words and every entry it would show when it is turned on', async () => {
+    db.profile.is_public = false;
+    db.posts = [
+      entry('loose', { chapter: null }),
+      entry('hidden'),
+      entry('mine', { is_private: true }),
+    ];
+    expect(await checkPageSave({ is_public: true })).toBeNull();
+    expect(sent()).toEqual(['|glitterkid\nGlitter\nhi\nold bio', 'title loose|content loose']);
+
+    db.posts.push(entry('bad', { chapter: 'summer' }));
+    invoke.mockImplementation((_, { body }) =>
+      Promise.resolve(verdict({ allowed: body.title !== 'title bad' }))
+    );
+    expect(await checkPageSave({ is_public: true })).toContain('ur page stays private');
   });
 });
 
 describe('opening a private chapter', () => {
   it('checks every entry it would show, and no other', async () => {
-    rows.push(
+    db.posts = [
       ...Array.from({ length: 7 }, (_, i) => entry(`${i}`)),
       entry('variant', { chapter: '  tHERAPY ' }),
       entry('private', { is_private: true }),
       entry('other', { chapter: 'summer' }),
       entry('loose', { chapter: null }),
-      entry('theirs', { user_id: 'someone' })
-    );
-    expect(await checkChapterEntries('me', 'therapy')).toBeNull();
-    expect(sent().map((s) => s.split('|')[0])).toEqual([
+      entry('theirs', { user_id: 'someone' }),
+    ];
+    expect(await checkChapterEntries('therapy')).toBeNull();
+    expect(titles()).toEqual([
       ...Array.from({ length: 7 }, (_, i) => `title ${i}`),
       'title variant',
     ]);
     expect(sent()[0]).toBe('title 0|content 0\nTherapy');
   });
 
-  it('names the entry that stops it', async () => {
-    rows.push(entry('ok'), entry('bad'));
-    invoke.mockImplementation((_, { body }) =>
-      Promise.resolve({ data: { allowed: body.title !== 'title bad' }, error: null })
-    );
-    expect(await checkChapterEntries('me', 'Therapy')).toContain('"title bad"');
+  it('sends nothing while the page is off, when nobody can read it', async () => {
+    db.profile.is_public = false;
+    db.posts = [entry('1')];
+    expect(await checkChapterEntries('Therapy')).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
   });
 
-  it('stays shut when the entries cannot be read', async () => {
-    failure.current = { code: '42501' };
-    expect(await checkChapterEntries('me', 'Therapy')).toMatch(/permission/);
+  it('names the entry that stops it', async () => {
+    db.posts = [entry('ok'), entry('bad')];
+    invoke.mockImplementation((_, { body }) =>
+      Promise.resolve(verdict({ allowed: body.title !== 'title bad' }))
+    );
+    expect(await checkChapterEntries('Therapy')).toContain('"title bad"');
+  });
+
+  it('also checks an entry written or edited while it was checking', async () => {
+    db.posts = [entry('1')];
+    invoke.mockImplementationOnce(() => {
+      db.posts = [entry('1', { updated_at: 't2' }), entry('new')];
+      return Promise.resolve(verdict());
+    });
+    expect(await checkChapterEntries('Therapy')).toBeNull();
+    expect(titles()).toEqual(['title 1', 'title 1', 'title new']);
+  });
+
+  it('does not send an entry made private after the list was read', async () => {
+    db.posts = Array.from({ length: 6 }, (_, i) => entry(`${i}`));
+    invoke.mockImplementationOnce(() => {
+      db.posts[5]!.is_private = true;
+      return Promise.resolve(verdict());
+    });
+    expect(await checkChapterEntries('Therapy')).toBeNull();
+    expect(titles()).not.toContain('title 5');
+  });
+
+  it('waits and tries again when the AI could not look, without starting over', async () => {
+    vi.useFakeTimers();
+    db.posts = [entry('1'), entry('2')];
+    invoke.mockResolvedValueOnce(verdict()).mockResolvedValueOnce(verdict({ checked: false }));
+    const result = checkChapterEntries('Therapy');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await result).toBeNull();
+    expect(titles()).toEqual(['title 1', 'title 2', 'title 2']);
+  });
+
+  it('stays shut when the AI cannot look at all, or a read never answers', async () => {
+    vi.useFakeTimers();
+    db.posts = [entry('1')];
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    invoke.mockResolvedValue({ data: null, error: new Error('down') });
+    const down = checkChapterEntries('Therapy');
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(await down).toMatch(/stays private. try again/);
+
+    invoke.mockImplementationOnce(() => {
+      db.hang = true;
+      return Promise.resolve(verdict());
+    });
+    const stalled = checkChapterEntries('Therapy');
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(await stalled).toMatch(/stays private. try again/);
+  });
+
+  it('sends no more once it is cancelled', async () => {
+    db.posts = Array.from({ length: 12 }, (_, i) => entry(`${i}`));
+    const cancel = new AbortController();
+    invoke.mockImplementation(() => {
+      cancel.abort();
+      return Promise.resolve(verdict());
+    });
+    await checkChapterEntries('Therapy', cancel.signal);
+    expect(invoke).toHaveBeenCalledTimes(5);
+  });
+
+  it('stays shut when the entries cannot be read, or the sign-in lapsed', async () => {
+    db.posts = [entry('1')];
+    db.failure = { code: '42501' };
+    expect(await checkChapterEntries('Therapy')).toMatch(/permission/);
+
+    db.failure = null;
+    // Signed out, a read answers with no rows and no error.
+    getSession.mockResolvedValueOnce({ data: { session: { user: { id: 'me' } } }, error: null });
+    getSession.mockResolvedValue({ data: { session: null }, error: null });
+    db.posts = [];
+    expect(await checkChapterEntries('Therapy')).toMatch(/logged in/);
     expect(invoke).not.toHaveBeenCalled();
   });
 });

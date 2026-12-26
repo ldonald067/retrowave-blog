@@ -74,6 +74,7 @@ export default function Header({
   };
 
   const cancelEdit = () => {
+    if (statusSaving) return; // closing would not stop the save
     setEditingStatus(false);
   };
 
@@ -192,6 +193,10 @@ export default function Header({
                   ref={inputRef}
                   className="aim-status-edit"
                   value={draftStatus}
+                  // Typing during a save would be lost when it finishes.
+                  readOnly={statusSaving}
+                  aria-busy={statusSaving}
+                  style={{ opacity: statusSaving ? 0.6 : 1 }}
                   onChange={(e) => setDraftStatus(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') void saveStatus();

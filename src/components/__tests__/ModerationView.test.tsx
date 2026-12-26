@@ -53,6 +53,23 @@ describe('ModerationView', () => {
     expect(screen.getByRole('button', { name: /lift the hide/ })).toBeInTheDocument();
   });
 
+  it('calls something hidden only when a hide holds it', async () => {
+    // Its author made r1's entry private and can undo that. r2's is held.
+    queues.open = [
+      report('r1', { post_is_private: true }),
+      report('r2', { post_id: 'post-2', post_is_private: true }),
+    ];
+    queues.actioned = [report('r3', { post_id: 'post-2' })];
+    render(<ModerationView onGoHome={vi.fn()} />);
+
+    expect(await screen.findAllByText(/already hidden/)).toHaveLength(1);
+    expect(screen.getAllByText(/the author can make it public again/)).toHaveLength(1);
+    fireEvent.click(screen.getAllByRole('button', { name: /hide entry/ })[0]!);
+
+    expect(await screen.findByText('~ entry hidden ~')).toBeInTheDocument();
+    expect(screen.queryByText(/not held/)).not.toBeInTheDocument();
+  });
+
   it('lists a hidden entry once however many reports hold it, and lifts it', async () => {
     queues.actioned = [report('r1'), report('r2'), report('r3', { post_id: 'post-2' })];
     render(<ModerationView onGoHome={vi.fn()} />);

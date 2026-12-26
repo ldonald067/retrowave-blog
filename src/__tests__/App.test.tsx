@@ -7,11 +7,20 @@ import type { Profile } from '../types/profile';
 
 // The two hooks that talk to the server are stood in for, so each test can put
 // App in a state that is hard to reach for real: a failed feed, a failed profile.
-const server = vi.hoisted(() => ({ auth: {}, feed: {} }));
+const server = vi.hoisted(() => ({ auth: {}, feed: {}, chapters: [] as unknown[] }));
+const check = vi.hoisted(() => ({
+  readSavedPage: vi.fn(),
+  checkChapterEntries: vi.fn(),
+  checkPageSave: vi.fn(),
+}));
+vi.mock('../lib/publish-check', async (original) => ({
+  ...(await original<typeof import('../lib/publish-check')>()),
+  ...check,
+}));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => server.auth }));
 vi.mock('../hooks/usePosts', () => ({ usePosts: () => server.feed }));
 vi.mock('../hooks/useChapters', () => ({
-  useChapters: () => ({ chapters: [], loading: false, refetch: vi.fn() }),
+  useChapters: () => ({ chapters: server.chapters, loading: false, refetch: vi.fn() }),
 }));
 vi.mock('../lib/supabase', () => ({
   supabase: {
@@ -102,6 +111,8 @@ describe('App', () => {
     localStorage.clear();
     window.location.hash = '';
     window.scrollTo = vi.fn() as never;
+    Element.prototype.scrollIntoView = vi.fn(); // jsdom has none
+    server.chapters = [];
     window.matchMedia = vi.fn().mockReturnValue({
       matches: false,
       addListener: vi.fn(),
@@ -187,5 +198,54 @@ describe('App', () => {
     setFeed({ posts: [{ ...post, mood: null }] });
     rerender(<App />);
     expect(savedMood()).toBe('');
+  });
+
+  describe('chapter privacy', () => {
+    const updateProfile = vi.fn();
+    const saved = () => updateProfile.mock.calls.map(([updates]) => updates as unknown);
+
+    /** Signed in, looking at the chapter "Therapy", with this device's idea of the page. */
+    function openChapter(loaded: Partial<Profile>) {
+      updateProfile.mockReset().mockResolvedValue({ error: null });
+      server.chapters = [{ chapter: 'Therapy', post_count: 1 }];
+      setAuth({ profile: { ...profile, ...loaded }, updateProfile });
+      setFeed({ posts: [{ ...post, chapter: 'Therapy' }] });
+      render(<App />);
+      fireEvent.click(screen.getAllByRole('button', { name: /chapter: Therapy/ })[0]!);
+    }
+    const nowSaved = (is_public: boolean, private_chapters: string[]) =>
+      check.readSavedPage.mockResolvedValue({ page: { is_public, private_chapters }, error: null });
+
+    it('publishes nothing once the dialog is cancelled, however the check ends', async () => {
+      let finish!: (problem: string | null) => void;
+      check.checkChapterEntries.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      nowSaved(true, ['Therapy']);
+      openChapter({ is_public: true, private_chapters: ['Therapy'] });
+      press('Make chapter public');
+      press('~ yes, make it public ~');
+      expect(screen.getByText('~ working... ~')).toBeInTheDocument();
+
+      press('cancel');
+      expect((check.checkChapterEntries.mock.lastCall![1] as AbortSignal).aborted).toBe(true);
+      await act(async () => finish(null));
+      expect(saved()).toEqual([]);
+    });
+
+    it('opens one chapter without un-hiding another hidden elsewhere since', async () => {
+      check.checkChapterEntries.mockResolvedValue(null);
+      nowSaved(true, ['therapy', 'Family']);
+      openChapter({ is_public: true, private_chapters: ['Therapy'] });
+      press('Make chapter public');
+      press('~ yes, make it public ~');
+      await vi.waitFor(() => expect(saved()).toEqual([{ private_chapters: ['Family'] }]));
+    });
+
+    it('asks first when the page was turned on elsewhere', async () => {
+      nowSaved(true, ['Therapy']);
+      openChapter({ is_public: false, private_chapters: ['Therapy'] });
+      press('Make chapter public');
+      expect(await screen.findByText('~ this goes public ~')).toBeInTheDocument();
+      expect(saved()).toEqual([]);
+    });
   });
 });

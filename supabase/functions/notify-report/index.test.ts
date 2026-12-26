@@ -126,21 +126,25 @@ describe('notify-report', () => {
     expect((await call({ id: ID })).email).toBeUndefined();
   });
 
-  it('describes a reported page by its own words, not by an entry', async () => {
-    found = [{ ...report, post_id: null as unknown as string }];
+  it('describes a reported page by its words when reported, in a one-line subject', async () => {
+    const copy = { post_id: null as unknown as string, page_copy: 'mood: cruel <mood>' };
+    found = [{ ...report, ...copy }];
     const plain = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation((input, init) =>
       String(input).includes('/profiles?')
         ? Promise.resolve(
-            Response.json([{ username: 'meanie', bio: 'cruel <bio>', is_public: true }])
+            Response.json([
+              { username: 'meanie', display_name: 'nice\n\u2028person', is_public: true },
+            ])
           )
         : plain(input, init)
     );
     const { email } = await call({ id: ID });
     const { html, subject } = JSON.parse(email!.body!) as { html: string; subject: string };
-    expect(subject).toContain('meanie');
+    // Resend refuses a line break here, and then no email comes at all.
+    expect(subject).toContain('“nice person”');
     expect(html).toContain('PAGE OF @meanie');
-    expect(html).toContain('cruel &lt;bio&gt;');
+    expect(html).toContain('cruel &lt;mood&gt;');
     expect(calls.some((c) => c.url.includes('/posts?') || c.url.includes('eq.null'))).toBe(false);
   });
 });
