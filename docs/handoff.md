@@ -4,19 +4,19 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-24. In short:
+Last rewritten 2026-12-26. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
-- **The web is ahead of build 4.** The site runs `d716358` (`index-DPhbw3BP.js`).
+- **The web is ahead of build 4.** The site runs `e93096f` (`index-Ca3yu2g2.js`).
   Build 4 (`index-CK2fTV8H.js`) lacks every app change since `855c22c`: findings
-  119–136, 139 and 144–156, and five copy lines. They ship in the next build and
+  119–136, 139 and 144–157, and five copy lines. They ship in the next build and
   don't hold up the resubmission.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
 - **Two follow-ups from the earlier audits** — steps 3 and 4 below.
-- Main is clean and CI is green (516 tests, 60 files); Supabase was
+- Main is clean and CI is green (531 tests, 62 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -105,6 +105,18 @@ and limits arrive too soon. Every session:
 ## Last done
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
+
+- **2026-12-26, review of the moderation work → finding 157** (`e93096f`, live, with
+  `20261226000000` and `notify-report` v17). Opening a chapter can be stopped. That
+  and turning the page on refuse what the AI never looked at, and read what is
+  public fresh. Page reports keep a copy of the page's words. The database part was
+  rehearsed on prod in a block that rolls back; the screens were tried on the mock
+  backend, in a browser and on an iPhone 17 Pro simulator.
+  - **Not tried:** a real page report since the change, so the new email is only
+    covered by tests, and opening a chapter or turning a page on at the live site.
+  - **Left as is:** the mood is shown in reports but the database still accepts
+    any text there; a fixed list would need a migration with every new mood. On a
+    phone the status box needs a second tap before it takes typing.
 
 - **2026-12-24, moderation → findings 154–156** (`d716358`, live, with
   `20261224000000` and `notify-report` v16). A hide now holds until you lift it
@@ -237,7 +249,7 @@ store side.
   2026-10-20 (`node supabase/templates/build.mjs --push`; read back through
   `/v1/projects/<ref>/config/auth`).
 - Edge functions: all three equal the repo, compared 2026-12-24: `delete-account` v9,
-  `moderate-content` v16 and `notify-report` v16 (deployed from `d716358`).
+  `moderate-content` v16; and `notify-report` v17 (deployed 2026-12-26 from `e93096f`).
 - SECURITY DEFINER EXECUTE (`20261219000000`, 2026-12-20): anon can call only
   `get_public_profile`, `is_username_available`, `report_public_post`,
   `report_public_profile`,
@@ -309,7 +321,7 @@ be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
 re-check the installed build. Installed builds read back and all shut down
-2026-12-24; none has findings 152–156 yet.
+2026-12-24; none has findings 152–157 yet.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |

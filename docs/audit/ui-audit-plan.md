@@ -413,6 +413,7 @@ assigned.
 | 154 | HIGH | Moderation | Hiding a reported entry only made it private, and its author could make it public again. The one entry ever hidden was public again when checked | Fixed `d716358` with `20261224000000`: triggers refuse to publish it while its report is `actioned`; only the operator can lift that. Rehearsed on prod in a block that rolls back |
 | 155 | MED | Moderation | A public page could not be reported for its name, status or bio, only its entries | Fixed `d716358`: "report this page", signed out too, with the page's words in the report email. Hiding a page takes down everything on it |
 | 156 | MED | Moderation | Opening a private chapter published its entries with no AI check, and a public page's own text only met the word list | Fixed `d716358`: `lib/publish-check.ts`. Private text is still not sent. The check is still asked for by the app, not enforced by the database |
+| 157 | HIGH | Moderation | A review of 154–156 found 15 problems. The main ones: leaving the "this goes public" dialog did not stop it, entries OpenAI never looked at were published, a tap on a lock sent a chapter to OpenAI with the page off, and a reported page could be reworded before review | Fixed `e93096f`: `lib/publish-check.ts` rewritten, `ConfirmDialog`, the reports screen, `notify-report`, `20261226000000`. Tried on the mock backend in a browser and an iPhone simulator |
 
 Findings 45–153 lifted the count from 41 to 150 (numbers 40–42 unassigned).
 
