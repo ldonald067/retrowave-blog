@@ -113,8 +113,8 @@ Only what still matters. History: the audit plan (by finding number) and `git lo
   rehearsed on prod in a block that rolls back; the screens were tried on the mock
   backend, in a browser and on an iPhone 17 Pro simulator.
   - **Tried on prod** the same day: a signed-out report on `codex-qa-24e3a82f`'s page
-    saved its copy of the words, and you confirmed the email arrived. That report
-    (`1d87f9d2`) was still open when this was written: dismiss it, don't hide it.
+    saved its copy of the words, the email arrived, and you
+    dismissed it on the reports screen.
   - **Not tried:** opening a chapter or turning a page on at the live site.
   - **Left as is:** the mood is shown in reports but the database still accepts
     any text there; a fixed list would need a migration with every new mood. On a
