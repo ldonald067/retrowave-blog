@@ -9,14 +9,14 @@ Last rewritten 2026-12-27. In short:
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
-- **The web is ahead of build 4.** The site runs `1c643dd` (`index-BxAM7TJk.js`).
+- **The web is ahead of build 4.** The site runs `5efddb0` (`index-ceHk1BiP.js`).
   Build 4 (`index-CK2fTV8H.js`) lacks every app change since `855c22c`: findings
-  119–136, 139 and 144–161, and five copy lines. They ship in the next build and
+  119–136, 139 and 144–162, and five copy lines. They ship in the next build and
   don't hold up the resubmission.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
 - **Two follow-ups from the earlier audits** — steps 3 and 4 below.
-- Main is clean and CI is green (547 tests, 65 files); Supabase was
+- Main is clean and CI is green (554 tests, 66 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -106,14 +106,19 @@ and limits arrive too soon. Every session:
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
 
+- **2026-12-27, the composer's time limit → finding 162** (`5efddb0`, live; app
+  code only). A stalled save gives up after 15 seconds a step (a public entry has
+  three) and keeps the draft; trying again does not post a new entry twice. Tried on
+  the mock backend, not on the live site. How it works: gotchas, "A new entry that
+  got no answer may have been saved".
+  - **Left as is:** two rare double posts. The first save can reach the server only
+    after the second try has looked for it, and a restored draft changed in a
+    reopened composer counts as a new entry, so it never overwrites another one.
+
 - **2026-12-27, Escape and the dialogs → findings 160 and 161** (`1c643dd`, live;
   app code only). Escape works after a failed save, and the delete-entry, block and
   delete-account dialogs give up on a stalled connection. Tried on the mock backend,
   not on the live site.
-  - **Open: the composer has the same stall.** Its save has no time limit and it
-    refuses to close while saving. An edit can be limited like the others; a new
-    entry cannot simply be, since one that timed out may have landed and trying
-    again would post it twice.
   - **Left as is:** if the connection stalls just as a deleted account is signed
     out, the farewell shows but the old journal can stay on screen for a while.
 
@@ -346,19 +351,19 @@ down 2026-12-27.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `1c643dd` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `1c643dd` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `1c643dd` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `1c643dd` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `1c643dd` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `1c643dd` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `1c643dd` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `1c643dd` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `1c643dd` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `1c643dd` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `1c643dd` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `5efddb0` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `5efddb0` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `5efddb0` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `5efddb0` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `5efddb0` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `5efddb0` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `5efddb0` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `5efddb0` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `5efddb0` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `5efddb0` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `5efddb0` (Debug) — = iPad15,3 | `ldonald234` |
 
-The `1c643dd` build is bundle `index-BxAM7TJk.js`, Debug, CFBundleVersion 4. The
+The `5efddb0` build is bundle `index-ceHk1BiP.js`, Debug, CFBundleVersion 4. The
 four sessions were still stored after the install; only the 27.3 iPhone 17 Pro was
 launched. Accounts are as last seen on
 2026-12-22 (the 27.2 iPhone 17 Pro: 2026-12-23).
