@@ -9,9 +9,9 @@ Last rewritten 2026-12-27. In short:
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
-- **The web is ahead of build 4.** The site runs `5efddb0` (`index-ceHk1BiP.js`).
+- **The web is ahead of build 4.** The site runs `73061dd` (`index-B6xFKpSD.js`).
   Build 4 (`index-CK2fTV8H.js`) lacks every app change since `855c22c`: findings
-  119–136, 139 and 144–162, and five copy lines. They ship in the next build and
+  119–136, 139 and 144–170, and five copy lines. They ship in the next build and
   don't hold up the resubmission.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
@@ -105,6 +105,14 @@ and limits arrive too soon. Every session:
 ## Last done
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
+
+- **2026-12-27, the `/frontend` audit → findings 163–170** (`73061dd`, live; app
+  code only). Contrast at rest passed on every screen seen, in all 8 themes; the one
+  contrast failure was a hover.
+  - **Not looked at:** first-run setup, the age gate, moderation, YouTube cards, and
+    hovers other than Home and settings.
+  - **Left as is:** phones show two solid "new entry" buttons, in the header and
+    floating.
 
 - **2026-12-27, the composer's time limit → finding 162** (`5efddb0`, live; app
   code only). A stalled save gives up after 15 seconds a step (a public entry has
@@ -351,19 +359,19 @@ down 2026-12-27.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `5efddb0` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `5efddb0` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `5efddb0` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `5efddb0` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `5efddb0` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `5efddb0` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `5efddb0` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `5efddb0` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `5efddb0` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `5efddb0` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `5efddb0` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `73061dd` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `73061dd` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `73061dd` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `73061dd` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `73061dd` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `73061dd` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `73061dd` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `73061dd` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `73061dd` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `73061dd` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `73061dd` (Debug) — = iPad15,3 | `ldonald234` |
 
-The `5efddb0` build is bundle `index-ceHk1BiP.js`, Debug, CFBundleVersion 4. The
+The `73061dd` build is bundle `index-B6xFKpSD.js`, Debug, CFBundleVersion 4. The
 four sessions were still stored after the install; only the 27.3 iPhone 17 Pro was
 launched. Accounts are as last seen on
 2026-12-22 (the 27.2 iPhone 17 Pro: 2026-12-23).
