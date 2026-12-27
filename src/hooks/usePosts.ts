@@ -21,6 +21,16 @@ function normalizePost(post: Post): Post {
   };
 }
 
+/** A new entry that was sent and got no answer, so it may have been saved. */
+interface UnansweredEntry {
+  title: string;
+  content: string;
+  /** The newest entry's created_at when it was sent: the server's clock, not this device's. */
+  after: string | null;
+  /** The composer it was written in is closed. */
+  closed: boolean;
+}
+
 interface UsePostsReturn {
   posts: Post[];
   loading: boolean;
@@ -40,6 +50,8 @@ interface UsePostsReturn {
     updates: Partial<CreatePostInput>
   ) => Promise<{ data: Post | null; error: string | null }>;
   deletePost: (id: string) => Promise<{ error: string | null }>;
+  /** Call when the composer closes: an entry that got no answer may be in the journal. */
+  composerClosed: () => void;
   loadMore: () => Promise<void>;
   refetch: () => Promise<void>;
   /** Optimistically update reactions for a single post without a server round trip. */
@@ -65,8 +77,14 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
   const cursorRef = useRef<string | null>(null);
   const activeUserIdRef = useRef<string | null>(null);
   const loadingMoreRef = useRef<boolean>(false);
+  const unansweredRef = useRef<UnansweredEntry | null>(null);
+  const postsRef = useRef<Post[]>(posts);
+  useEffect(() => {
+    postsRef.current = posts;
+  }, [posts]);
 
   const resetPostsState = useCallback((): void => {
+    unansweredRef.current = null;
     setPosts([]);
     setError(null);
     setLoadMoreError(null);
@@ -263,6 +281,29 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
     []
   );
 
+  /** The id of the entry the last try left behind, if this is the same entry. */
+  const findUnanswered = useCallback(
+    async (userId: string, post: CreatePostInput, signal: AbortSignal): Promise<string | null> => {
+      const sent = unansweredRef.current;
+      const isSent = (entry: { title: string; content: string }) =>
+        entry.title === sent?.title && entry.content === sent.content;
+      // In the same composer it is the same entry, however it was edited since. In a
+      // new one only the same text is: anything else must not overwrite it.
+      if (!sent || (sent.closed && !isSent(post))) return null;
+
+      let query = supabase.from('posts').select('id, title, content').eq('user_id', userId);
+      if (sent.after) query = query.gt('created_at', sent.after);
+      const { data, error } = await query
+        .order('created_at', { ascending: false })
+        .limit(5)
+        .retry(false)
+        .abortSignal(signal);
+      if (error) throw error;
+      return data.find(isSent)?.id ?? null;
+    },
+    []
+  );
+
   const createPost = useCallback(
     async (post: CreatePostInput): Promise<{ data: Post | null; error: string | null }> => {
       const firstError = firstValidationError(validatePostInput(post));
@@ -277,16 +318,42 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         if (auth.error) return { data: null, error: auth.error };
         const user = auth.user!;
 
-        // Not retried: an insert whose response was lost may have committed,
-        // and a retry would post the entry twice.
-        const { data, error } = await supabase
-          .from('posts')
-          .insert([{ ...post, user_id: user.id }])
-          .select()
-          .single();
+        // Not retried: an insert whose response was lost may have committed, and a
+        // retry would post the entry twice. When the person tries again, the entry
+        // is looked for first and brought up to date if it is there.
+        const postData = await withTimeLimit(async (signal): Promise<Post> => {
+          const landedId = await findUnanswered(user.id, post, signal);
+          if (landedId) {
+            const { data, error } = await supabase
+              .from('posts')
+              .update(post)
+              .eq('id', landedId)
+              .eq('user_id', user.id)
+              .select()
+              .abortSignal(signal)
+              .single();
+            if (error) throw error;
+            return data;
+          }
 
-        if (error) throw error;
-        const postData = data as Post;
+          unansweredRef.current = {
+            title: post.title,
+            content: post.content,
+            after: unansweredRef.current?.after ?? postsRef.current[0]?.created_at ?? null,
+            closed: false,
+          };
+          const { data, error, status } = await supabase
+            .from('posts')
+            .insert([{ ...post, user_id: user.id }])
+            .select()
+            .abortSignal(signal)
+            .single();
+          // A 4xx is the server refusing it. Anything else could have saved it.
+          if (status >= 400 && status < 500) unansweredRef.current = null;
+          if (error) throw error;
+          return data;
+        });
+        unansweredRef.current = null;
 
         if (postData) {
           postsCache.invalidateAll();
@@ -298,8 +365,10 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
             profile_display_name: null,
             profile_avatar_url: null,
           };
-          setPosts((prev) => [enrichedPost, ...prev]);
-          setTotalCount((prev) => (prev === null ? null : prev + 1));
+          // A refreshed feed can already have one that was found again.
+          const listed = postsRef.current.some(({ id }) => id === postData.id);
+          setPosts((prev) => [enrichedPost, ...prev.filter(({ id }) => id !== postData.id)]);
+          if (!listed) setTotalCount((prev) => (prev === null ? null : prev + 1));
         }
         return { data: postData, error: null };
       } catch (err) {
@@ -311,8 +380,16 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         return { data: null, error: toUserMessage(err) };
       }
     },
-    []
+    [findUnanswered]
   );
+
+  const composerClosed = useCallback((): void => {
+    if (!unansweredRef.current || unansweredRef.current.closed) return;
+    unansweredRef.current.closed = true;
+    // Quietly: with no connection the feed keeps what it shows.
+    postsCache.invalidateAll();
+    fetchPage(null, false).catch(() => {});
+  }, [fetchPage]);
 
   const updatePost = useCallback(
     async (
@@ -331,14 +408,17 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
       }
 
       try {
-        const { data, error } = await withRetry(async () =>
-          supabase
-            .from('posts')
-            .update(updates)
-            .eq('id', id)
-            .eq('user_id', user.id)
-            .select()
-            .single()
+        const { data, error } = await withTimeLimit((signal) =>
+          withRetry(async () =>
+            supabase
+              .from('posts')
+              .update(updates)
+              .eq('id', id)
+              .eq('user_id', user.id)
+              .select()
+              .abortSignal(signal)
+              .single()
+          )
         );
 
         if (error) throw error;
@@ -421,6 +501,7 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
     createPost,
     updatePost,
     deletePost,
+    composerClosed,
     loadMore,
     refetch,
     applyOptimisticReaction,

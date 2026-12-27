@@ -429,6 +429,7 @@ function AppInner() {
     error,
     createPost,
     updatePost,
+    composerClosed,
     deletePost,
     loadMore,
     loadMoreError,
@@ -1808,7 +1809,10 @@ function AppInner() {
               post={selectedPost}
               mode={modalMode}
               onSave={handleSavePost}
-              onClose={() => setShowModal(false)}
+              onClose={() => {
+                setShowModal(false);
+                composerClosed();
+              }}
               draftUserId={user?.id ?? null}
               fetchFullPost={fetchPost}
               chapters={chapters}

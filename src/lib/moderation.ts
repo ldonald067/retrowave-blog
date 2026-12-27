@@ -5,6 +5,7 @@ import {
   extractUrls,
   isBlockedUrl,
 } from '../../supabase/functions/_shared/blocked-links';
+import { withTimeLimit } from './retry';
 import { supabase } from './supabase';
 
 // Obvious slurs and hate speech, checked client-side as a first pass.
@@ -39,10 +40,6 @@ interface ModerationResult {
   /** False when the AI never looked at it: allowed only because the check fails open. */
   checked?: boolean;
 }
-
-// The function gives OpenAI 5s. Past this the check counts as down, so a stalled
-// connection cannot hold a save forever.
-const CHECK_TIMEOUT_MS = 15_000;
 
 /** The local check: blocked URLs and slur patterns. Synchronous, no network. */
 export function quickContentCheck(text: string): ModerationResult {
@@ -93,10 +90,15 @@ export async function moderateContent(title: string, content: string): Promise<M
   // Everything goes to AI moderation regardless of length — a length threshold
   // would let short harmful content that evades the regex patterns skip AI
   // review, and OpenAI's moderation endpoint is free.
-  const response = await supabase.functions.invoke<ModerationResult>('moderate-content', {
-    body: { title, content },
-    timeout: CHECK_TIMEOUT_MS,
-  });
+  // The function gives OpenAI 5s. Past the limit the check counts as down, so a
+  // stalled connection cannot hold a save forever. `invoke` has a timeout of its
+  // own, but that one starts only after the sign-in is refreshed.
+  const response = await withTimeLimit((signal) =>
+    supabase.functions.invoke<ModerationResult>('moderate-content', {
+      body: { title, content },
+      signal,
+    })
+  ).catch((error: unknown) => ({ data: null, error }));
   if (response.error || !response.data) {
     console.warn('Moderation check failed, using local check only:', response.error);
     return { allowed: true, severity: 'clean', checked: false };

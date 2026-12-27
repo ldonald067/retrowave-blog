@@ -195,7 +195,7 @@ describe('usePosts', () => {
       data: { ...mockPost, id: 'post-new' },
       error: null,
     });
-    const selectMock = vi.fn().mockReturnValue({ single: singleMock });
+    const selectMock = vi.fn().mockReturnValue({ abortSignal: () => ({ single: singleMock }) });
     const insertMock = vi.fn().mockReturnValue({ select: selectMock });
     vi.mocked(supabase.from).mockReturnValue({ insert: insertMock });
 
@@ -226,7 +226,7 @@ describe('usePosts', () => {
       data: null,
       error: { message: 'TypeError: Failed to fetch', code: '' },
     });
-    const selectMock = vi.fn().mockReturnValue({ single: singleMock });
+    const selectMock = vi.fn().mockReturnValue({ abortSignal: () => ({ single: singleMock }) });
     const insertMock = vi.fn().mockReturnValue({ select: selectMock });
     vi.mocked(supabase.from).mockReturnValue({ insert: insertMock });
 
@@ -255,7 +255,7 @@ describe('usePosts', () => {
         code: '42501',
       },
     });
-    const selectMock = vi.fn().mockReturnValue({ single: singleMock });
+    const selectMock = vi.fn().mockReturnValue({ abortSignal: () => ({ single: singleMock }) });
     const insertMock = vi.fn().mockReturnValue({ select: selectMock });
     vi.mocked(supabase.from).mockReturnValue({ insert: insertMock });
 

@@ -1,5 +1,26 @@
-import { describe, expect, it } from 'vitest';
-import { quickContentCheck } from '../moderation';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { moderateContent, quickContentCheck } from '../moderation';
+import { supabase } from '../supabase';
+
+vi.mock('../supabase', () => ({ supabase: { functions: { invoke: vi.fn() } } }));
+
+describe('moderateContent', () => {
+  afterEach(() => void vi.useRealTimers());
+
+  // A stalled sign-in refresh holds `invoke` before its own timeout starts.
+  it('counts as unchecked after 15 seconds without an answer', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(supabase.functions.invoke).mockReturnValue(new Promise(() => {}));
+
+    let result: unknown = 'still checking';
+    void moderateContent('hi', 'hello').then((value) => (result = value));
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(result).toBe('still checking');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(result).toEqual({ allowed: true, severity: 'clean', checked: false });
+  });
+});
 
 describe('quickContentCheck', () => {
   it('allows empty input', () => {
