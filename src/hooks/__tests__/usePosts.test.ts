@@ -12,7 +12,8 @@ vi.mock('../../lib/supabase', () => ({
   },
 }));
 
-vi.mock('../../lib/retry', () => ({
+vi.mock('../../lib/retry', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/retry')>()),
   withRetry: vi.fn((fn: () => Promise<unknown>) => fn()),
 }));
 
@@ -324,7 +325,8 @@ describe('usePosts', () => {
       error: null,
     } as never);
 
-    const eqUserMock = vi.fn().mockResolvedValue({ error: null });
+    const abortSignalMock = vi.fn().mockResolvedValue({ error: null });
+    const eqUserMock = vi.fn().mockReturnValue({ abortSignal: abortSignalMock });
     const eqIdMock = vi.fn().mockReturnValue({ eq: eqUserMock });
     const deleteMock = vi.fn().mockReturnValue({ eq: eqIdMock });
     vi.mocked(supabase.from).mockReturnValue({ delete: deleteMock });
@@ -341,6 +343,27 @@ describe('usePosts', () => {
     expect(response.error).toBeNull();
     expect(result.current.posts).toHaveLength(0);
     expect(postsCache.invalidateAll).toHaveBeenCalled();
+  });
+
+  // The "delete entry?" dialog cannot be closed while it works.
+  it('deletePost gives up on a stalled connection, and keeps the entry', async () => {
+    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: [mockPost], error: null } as never);
+    const abortSignal = vi.fn((_: AbortSignal) => new Promise(() => {}));
+    const query = { delete: () => query, eq: () => query, abortSignal };
+    vi.mocked(supabase.from).mockReturnValue(query);
+    const { result } = renderHook(() => usePosts(mockUser.id));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    vi.useFakeTimers();
+    try {
+      const deletion = result.current.deletePost('post-1');
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect((await deletion).error).toMatch(/network error/i);
+      expect(abortSignal.mock.lastCall![0].aborted).toBe(true);
+      expect(result.current.posts).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('applyOptimisticReaction adds a reaction count', async () => {

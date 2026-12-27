@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('framer-motion', async () => {
   const React = await import('react');
@@ -38,7 +38,8 @@ vi.mock('../../lib/auth-guard', () => ({
   requireAuth: vi.fn().mockResolvedValue({ user: { id: 'user-1' }, error: null }),
 }));
 
-vi.mock('../../lib/retry', () => ({
+vi.mock('../../lib/retry', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/retry')>()),
   withRetry: vi.fn((fn: () => Promise<unknown>) => fn()),
 }));
 
@@ -89,7 +90,10 @@ describe('SettingsModal account deletion', () => {
 
     await waitFor(() => expect(handlers.onSuccess).toHaveBeenCalled());
     // Through the edge function, which emails the user; no recipient is sent.
-    expect(supabase.functions.invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith('delete-account', {
+      method: 'POST',
+      signal: expect.any(AbortSignal),
+    });
     expect(handlers.onSignOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(supabase.auth.signOut).not.toHaveBeenCalled();
     expect(handlers.onSuccess).toHaveBeenCalledWith(expect.stringMatching(/farewell/));
@@ -125,5 +129,35 @@ describe('SettingsModal account deletion', () => {
       expect.stringMatching(/nothing was removed/i)
     );
     expect(handlers.onSuccess).not.toHaveBeenCalled();
+  });
+
+  // The dialog cannot be closed while it works, so each step has to end.
+  describe('on a stalled connection', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it('stops waiting for the deletion, and says the outcome is unknown', async () => {
+      vi.mocked(supabase.functions.invoke).mockReturnValue(new Promise(() => {}));
+      const handlers = renderAndConfirm();
+
+      // The function itself may take 8s over its email once the account is gone.
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(handlers.onError).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(handlers.onError).toHaveBeenCalledWith(expect.stringMatching(/couldn't confirm/i));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('still says farewell when only the sign-out stalls', async () => {
+      vi.mocked(supabase.functions.invoke).mockResolvedValue({
+        data: { deleted: true, emailed: true },
+        error: null,
+      });
+      const handlers = renderAndConfirm({ onSignOut: () => new Promise(() => {}) });
+
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      expect(handlers.onSuccess).toHaveBeenCalledWith(expect.stringMatching(/deleted/i));
+      expect(handlers.onError).not.toHaveBeenCalled();
+    });
   });
 });

@@ -163,6 +163,51 @@ describe('useFocusTrap', () => {
     expect(first).not.toHaveBeenCalled();
   });
 
+  // A save button that is disabled while it saves drops the focus to the body.
+  it('still answers Escape and Tab when nothing has the focus', () => {
+    const onEscape = vi.fn();
+    const { unmount } = renderHook(() =>
+      useFocusTrap(useRef<HTMLElement>(container), true, onEscape)
+    );
+    const buttons = container.querySelectorAll('button');
+
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    dispatchKeyDown(document.body, 'Escape');
+    expect(onEscape).toHaveBeenCalledTimes(1);
+
+    dispatchKeyDown(document.body, 'Tab');
+    expect(document.activeElement).toBe(buttons[0]);
+    buttons[0]!.blur();
+    dispatchKeyDown(document.body, 'Tab', true);
+    expect(document.activeElement).toBe(buttons[2]);
+
+    // Focus in the dialog reaches it once, not twice.
+    dispatchKeyDown(buttons[2]!, 'Escape');
+    expect(onEscape).toHaveBeenCalledTimes(2);
+
+    unmount();
+    dispatchKeyDown(document.body, 'Escape');
+    expect(onEscape).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives an unfocused Escape to the newest dialog only', () => {
+    const below = vi.fn();
+    const above = vi.fn();
+    const second = createContainer();
+    renderHook(() => useFocusTrap(useRef<HTMLElement>(container), true, below));
+    const top = renderHook(() => useFocusTrap(useRef<HTMLElement>(second), true, above));
+
+    dispatchKeyDown(document.body, 'Escape');
+    expect(above).toHaveBeenCalledTimes(1);
+    expect(below).not.toHaveBeenCalled();
+
+    top.unmount();
+    second.remove();
+    dispatchKeyDown(document.body, 'Escape');
+    expect(below).toHaveBeenCalledTimes(1);
+  });
+
   it('restores previous focus on unmount', () => {
     // Create an external element to have focus before trap
     const externalButton = document.createElement('button');

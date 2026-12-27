@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { toUserMessage } from './errors';
-import { withRetry } from './retry';
+import { withRetry, withTimeLimit } from './retry';
 
 /** Report categories shown to the user. Must match the DB check constraint. */
 export const REPORT_REASONS = [
@@ -50,12 +50,15 @@ export async function reportContent(
  *
  * The public profile RPC deliberately withholds the owner's user id, so the
  * username is resolved server-side. Requires an account — callers should send
- * signed-out users to sign-up instead.
+ * signed-out users to sign-up instead. Its dialog stays shut until this ends, and
+ * trying again is safe: blocking someone twice changes nothing.
  */
 export async function blockUserByUsername(username: string): Promise<{ error: string | null }> {
   try {
-    const { error } = await withRetry(async () =>
-      supabase.rpc('block_user_by_username', { p_username: username })
+    const { error } = await withTimeLimit((signal) =>
+      withRetry(async () =>
+        supabase.rpc('block_user_by_username', { p_username: username }).abortSignal(signal)
+      )
     );
     if (error) throw error;
     return { error: null };

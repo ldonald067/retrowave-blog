@@ -90,19 +90,22 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions =
 const TIME_LIMIT_MS = 15_000;
 
 /**
- * Ends `work` after 15s, for a save the screen waits on. A request on a stalled
+ * Ends `work` after `ms`, for a save the screen waits on. A request on a stalled
  * connection can go minutes without an answer, and withRetry tries it three times.
  * Give the signal to a write, so that no attempt goes out after the person was
  * told it failed.
  */
-export async function withTimeLimit<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+export async function withTimeLimit<T>(
+  work: (signal: AbortSignal) => Promise<T>,
+  ms = TIME_LIMIT_MS
+): Promise<T> {
   const stop = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       stop.abort();
       reject(new Error('Network request timed out')); // toUserMessage knows "network"
-    }, TIME_LIMIT_MS);
+    }, ms);
   });
   try {
     return await Promise.race([work(stop.signal), limit]);

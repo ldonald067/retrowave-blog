@@ -3,6 +3,9 @@ import { useEffect, useRef, useCallback, type RefObject } from 'react';
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Open traps, newest last: a key pressed while nothing has the focus is for that one. */
+const openTraps: RefObject<HTMLElement | null>[] = [];
+
 /**
  * Traps keyboard focus within a container element.
  * When active, Tab/Shift+Tab cycle through focusable children.
@@ -12,6 +15,9 @@ const FOCUSABLE_SELECTOR =
  * Also handles Escape key — calls `onEscape` if provided.
  * Focusable element list is re-queried on every Tab press so
  * dynamic content (e.g. AvatarPicker opening) is always captured.
+ *
+ * Both keys also work when nothing has the focus. A save button that is disabled
+ * while it saves loses it, and Escape did nothing after a save that failed.
  */
 export function useFocusTrap(
   containerRef: RefObject<HTMLElement | null>,
@@ -40,7 +46,10 @@ export function useFocusTrap(
       const first = focusable[0]!;
       const last = focusable[focusable.length - 1]!;
 
-      if (e.shiftKey) {
+      if (!container.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey) {
         // Shift+Tab: if focus is on the first element, wrap to last
         if (document.activeElement === first) {
           e.preventDefault();
@@ -84,6 +93,14 @@ export function useFocusTrap(
     };
   }, [containerRef, active]);
 
+  useEffect(() => {
+    if (!active) return;
+    openTraps.push(containerRef);
+    return () => {
+      openTraps.splice(openTraps.lastIndexOf(containerRef), 1);
+    };
+  }, [containerRef, active]);
+
   // Re-attaching the listener when the handler changes is safe — no focus side effect.
   useEffect(() => {
     if (!active) return;
@@ -91,7 +108,17 @@ export function useFocusTrap(
     const container = containerRef.current;
     if (!container) return;
 
+    // With nothing focused, a key goes to the body and never reaches the container.
+    const handleUnfocusedKey = (e: KeyboardEvent) => {
+      if (e.target === document.body && openTraps[openTraps.length - 1] === containerRef)
+        handleKeyDown(e);
+    };
+
     container.addEventListener('keydown', handleKeyDown);
-    return () => container.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleUnfocusedKey);
+    return () => {
+      container.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleUnfocusedKey);
+    };
   }, [containerRef, active, handleKeyDown]);
 }

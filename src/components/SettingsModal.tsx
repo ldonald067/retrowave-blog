@@ -17,7 +17,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { toUserMessage } from '../lib/errors';
-import { withRetry } from '../lib/retry';
+import { withRetry, withTimeLimit } from '../lib/retry';
 import { hapticImpact, saveTextFile } from '../lib/capacitor';
 import { requireAuth } from '../lib/auth-guard';
 
@@ -36,6 +36,8 @@ interface SettingsModalProps {
 
 const DELETE_FAILED_NOTHING_REMOVED =
   'Your account could not be deleted, and nothing was removed. Please try again.';
+/** The function waits up to 8s for its email after the account is already gone. */
+const DELETE_LIMIT_MS = 30_000;
 const DELETE_OUTCOME_UNKNOWN =
   "We couldn't confirm whether your account was deleted. Check your connection, then try signing in — if that fails, it was deleted.";
 
@@ -117,10 +119,14 @@ export default function SettingsModal({
       // session, never one the client supplies. Not wrapped in withRetry: a
       // retry after a deletion that succeeded but whose response was lost
       // would only fail with 401.
-      const response = await supabase.functions.invoke<{
-        deleted: boolean;
-        emailed?: boolean;
-      }>('delete-account', { method: 'POST' });
+      const response = await withTimeLimit(
+        (signal) =>
+          supabase.functions.invoke<{
+            deleted: boolean;
+            emailed?: boolean;
+          }>('delete-account', { method: 'POST', signal }),
+        DELETE_LIMIT_MS
+      );
       if (response.error || !response.data?.deleted) {
         onError?.(await deletionFailureMessage(response.error));
         return;
@@ -129,8 +135,9 @@ export default function SettingsModal({
       await hapticImpact();
 
       // Local scope: the user and all its sessions are already gone
-      // server-side, so there is nothing for a global sign-out to revoke.
-      await onSignOut({ scope: 'local' });
+      // server-side, so there is nothing for a global sign-out to revoke. It still
+      // asks the server first, and a stall there must not hide the farewell.
+      await withTimeLimit(() => onSignOut({ scope: 'local' })).catch(() => {});
 
       onSuccess?.('~ ur account has been deleted. farewell friend ~');
       onClose();

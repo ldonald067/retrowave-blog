@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { toUserMessage, RATE_LIMIT_MESSAGES } from '../lib/errors';
-import { withRetry } from '../lib/retry';
+import { withRetry, withTimeLimit } from '../lib/retry';
 import { requireAuth } from '../lib/auth-guard';
 import { postsCache } from '../lib/cache';
 import { validatePostInput, validateEmbeddedLinks, firstValidationError } from '../lib/validation';
@@ -366,8 +366,12 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
       if (auth.error) return { error: auth.error };
       const user = auth.user!;
 
-      const { error } = await withRetry(async () =>
-        supabase.from('posts').delete().eq('id', id).eq('user_id', user.id)
+      // The "delete entry?" dialog stays shut until this ends. Trying again is safe:
+      // deleting an entry that is already gone succeeds.
+      const { error } = await withTimeLimit((signal) =>
+        withRetry(async () =>
+          supabase.from('posts').delete().eq('id', id).eq('user_id', user.id).abortSignal(signal)
+        )
       );
       if (error) throw error;
       postsCache.invalidateAll();
