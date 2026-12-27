@@ -296,7 +296,7 @@ export default function SignUpForm({ onAccountExists }: SignUpFormProps = {}) {
             disabled={isSubmitting}
             className="xanga-button w-full py-2.5 text-sm"
           >
-            {isSubmitting ? 'sending...' : '~ continue ~'}
+            {isSubmitting ? 'sending...' : '~ sign me up ~'}
           </button>
         </form>
       </motion.div>

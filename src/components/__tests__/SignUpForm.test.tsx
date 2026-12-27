@@ -50,7 +50,7 @@ describe('SignUpForm', () => {
     render(<SignUpForm />);
 
     fillCredentials('journal@example.com', 'Hunter!2222');
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign me up/i }));
 
     // Age step replaces the credentials form
     const verify = await screen.findByRole('button', { name: 'stub-verify-age' });
@@ -74,7 +74,7 @@ describe('SignUpForm', () => {
     render(<SignUpForm />);
 
     fillCredentials('journal@example.com', 'Hunter!2222');
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign me up/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'stub-verify-age' }));
 
     expect(await screen.findByText(/almost there/i)).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe('SignUpForm', () => {
   it('does not advance to the age step with empty credentials', async () => {
     render(<SignUpForm />);
 
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign me up/i }));
 
     expect(await screen.findByText(/enter ur email/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'stub-verify-age' })).not.toBeInTheDocument();
@@ -103,7 +103,7 @@ describe('SignUpForm', () => {
     render(<SignUpForm />);
 
     fillCredentials('journal@example.com', '');
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign me up/i }));
 
     expect(await screen.findByText(/at least .* characters plz/i)).toBeInTheDocument();
     expect(signUpWithPassword).not.toHaveBeenCalled();
@@ -121,7 +121,7 @@ describe('SignUpForm', () => {
     render(<SignUpForm onAccountExists={onAccountExists} />);
 
     fillCredentials('taken@example.com', 'Hunter!2222');
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign me up/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'stub-verify-age' }));
 
     // Supabase will not reveal that an address is taken until a signup is
@@ -145,7 +145,7 @@ describe('SignUpForm', () => {
     render(<SignUpForm />);
 
     fillCredentials('journal@example.com', 'Hunter!2222', 'glitter');
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign me up/i }));
 
     expect(await screen.findByText(/@glitter is taken/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'stub-verify-age' })).not.toBeInTheDocument();
@@ -156,7 +156,7 @@ describe('SignUpForm', () => {
     render(<SignUpForm />);
 
     fillCredentials('journal@example.com', 'Hunter!2222', 'glitter.queen');
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign me up/i }));
 
     expect(await screen.findByText(/only lowercase letters/i)).toBeInTheDocument();
     expect(isUsernameAvailable).not.toHaveBeenCalled();
@@ -166,7 +166,7 @@ describe('SignUpForm', () => {
     render(<SignUpForm />);
 
     fillCredentials('journal@example.com', 'Hunter!2222', 'Support');
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign me up/i }));
 
     expect(await screen.findByText(/reserved/i)).toBeInTheDocument();
     expect(isUsernameAvailable).not.toHaveBeenCalled();

@@ -168,7 +168,7 @@ export default function SettingsModal({
               onClose();
             }
           }}
-          className="max-w-md"
+          className="max-w-md flex flex-col"
         >
           <ModalHeader
             title={
@@ -180,8 +180,8 @@ export default function SettingsModal({
             action={<ModalCloseButton onClick={onClose} />}
           />
 
-          {/* Content */}
-          <div className="p-4 sm:p-6 space-y-4">
+          {/* Content — scrolls, or a short window cuts off "delete account". */}
+          <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
             {/* Export My Data */}
             <div className="xanga-box p-4">
               <h3 className="xanga-title text-base sm:text-lg mb-3 flex items-center gap-2">

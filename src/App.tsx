@@ -337,7 +337,7 @@ function PostList({
         {hasMore && !loadMoreError && (
           <div ref={loadMoreRef} className="flex justify-center pt-4 pb-2">
             <button onClick={onLoadMore} disabled={loadingMore} className="xanga-button text-sm">
-              {loadingMore ? 'Loading...' : '\u00AB Older Entries'}
+              {loadingMore ? '~ loading... ~' : '~ older entries ~'}
             </button>
           </div>
         )}

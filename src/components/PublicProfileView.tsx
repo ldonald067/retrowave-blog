@@ -263,7 +263,7 @@ export default function PublicProfileView({
         <div className="xanga-box p-8 text-center max-w-md">
           <p className="xanga-title text-xl mb-2">~ profile not found ~</p>
           <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>
-            This profile doesn't exist or isn't public yet.
+            this page doesn't exist or isn't public yet
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             {/* Signed out, home is the sign-up form, so "go home" and "start ur
@@ -406,7 +406,7 @@ export default function PublicProfileView({
                     <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                       on repeat
                     </span>
-                    <span className="font-bold break-words" style={{ color: 'var(--text-body)' }}>
+                    <span className="italic break-words" style={{ color: 'var(--text-subtitle)' }}>
                       {profile.current_music}
                     </span>
                   </p>
@@ -489,7 +489,7 @@ export default function PublicProfileView({
             <div className="xanga-box p-8 text-center">
               <p className="xanga-title text-lg">~ no public entries yet ~</p>
               <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
-                This journal is just getting started ✨
+                this journal is just getting started ✨
               </p>
             </div>
           ) : (
@@ -532,8 +532,8 @@ export default function PublicProfileView({
           title={`~ block @${profile.username}? ~`}
           message={
             <>
-              You won&apos;t see their entries anywhere in your journal, and they won&apos;t be able
-              to react to yours. You can undo this later in edit profile, under safety.
+              u won&apos;t see their entries anywhere in ur journal, & they won&apos;t b able 2
+              react 2 urs. u can undo this later in edit profile, under safety.
             </>
           }
           confirmLabel="~ yes, block ~"

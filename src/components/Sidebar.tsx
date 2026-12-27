@@ -148,17 +148,18 @@ export default function Sidebar({
                   borderColor: 'var(--border-primary)',
                 }}
               >
-                <Pepicon name="gear" size={12} color="var(--accent-primary)" />
+                <Pepicon name="person" size={12} color="var(--accent-primary)" />
               </motion.button>
             )}
           </div>
           <h2 className="xanga-title text-xl mb-1 break-words">{userData.displayName}</h2>
           <p className="xanga-subtitle break-words">@{userData.username}</p>
           {publicProfileUrl && (
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+              {/* Sharing is an action, so it is outlined; opening the page is a link. */}
               <button
                 onClick={() => void handleSharePublicPage()}
-                className="xanga-link text-xs inline-flex items-center gap-1 min-h-[44px]"
+                className="xanga-button-ghost title-bold px-3 py-2 text-xs min-h-[44px]"
                 title={shareSupported ? 'Share public page link' : 'Copy public page link'}
                 aria-label={shareSupported ? 'Share public page link' : 'Copy public page link'}
               >
@@ -341,7 +342,6 @@ export default function Sidebar({
                 // 10% tint measured 4.19:1. Bold and the bar mark the active row.
                 color: 'var(--text-body)',
                 boxShadow: activeChapter === null ? 'inset 3px 0 0 var(--accent-primary)' : 'none',
-                fontWeight: activeChapter === null ? 700 : 400,
                 fontFamily: 'var(--title-font)',
                 backgroundColor:
                   activeChapter === null
@@ -351,7 +351,7 @@ export default function Sidebar({
               aria-label={`Show all entries (${postCount})`}
               aria-pressed={activeChapter === null}
             >
-              <span>✨ all entries</span>
+              <span className={activeChapter === null ? 'title-bold' : ''}>✨ all entries</span>
               <span
                 className="text-xs font-normal"
                 style={{ color: 'var(--text-muted)', fontFamily: 'sans-serif' }}
@@ -367,7 +367,6 @@ export default function Sidebar({
                   color: 'var(--text-body)',
                   boxShadow:
                     activeChapter === looseKey ? 'inset 3px 0 0 var(--accent-primary)' : 'none',
-                  fontWeight: activeChapter === looseKey ? 700 : 400,
                   fontFamily: 'var(--title-font)',
                   backgroundColor:
                     activeChapter === looseKey
@@ -377,7 +376,9 @@ export default function Sidebar({
                 aria-label={`Show loose entries (${looseCount})`}
                 aria-pressed={activeChapter === looseKey}
               >
-                <span>🍃 loose entries</span>
+                <span className={activeChapter === looseKey ? 'title-bold' : ''}>
+                  🍃 loose entries
+                </span>
                 <span
                   className="text-xs font-normal"
                   style={{ color: 'var(--text-muted)', fontFamily: 'sans-serif' }}
@@ -409,7 +410,6 @@ export default function Sidebar({
                     color: 'var(--text-body)',
                     boxShadow:
                       activeChapter === ch.chapter ? 'inset 3px 0 0 var(--accent-primary)' : 'none',
-                    fontWeight: activeChapter === ch.chapter ? 700 : 400,
                     fontFamily: 'var(--title-font)',
                     backgroundColor:
                       activeChapter === ch.chapter
@@ -419,7 +419,7 @@ export default function Sidebar({
                   aria-pressed={activeChapter === ch.chapter}
                   aria-label={`Filter by chapter: ${ch.chapter}${isPrivate ? ', private' : ''} (${ch.post_count} ${ch.post_count === 1 ? 'entry' : 'entries'})`}
                 >
-                  <span className="truncate">
+                  <span className={`truncate ${activeChapter === ch.chapter ? 'title-bold' : ''}`}>
                     {isPrivate ? '🤫' : '📖'} {ch.chapter}
                   </span>
                   <span

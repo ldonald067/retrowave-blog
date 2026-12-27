@@ -512,7 +512,7 @@ export default function ProfileModal({
                           <button
                             type="button"
                             onClick={openAvatarPicker}
-                            className="xanga-button text-xs"
+                            className="xanga-button-ghost title-bold px-4 py-2 text-xs min-h-[44px]"
                           >
                             ~ choose avatar ~
                           </button>

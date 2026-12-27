@@ -95,7 +95,8 @@ export default function PublicPageSettings({
             <button
               type="button"
               onClick={onCopy}
-              className="xanga-button text-xs min-h-[44px]"
+              // Outline here, link below: "save changes" is the one primary.
+              className="xanga-button-ghost title-bold px-4 py-2 text-xs min-h-[44px]"
               aria-live="polite"
             >
               {copied
@@ -114,7 +115,7 @@ export default function PublicPageSettings({
                 e.preventDefault();
                 void openUrl(publicUrl);
               }}
-              className="xanga-button text-xs min-h-[44px] inline-flex items-center justify-center"
+              className="xanga-link text-xs min-h-[44px] inline-flex items-center justify-center"
             >
               ~ view public page ~
             </a>
@@ -148,7 +149,7 @@ export default function PublicPageSettings({
           <button
             type="button"
             onClick={onRequestPublish}
-            className="xanga-button w-full text-xs min-h-[44px]"
+            className="xanga-button-ghost w-full px-4 py-2 text-xs title-bold min-h-[44px]"
           >
             ~ review and publish page ~
           </button>

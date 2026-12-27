@@ -1467,7 +1467,8 @@ select:focus-visible {
 .xanga-link {
   color: var(--link-color);
   text-decoration: underline;
-  font-size: 0.6875rem;
+  /* This rule is unlayered, so it beats a text-* utility on the same element. */
+  font-size: 0.75rem;
   cursor: pointer;
   transition: color 0.2s;
   min-height: 44px;
@@ -1592,8 +1593,10 @@ input[type='submit'],
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* An outline, not a tint of the label's own colour: 15% behind it took "Home"
+     to 3.86 on classic-xanga and "settings" to 4.18 on myspace-blue. */
   .icon-btn-hover:hover {
-    background-color: color-mix(in srgb, currentColor 15%, transparent);
+    box-shadow: inset 0 0 0 2px currentColor;
   }
 }
 
