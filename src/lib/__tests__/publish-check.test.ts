@@ -3,10 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type Sent = { title: string; content: string };
 
 type Row = Record<string, unknown>;
-type Database = { posts: Row[]; profile: Row; failure: { code: string } | null; hang: boolean };
+type Table = 'posts' | 'profiles';
+type Database = {
+  posts: Row[];
+  profile: Row;
+  failure: { code: string } | null;
+  /** Reads of this table never answer. */
+  stalled: Table | null;
+};
 
 const { db, invoke, getSession } = vi.hoisted(() => {
-  const db: Database = { posts: [], profile: {}, failure: null, hang: false };
+  const db: Database = { posts: [], profile: {}, failure: null, stalled: null };
   return {
     db,
     invoke: vi.fn<(name: string, options: { body: Sent }) => Promise<unknown>>(),
@@ -20,10 +27,11 @@ vi.mock('../supabase', () => ({
   supabase: {
     auth: { getSession },
     functions: { invoke },
-    from: (table: 'posts' | 'profiles') => {
-      let found = table === 'posts' ? [...db.posts] : [db.profile];
+    from: (table: Table) => {
+      // Copies: a row that was read must not change when the database does.
+      let found = (table === 'posts' ? db.posts : [db.profile]).map((row) => ({ ...row }));
       const answer = <T>(data: T) =>
-        db.hang
+        db.stalled === table
           ? new Promise<never>(() => {})
           : Promise.resolve(db.failure ? { data: null, error: db.failure } : { data, error: null });
       const query = {
@@ -80,7 +88,7 @@ beforeEach(async () => {
   db.posts = [];
   db.profile = { ...page };
   db.failure = null;
-  db.hang = false;
+  db.stalled = null;
   getSession.mockReset().mockResolvedValue({
     data: { session: { user: { id: 'me' } } },
     error: null,
@@ -139,6 +147,41 @@ describe('saving the page', () => {
       Promise.resolve(verdict({ allowed: body.title !== 'title bad' }))
     );
     expect(await checkPageSave({ is_public: true })).toContain('ur page stays private');
+  });
+
+  it('is not turned on with words the AI never looked at', async () => {
+    db.profile.is_public = false;
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+    invoke.mockResolvedValueOnce({ data: null, error: new Error('down') });
+    expect(await checkPageSave({ is_public: true })).toMatch(/ur page stays private. try again/);
+    expect(await checkPageSave({ is_public: true })).toBeNull();
+  });
+
+  it('also checks the entries past the 50 the page lists, which move up later', async () => {
+    db.profile.is_public = false;
+    db.posts = Array.from({ length: 60 }, (_, i) => entry(`${i}`, { chapter: null }));
+    expect(await checkPageSave({ is_public: true })).toBeNull();
+    expect(new Set(titles().slice(1)).size).toBe(60);
+  });
+
+  it('also checks a chapter opened on another device while it was checking', async () => {
+    db.profile.is_public = false;
+    db.posts = [entry('loose', { chapter: null }), entry('hidden')];
+    invoke.mockResolvedValueOnce(verdict()).mockImplementationOnce(() => {
+      db.profile.private_chapters = [];
+      return Promise.resolve(verdict());
+    });
+    expect(await checkPageSave({ is_public: true })).toBeNull();
+    expect(titles()).toEqual(['', 'title loose', 'title hidden']);
+  });
+
+  it('gives up after 15 seconds when the page cannot be read', async () => {
+    vi.useFakeTimers();
+    db.stalled = 'profiles';
+    const result = checkPageSave({ bio: 'new bio' });
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await result).toMatch(/network error/i);
+    expect(invoke).not.toHaveBeenCalled();
   });
 });
 
@@ -215,12 +258,58 @@ describe('opening a private chapter', () => {
     expect(await down).toMatch(/stays private. try again/);
 
     invoke.mockImplementationOnce(() => {
-      db.hang = true;
+      db.stalled = 'posts';
       return Promise.resolve(verdict());
     });
     const stalled = checkChapterEntries('Therapy');
     await vi.advanceTimersByTimeAsync(45_000);
     expect(await stalled).toMatch(/stays private. try again/);
+  });
+
+  it('names an entry the AI can never look at, and checks the others first', async () => {
+    vi.useFakeTimers();
+    db.posts = Array.from({ length: 12 }, (_, i) => entry(`${i}`));
+    invoke.mockImplementation((_, { body }) =>
+      Promise.resolve(verdict({ checked: body.title !== 'title 0' }))
+    );
+    const first = checkChapterEntries('Therapy');
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(await first).toMatch(
+      /couldnt check "title 0", .*stays private.*mark that entry private/
+    );
+    expect(new Set(titles()).size).toBe(12);
+
+    // Trying again must not lose the name: it is the only way out.
+    const again = checkChapterEntries('Therapy');
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(await again).toContain('"title 0"');
+  });
+
+  it('blames no entry when the AI is down for all of them', async () => {
+    vi.useFakeTimers();
+    db.posts = Array.from({ length: 12 }, (_, i) => entry(`${i}`));
+    invoke.mockResolvedValue(verdict({ checked: false }));
+    const result = checkChapterEntries('Therapy');
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(await result).toMatch(/^couldnt check all of it rn/);
+  });
+
+  it('says how far it got when time runs out, and carries on from there', async () => {
+    vi.useFakeTimers();
+    db.posts = Array.from({ length: 30 }, (_, i) => entry(`${i}`));
+    invoke.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve(verdict()), 10_000))
+    );
+    const result = checkChapterEntries('Therapy');
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(await result).toMatch(/^checked 20 of 30 entries, so this chapter stays private/);
+
+    await vi.advanceTimersByTimeAsync(10_000); // the round it was in ends
+    invoke.mockClear();
+    const again = checkChapterEntries('Therapy');
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(await again).toBeNull();
+    expect(titles()).toEqual(['title 25', 'title 26', 'title 27', 'title 28', 'title 29']);
   });
 
   it('sends no more once it is cancelled', async () => {

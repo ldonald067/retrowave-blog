@@ -117,7 +117,7 @@ describe('useAuth', () => {
       update: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       select: vi.fn().mockReturnThis(),
-      retry: vi.fn().mockReturnThis(),
+      abortSignal: vi.fn().mockReturnThis(),
       single: vi.fn().mockResolvedValue({ data: savedProfile, error: null }),
     };
     vi.mocked(supabase.from).mockReturnValueOnce(query);
@@ -136,6 +136,31 @@ describe('useAuth', () => {
     expect(query.select).toHaveBeenCalled();
     expect(result.current.profile).toEqual(savedProfile);
     expect(result.current.profileError).toBeNull();
+  });
+
+  // The screen that is saving cannot be closed, so a save must always end.
+  it('updateProfile gives up on a stalled connection, and stops the request', async () => {
+    vi.mocked(requireAuth).mockResolvedValueOnce({ user: mockUser, error: null } as never);
+    const query = {
+      update: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      select: vi.fn().mockReturnThis(),
+      abortSignal: vi.fn((_: AbortSignal) => query),
+      single: vi.fn(() => new Promise(() => {})),
+    };
+    vi.mocked(supabase.from).mockReturnValueOnce(query);
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    vi.useFakeTimers();
+    try {
+      const save = result.current.updateProfile({ display_name: 'New Name' });
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect((await save).error).toMatch(/network error/i);
+      expect(query.abortSignal.mock.lastCall![0].aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refetchProfile bypasses the cooldown for the current user', async () => {

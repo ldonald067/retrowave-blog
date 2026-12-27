@@ -1,3 +1,4 @@
+import { withTimeLimit } from './retry';
 import { supabase } from './supabase';
 
 /**
@@ -12,9 +13,9 @@ import { supabase } from './supabase';
  */
 export async function isUsernameAvailable(username: string): Promise<boolean | null> {
   try {
-    const { data, error } = await supabase.rpc('is_username_available', {
-      p_username: username,
-    });
+    const { data, error } = await withTimeLimit(async () =>
+      supabase.rpc('is_username_available', { p_username: username })
+    );
     if (error) return null;
     return data === true;
   } catch {

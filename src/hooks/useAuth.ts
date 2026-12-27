@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { applyTheme, DEFAULT_THEME } from '../lib/themes';
 import { toUserMessage } from '../lib/errors';
-import { withRetry } from '../lib/retry';
+import { withRetry, withTimeLimit } from '../lib/retry';
 import { requireAuth } from '../lib/auth-guard';
 import {
   validateProfileInput,
@@ -397,8 +397,17 @@ export function useAuth(): UseAuthReturn {
       const firstError = firstValidationError(validateProfileInput(updates));
       if (firstError) return { error: firstError };
 
-      const { data, error } = await withRetry(async () =>
-        supabase.from('profiles').update(updates).eq('id', currentUser.id).select().single()
+      // The editor, the status box and the chapter dialog stay shut until this ends.
+      const { data, error } = await withTimeLimit((signal) =>
+        withRetry(async () =>
+          supabase
+            .from('profiles')
+            .update(updates)
+            .eq('id', currentUser.id)
+            .select()
+            .abortSignal(signal)
+            .single()
+        )
       );
 
       if (error) throw error;

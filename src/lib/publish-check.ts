@@ -3,14 +3,15 @@
 // private chapter is opened or the page is turned on. Entries saved from the
 // composer are checked in App.tsx.
 //
-// Text nobody can read is never sent, because the check forwards what it is given
-// to OpenAI: opening a chapter while the page is off sends nothing, and turning
-// the page on checks everything it would show.
+// The check forwards what it is given to OpenAI, so nothing private is sent, and
+// opening a chapter while the page is off sends nothing. What is opened is checked
+// whole, though the page lists only the newest 50 entries: an older one moves up
+// when a newer one goes, and nothing would check it then.
 import { supabase } from './supabase';
 import { requireAuth } from './auth-guard';
 import { toUserMessage } from './errors';
 import { moderateContent } from './moderation';
-import { withRetry } from './retry';
+import { withRetry, withTimeLimit } from './retry';
 import { BLOCKED_LINK_REASON } from '../../supabase/functions/_shared/blocked-links';
 import { isChapterPrivate, isSameChapter } from '../utils/chapterPrivacy';
 import type { Profile } from '../types/profile';
@@ -33,20 +34,22 @@ export async function readSavedPage(): Promise<
   { page: SavedPage; error: null } | { page: null; error: string }
 > {
   try {
-    const auth = await requireAuth();
-    if (auth.error) return { page: null, error: auth.error };
-    const { data, error } = await withRetry(async () =>
-      supabase
-        .from('profiles')
-        .select(
-          'id, is_public, private_chapters, username, display_name, status_message, bio, current_music'
-        )
-        .retry(false)
-        .eq('id', auth.user!.id)
-        .single()
-    );
-    if (error) throw error;
-    return { page: data, error: null };
+    return await withTimeLimit(async () => {
+      const auth = await requireAuth();
+      if (auth.error !== null) return { page: null, error: auth.error };
+      const { data, error } = await withRetry(async () =>
+        supabase
+          .from('profiles')
+          .select(
+            'id, is_public, private_chapters, username, display_name, status_message, bio, current_music'
+          )
+          .retry(false)
+          .eq('id', auth.user.id)
+          .single()
+      );
+      if (error) throw error;
+      return { page: data, error: null };
+    });
   } catch (err) {
     return { page: null, error: toUserMessage(err) };
   }
@@ -67,11 +70,16 @@ export function newlyPublicPageText(current: PageText, updates: PageText): strin
     .join('\n');
 }
 
+const PAGE_STAYS = 'ur page stays private';
+const couldntCheck = (outcome: string) =>
+  `couldnt check all of it rn, so ${outcome}. try again in a minute`;
+
 /** Null when the profile save may go ahead, otherwise what to tell the user. */
 export async function checkPageSave(updates: Partial<Profile>): Promise<string | null> {
   const { page, error } = await readSavedPage();
   if (error !== null) return error;
 
+  const turningOn = updates.is_public === true && !page.is_public;
   const text = newlyPublicPageText(page, updates);
   if (text) {
     const result = await moderateContent('', text);
@@ -80,13 +88,14 @@ export async function checkPageSave(updates: Partial<Profile>): Promise<string |
         ? result.reason
         : 'some of that cant go on a public page, try different words';
     }
+    // One new line on a page that is already up goes through, as in the composer.
+    if (turningOn && result.checked === false) return couldntCheck(PAGE_STAYS);
   }
 
-  const turningOn = updates.is_public === true && !page.is_public;
   if (!turningOn) return null;
   return checkEntries(
-    (chapter) => !isChapterPrivate(page.private_chapters, chapter),
-    'ur page stays private'
+    (saved, chapter) => !isChapterPrivate(saved.private_chapters, chapter),
+    PAGE_STAYS
   );
 }
 
@@ -98,10 +107,11 @@ export async function checkChapterEntries(
   chapter: string,
   cancel?: AbortSignal
 ): Promise<string | null> {
-  const { page, error } = await readSavedPage();
-  if (error !== null) return error;
-  if (!page.is_public) return null;
-  return checkEntries((c) => isSameChapter(c, chapter), 'this chapter stays private', cancel);
+  return checkEntries(
+    (saved, c) => saved.is_public === true && isSameChapter(c, chapter),
+    'this chapter stays private',
+    cancel
+  );
 }
 
 /** An entry's user-written text besides its title, all of it shown on a public page. */
@@ -150,35 +160,64 @@ async function entriesToShow(userId: string, shows: (chapter: string | null) => 
   }
 }
 
+const shortTitle = (title: string) =>
+  title.length > 40 ? `${title.slice(0, 40).trimEnd()}...` : title;
+
 /**
  * Null once every entry `shows` picks has passed. An entry the AI could not look
  * at counts as not passed, unlike in the composer: this publishes many at once,
  * and trying again costs nothing.
  */
 async function checkEntries(
-  shows: (chapter: string | null) => boolean,
+  shows: (saved: SavedPage, chapter: string | null) => boolean,
   outcome: string,
   cancel?: AbortSignal
 ): Promise<string | null> {
-  const tooLate = `couldnt check all of it rn, so ${outcome}. try again in a minute`;
   const stopAt = Date.now() + TIME_LIMIT_MS;
+  let all: EntryVersion[] = [];
+  /** Titles, by id, of the entries the AI could not look at this time. */
+  const failed = new Map<string, string>();
+  const notPassed = () => all.filter((entry) => !passed.has(versionOf(entry)));
+
+  /** What to say when it stops early. */
+  const stoppedEarly = (): string => {
+    const left = notPassed();
+    if (left.length === 0) return couldntCheck(outcome); // it was still reading the list
+    const done = all.length - left.length;
+    // The AI answers for the others, so it may never answer for these: OpenAI can
+    // refuse a very long entry every time.
+    const onlyFailedLeft = left.every(({ id }) => failed.has(id));
+    if (onlyFailedLeft && (done > 0 || all.length === 1)) {
+      const title = shortTitle(failed.get(left[0]!.id)!);
+      return left.length === 1
+        ? `couldnt check "${title}", so ${outcome}. try again in a minute, or mark that entry private`
+        : `couldnt check "${title}" + ${left.length - 1} more, so ${outcome}. try again in a minute, or mark those entries private`;
+    }
+    if (done > 0) {
+      return `checked ${done} of ${all.length} entries, so ${outcome} 4 now. try again in a minute 2 keep going`;
+    }
+    return couldntCheck(outcome);
+  };
 
   const check = async (): Promise<string | null> => {
     let failedRounds = 0;
-    // Lists them again after each round, so an entry written or edited meanwhile
-    // is checked too.
+    // Reads the page and lists its entries again after each round, so an entry
+    // written or edited meanwhile is checked too, and so is a chapter opened on
+    // another device.
     for (;;) {
+      const { page, error: pageError } = await readSavedPage();
+      if (pageError !== null) return pageError;
       // Signed out, the list comes back empty with no error, which would read as
       // nothing to check.
       const auth = await requireAuth();
-      if (auth.error) return auth.error;
-      const todo = (await entriesToShow(auth.user!.id, shows)).filter(
-        (entry) => !passed.has(versionOf(entry))
-      );
+      if (auth.error !== null) return auth.error;
+      all = await entriesToShow(page.id, (chapter) => shows(page, chapter));
+      // Failed ones last, so that one of them does not hold up the rest.
+      const todo = notPassed().sort((a, b) => Number(failed.has(a.id)) - Number(failed.has(b.id)));
       if (todo.length === 0) return null;
 
       for (let i = 0; i < todo.length; i += AT_ONCE) {
-        if (cancel?.aborted || Date.now() >= stopAt) return tooLate;
+        if (cancel?.aborted || Date.now() >= stopAt) return stoppedEarly();
         const { data, error } = await withRetry(async () =>
           supabase
             .from('posts')
@@ -191,25 +230,24 @@ async function checkEntries(
         );
         if (error) throw error;
         // One made private since the list was read must not be sent.
-        const entries = data.filter((entry) => !entry.is_private && shows(entry.chapter));
+        const entries = data.filter((entry) => !entry.is_private && shows(page, entry.chapter));
         const results = await Promise.all(
           entries.map((entry) => moderateContent(entry.title, entryTextToCheck(entry)))
         );
 
         const blocked = entries[results.findIndex((result) => !result.allowed)];
         if (blocked) {
-          const title =
-            blocked.title.length > 40
-              ? `${blocked.title.slice(0, 40).trimEnd()}...`
-              : blocked.title;
-          return `"${title}" has something that cant be public, so ${outcome}`;
+          return `"${shortTitle(blocked.title)}" has something that cant be public, so ${outcome}`;
         }
 
-        const looked = entries.filter((_, n) => results[n]!.checked !== false);
-        looked.forEach((entry) => passed.add(versionOf(entry)));
-        if (looked.length < entries.length) {
-          failedRounds = looked.length > 0 ? 0 : failedRounds + 1;
-          if (failedRounds >= MAX_FAILED_ROUNDS) return tooLate;
+        const missed = entries.filter((_, n) => results[n]!.checked === false);
+        missed.forEach((entry) => failed.set(entry.id, entry.title));
+        entries
+          .filter((entry) => !missed.includes(entry))
+          .forEach((entry) => passed.add(versionOf(entry)));
+        if (missed.length > 0) {
+          failedRounds = missed.length < entries.length ? 0 : failedRounds + 1;
+          if (failedRounds >= MAX_FAILED_ROUNDS) return stoppedEarly();
           await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
           break;
         }
@@ -220,7 +258,7 @@ async function checkEntries(
   // The race is for a read that never answers: nothing else here would end it.
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<string>((resolve) => {
-    timer = setTimeout(() => resolve(tooLate), TIME_LIMIT_MS);
+    timer = setTimeout(() => resolve(stoppedEarly()), TIME_LIMIT_MS);
   });
   try {
     return await Promise.race([check(), limit]);
