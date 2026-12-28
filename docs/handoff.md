@@ -9,9 +9,9 @@ Last rewritten 2026-12-28. In short:
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
-- **The web is ahead of build 4.** The site runs `b4b9e6b` (`index-Dl-p_oZP.js`).
+- **The web is ahead of build 4.** The site runs `541313f` (`index-3OQ-pFcz.js`).
   Build 4 (`index-CK2fTV8H.js`) lacks every app change since `855c22c`: findings
-  119–136, 139 and 144–185, and five copy lines. They ship in the next build and
+  119–136, 139 and 144–187, and five copy lines. They ship in the next build and
   don't hold up the resubmission.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
@@ -110,8 +110,8 @@ and limits arrive too soon. Every session:
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
 
-- **2026-12-28, "ur" and unused code → findings 186 and 187** (`541313f`; app code
-  only). App text says "ur", never "your": your call, don't raise it again. Tried
+- **2026-12-28, "ur" and unused code → findings 186 and 187** (`541313f`, live; app
+  code only). App text says "ur", never "your": your call, don't raise it again. Tried
   signed in on the 27.2 iPhone 17 Pro.
   - **Kept on purpose:** the `VITE_SUPABASE_ANON_KEY` fallback. Both names build the
     same file, so check which one Cloudflare's build settings use before removing
@@ -319,6 +319,11 @@ store side.
 
 - Left as is: finding 52 (SE feed slot). Ban not implemented (restore finding 43's sentence only if built);
   hiding a page is the nearest thing.
+- **Cloudflare adds its analytics script to the live pages** (seen in the console
+  2026-12-28). The site's content policy blocks it, so nothing is collected and
+  "no analytics" stays true. Turning Web Analytics off for the site in the
+  Cloudflare dashboard removes the console error; that switch is yours. Never
+  allow the script in `public/_headers`.
 - YouTube playback was seen 2026-10-28 from the public page; the feed's thumbnail
   card uses the same `openUrl`.
 - Accessibility label in App Store Connect: only Reduced Motion and Sufficient
@@ -374,26 +379,26 @@ be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
 re-check the installed build. All eleven were updated in place, read back and shut
-down 2026-12-27.
+down 2026-12-28.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `b4b9e6b` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `b4b9e6b` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `b4b9e6b` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `b4b9e6b` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `b4b9e6b` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `b4b9e6b` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `b4b9e6b` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `b4b9e6b` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `b4b9e6b` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `b4b9e6b` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `b4b9e6b` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `541313f` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `541313f` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `541313f` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `541313f` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `541313f` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `541313f` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `541313f` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `541313f` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `541313f` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `541313f` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `541313f` (Debug) — = iPad15,3 | `ldonald234` |
 
-The `b4b9e6b` build is bundle `index-Dl-p_oZP.js`, Debug, CFBundleVersion 4. The
-four sessions were still stored after the install; only the 27.3 iPhone 17 Pro was
-launched. Accounts are as last seen on
-2026-12-22 (the 27.2 iPhone 17 Pro: 2026-12-23).
+The `541313f` build is bundle `index-3OQ-pFcz.js`, Debug, CFBundleVersion 4: the
+`b4b9e6b` app with only its web files swapped. The four sessions were still stored
+after the install; only the 27.2 iPhone 17 Pro was launched. Accounts are as last
+seen on 2026-12-22 (the 27.2 iPhone 17 Pro: 2026-12-28).
 Pick devices by UDID: names repeat across runtimes (27.2 and 27.3 each have
 their own unused iPhone 17, 17e, Air and iPad A16).
 The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
