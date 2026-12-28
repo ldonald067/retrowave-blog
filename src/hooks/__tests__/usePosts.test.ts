@@ -17,14 +17,6 @@ vi.mock('../../lib/retry', async (importOriginal) => ({
   withRetry: vi.fn((fn: () => Promise<unknown>) => fn()),
 }));
 
-vi.mock('../../lib/cache', () => ({
-  postsCache: {
-    get: vi.fn().mockReturnValue(undefined),
-    set: vi.fn(),
-    invalidateAll: vi.fn(),
-  },
-}));
-
 vi.mock('../../lib/auth-guard', () => ({
   requireAuth: vi.fn(),
 }));
@@ -32,12 +24,10 @@ vi.mock('../../lib/auth-guard', () => ({
 vi.mock('../../lib/validation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/validation')>()),
   validatePostInput: vi.fn().mockReturnValue({}),
-  validateEmbeddedLinks: vi.fn().mockReturnValue(null),
 }));
 
 import { usePosts } from '../usePosts';
 import { supabase } from '../../lib/supabase';
-import { postsCache } from '../../lib/cache';
 import { requireAuth } from '../../lib/auth-guard';
 import { withRetry } from '../../lib/retry';
 
@@ -52,7 +42,6 @@ const mockPost: Post = {
   chapter: null,
   mood: null,
   music: null,
-  embedded_links: null,
   has_media: false,
   is_private: true,
   created_at: '2025-01-01T00:00:00Z',
@@ -342,7 +331,6 @@ describe('usePosts', () => {
 
     expect(response.error).toBeNull();
     expect(result.current.posts).toHaveLength(0);
-    expect(postsCache.invalidateAll).toHaveBeenCalled();
   });
 
   // The "delete entry?" dialog cannot be closed while it works.
@@ -402,7 +390,7 @@ describe('usePosts', () => {
     expect(updatedPost?.user_reactions).not.toContain('heart');
   });
 
-  it('refetch invalidates cache and reloads', async () => {
+  it('refetch asks the server again', async () => {
     vi.mocked(supabase.rpc).mockResolvedValue({
       data: [mockPost],
       error: null,
@@ -411,11 +399,13 @@ describe('usePosts', () => {
     const { result } = renderHook(() => usePosts(mockUser.id));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
+    vi.mocked(supabase.rpc).mockClear();
+
     await act(async () => {
       await result.current.refetch();
     });
 
-    expect(postsCache.invalidateAll).toHaveBeenCalled();
+    expect(supabase.rpc).toHaveBeenCalledTimes(1);
     expect(result.current.posts).toHaveLength(1);
   });
 

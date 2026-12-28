@@ -207,7 +207,6 @@ section they belong to — not at the bottom.
 
 ## Icons and performance
 
-- **`scripts/generate-icons.mjs` would overwrite the themed splash** from `32138fe` with its old flat one. Run it only for the icons.
 - **pepicons** (Pop!) for functional icons. Only 11 are imported, for tree-shaking — a new one needs a named import in `Pepicon.tsx` _and_ a `usedIcons` entry.
 - **react-old-icons** fetches `.webp` from GitHub at runtime, so decorative icons do not render offline.
 - Main chunk `index-*.js` is ~328 KB raw / ~101 KB gzipped, ~906 KB of JS in total, ~76% on the critical path (2026-09-16). Re-run `npm run build` rather than trusting these. On Capacitor the bytes are local, so cold start is JS parse/eval — see `/ios`.

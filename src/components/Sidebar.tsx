@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import type { Profile } from '../types/profile';
+import { LOOSE_ENTRIES } from '../utils/chapterFilter';
 import { isChapterPrivate } from '../utils/chapterPrivacy';
 import {
   Avatar,
@@ -41,7 +42,7 @@ export default function Sidebar({
   activeChapter = null,
   onChapterSelect,
   looseCount = 0,
-  looseKey = '__loose__',
+  looseKey = LOOSE_ENTRIES,
   privateChapters = [],
 }: SidebarProps) {
   const SIDEBAR_COLLAPSED_KEY = 'sidebar-collapsed';

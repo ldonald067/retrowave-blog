@@ -1,8 +1,5 @@
 // Post type definitions - reusable in React Native!
 
-import type { LinkPreview } from './link-preview';
-import type { Json } from './database';
-
 export interface Post {
   id: string;
   user_id: string;
@@ -12,7 +9,6 @@ export interface Post {
   chapter?: string | null;
   mood?: string | null;
   music?: string | null;
-  embedded_links?: LinkPreview[] | Json | null;
   has_media: boolean;
   is_private: boolean;
   created_at: string;
@@ -38,7 +34,5 @@ export interface CreatePostInput {
   chapter?: string | null;
   mood?: string | null;
   music?: string | null;
-  embedded_links?: Json | null;
-  has_media?: boolean;
   is_private?: boolean;
 }

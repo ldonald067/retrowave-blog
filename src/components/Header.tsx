@@ -241,7 +241,7 @@ export default function Header({
                 transition={{ duration: 0.15 }}
                 onClick={startEditing}
                 className="aim-status min-w-0 min-h-[44px] flex items-center"
-                title="Click to edit your status"
+                title="click 2 edit ur status"
                 aria-label="Edit your status"
               >
                 {/* truncate on a child: text-overflow does nothing to the bare
@@ -254,7 +254,7 @@ export default function Header({
                       ? '✨ saved!'
                       : currentStatus
                         ? `~ ${currentStatus} ~`
-                        : '~ set your status ~'}
+                        : '~ set ur status ~'}
                 </span>
               </motion.button>
             )}

@@ -92,24 +92,6 @@
   }
 }
 
-@keyframes rainbow-border {
-  0% {
-    border-color: var(--border-primary);
-  }
-  25% {
-    border-color: var(--accent-secondary);
-  }
-  50% {
-    border-color: var(--accent-primary);
-  }
-  75% {
-    border-color: var(--border-accent);
-  }
-  100% {
-    border-color: var(--border-primary);
-  }
-}
-
 @keyframes blink {
   0%,
   50%,
@@ -662,17 +644,6 @@ body::before {
   text-align: center;
 }
 
-/* Dotted borders everywhere - very 2005 */
-.xanga-border {
-  border: 2px dotted var(--border-primary);
-  border-radius: 8px;
-}
-
-.xanga-border-solid {
-  border: 3px solid var(--border-primary);
-  border-radius: 10px;
-}
-
 /* Cute rounded corners */
 .xanga-box {
   background: var(--card-bg);
@@ -824,13 +795,6 @@ body::before {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.line-clamp-4 {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
 }
 
 /* Xanga-style text effects - themed */
@@ -992,13 +956,6 @@ a:active,
    shadow. Let that stand rather than also scaling it; the class beats the
    element selector above on specificity, so it keeps its own transform and
    still picks up the saturation bloom. */
-
-/* Mood icons spacing */
-.mood-icon {
-  display: inline-block;
-  margin: 0 3px;
-  font-size: 1rem;
-}
 
 /* ===== 88x31 Pixel Badges — the iconic web 1.0 flair ===== */
 .badge-row {
@@ -1811,9 +1768,7 @@ input[type='submit'],
 
 /* ===== iOS Momentum Scrolling ===== */
 .overflow-auto,
-.overflow-y-auto,
-.overflow-scroll,
-.overflow-y-scroll {
+.overflow-y-auto {
   -webkit-overflow-scrolling: touch;
 }
 

@@ -6,13 +6,11 @@
  * the authoritative source of truth. Keep limits in sync.
  *
  * USAGE:
- *   import { validatePostInput, hasValidationErrors } from '../lib/validation';
- *   const errors = validatePostInput({ title, content });
- *   if (hasValidationErrors(errors)) { // show errors }
+ *   import { validatePostInput, firstValidationError } from '../lib/validation';
+ *   const error = firstValidationError(validatePostInput({ title, content }));
  */
 
 import type { CreatePostInput } from '../types/post';
-import type { Json } from '../types/database';
 import { quickContentCheck } from './moderation';
 
 // ── Field length limits (must match migration 20260223000001) ──────────────
@@ -32,7 +30,6 @@ interface PostValidationErrors {
   chapter?: string;
   mood?: string;
   music?: string;
-  embedded_links?: string;
 }
 
 export function validatePostInput(input: Partial<CreatePostInput>): PostValidationErrors {
@@ -97,40 +94,11 @@ export function validatePostInput(input: Partial<CreatePostInput>): PostValidati
   return errors;
 }
 
-export function validateEmbeddedLinks(value: Json | null | undefined): string | null {
-  if (value == null) return null;
-  if (!Array.isArray(value)) {
-    return 'embedded_links must be an array of link objects';
-  }
-  for (let i = 0; i < value.length; i++) {
-    const item = value[i];
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      return `embedded_links[${i}] must be a link preview object`;
-    }
-    const link = item as Record<string, unknown>;
-    if (typeof link.url !== 'string' || !link.url) {
-      return `embedded_links[${i}].url is required and must be a string`;
-    }
-    // Reject non-http(s) schemes to prevent stored XSS via
-    // javascript: or data: URLs rendered as href attributes.
-    if (!link.url.startsWith('http://') && !link.url.startsWith('https://')) {
-      return `embedded_links[${i}].url must use http or https`;
-    }
-  }
-  return null;
-}
-
 /** The first message in a validation result, or undefined when it passed. */
 export function firstValidationError(
   errors: PostValidationErrors | ProfileValidationErrors
 ): string | undefined {
   return Object.values(errors as Record<string, string | undefined>).find(Boolean);
-}
-
-export function hasValidationErrors(
-  errors: PostValidationErrors | ProfileValidationErrors
-): boolean {
-  return Object.keys(errors).length > 0;
 }
 
 // ── Profile field limits (must match migration 20260224000004 + 20260224000008) ──

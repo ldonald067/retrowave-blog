@@ -125,12 +125,8 @@ Data contracts and sync points are documented in `/migration`.
 
 ## Caching
 
-Two caches in `cache.ts`:
-
-- `postsCache` (5 min TTL, max 50) — keyed by `userId:cursor`
-- `youtubeTitleCache` (60 min TTL, max 200) — keyed by video ID
-
-If your feature mutates cached data, call `postsCache.invalidateAll()`.
+One cache in `cache.ts`: `youtubeTitleCache` (60 min TTL, max 200), keyed by video
+ID. The feed is not cached; every page comes from the server.
 
 ## Capacitor Guards
 

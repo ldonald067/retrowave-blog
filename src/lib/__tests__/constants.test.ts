@@ -8,34 +8,19 @@ describe('constants', () => {
 
   it('VALIDATION has correct display name limits', () => {
     expect(VALIDATION.displayName.maxLength).toBe(50);
-    expect(VALIDATION.displayName.minLength).toBe(1);
   });
 
   it('VALIDATION has correct bio limit', () => {
     expect(VALIDATION.bio.maxLength).toBe(500);
   });
 
-  it('VALIDATION email pattern matches valid emails', () => {
-    expect(VALIDATION.email.pattern.test('user@example.com')).toBe(true);
-    expect(VALIDATION.email.pattern.test('a@b.co')).toBe(true);
-  });
-
-  it('VALIDATION email pattern rejects invalid emails', () => {
-    expect(VALIDATION.email.pattern.test('')).toBe(false);
-    expect(VALIDATION.email.pattern.test('nope')).toBe(false);
-    expect(VALIDATION.email.pattern.test('user@')).toBe(false);
-    expect(VALIDATION.email.pattern.test('@example.com')).toBe(false);
-  });
-
-  it('ERROR_MESSAGES includes auth and profile messages', () => {
-    expect(ERROR_MESSAGES.auth.emailRequired).toBeTruthy();
-    expect(ERROR_MESSAGES.auth.underage).toContain('13');
+  it('ERROR_MESSAGES name the limit that was passed', () => {
     expect(ERROR_MESSAGES.profile.displayNameTooLong).toContain('50');
     expect(ERROR_MESSAGES.profile.bioTooLong).toContain('500');
   });
 
   it('SUCCESS_MESSAGES includes expected keys', () => {
-    expect(SUCCESS_MESSAGES.auth.magicLinkSent).toBeTruthy();
+    expect(SUCCESS_MESSAGES.auth.signedOut).toBeTruthy();
     expect(SUCCESS_MESSAGES.profile.updated).toBeTruthy();
     expect(SUCCESS_MESSAGES.post.created).toBeTruthy();
     expect(SUCCESS_MESSAGES.post.deleted).toBeTruthy();

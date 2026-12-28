@@ -717,7 +717,7 @@ export default function PostModal({
                             fontFamily: 'var(--title-font)',
                           }}
                         >
-                          ✨ picked up your local draft from this device
+                          ✨ picked up ur local draft from this device
                         </p>
                       </motion.div>
                     )}

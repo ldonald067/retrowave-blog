@@ -38,7 +38,7 @@ export default function EmptyState({ onCreatePost }: EmptyStateProps) {
             transition={{ delay: 0.2 }}
             className="xanga-title text-lg sm:text-xl"
           >
-            ~ your journal is empty ~
+            ~ ur journal is empty ~
           </motion.h2>
         </div>
 

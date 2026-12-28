@@ -22,7 +22,6 @@ import { PROFILE_LIMITS } from './validation';
 export const VALIDATION = {
   displayName: {
     maxLength: PROFILE_LIMITS.display_name.max,
-    minLength: 1,
   },
   bio: {
     maxLength: PROFILE_LIMITS.bio.max,
@@ -30,35 +29,20 @@ export const VALIDATION = {
   statusMessage: {
     maxLength: PROFILE_LIMITS.status_message.max,
   },
-  email: {
-    pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-  },
 };
 
 // Error Messages — Xanga voice! not corporate speak
 export const ERROR_MESSAGES = {
-  auth: {
-    emailRequired: '~ pls enter ur email ~',
-    emailInvalid: '~ hmm that email doesnt look right :( ~',
-    ageVerificationRequired: '~ pls select ur birth year ~',
-    tosRequired: '~ u gotta accept the TOS 2 continue ~',
-    underage: `~ sorry, u gotta b at least ${MIN_AGE} 2 use this :( ~`,
-  },
   profile: {
     displayNameTooLong: `~ ur display name is 2 long! ${VALIDATION.displayName.maxLength} chars max ~`,
     bioTooLong: `~ ur bio is 2 long! ${VALIDATION.bio.maxLength} chars max ~`,
     statusMessageTooLong: `~ ur status is 2 long! ${VALIDATION.statusMessage.maxLength} chars max ~`,
-  },
-  generic: {
-    somethingWrong: '~ uh oh! something glitched :( try again? ~',
-    networkError: '💔 ur connection is acting weird... try again soon?',
   },
 } as const;
 
 // Success Messages — keep it fun & personal
 export const SUCCESS_MESSAGES = {
   auth: {
-    magicLinkSent: '✨ check ur email!! theres a magic link waiting 4 u ✨',
     signedOut: '~ goodbye 👋 come back soon! ~',
   },
   profile: {
@@ -70,7 +54,6 @@ export const SUCCESS_MESSAGES = {
     deleted: '~ entry deleted 💨 ~',
   },
   block: {
-    blocked: '~ blocked that user ~',
     unblocked: '~ unblocked that user ~',
   },
 } as const;
@@ -88,7 +71,7 @@ export const FEED_EXCERPT_MAX = 300; // characters before "read more" appears
 export const AUTH_SESSION_EXPIRED = 'auth-session-expired';
 
 // Mood options for posts - Xanga/LiveJournal style!
-export const MOODS = [
+const MOODS = [
   { emoji: '😊', label: 'happy' },
   { emoji: '😁', label: 'grinning' },
   { emoji: '😄', label: 'joyful' },

@@ -154,8 +154,8 @@ colour is already the quietest one that passes.
 Defined in `src/index.css`; read it before inventing anything.
 
 `.xanga-box` `.xanga-button` `.xanga-button-ghost` `.xanga-link`
-`.xanga-link-caution` `.xanga-title` `.xanga-subtitle` `.xanga-border`
-`.xanga-border-solid` `.xanga-auth-bg` `.icon-btn-hover` `.title-bold`
+`.xanga-link-caution` `.xanga-title` `.xanga-subtitle` `.xanga-auth-bg`
+`.icon-btn-hover` `.title-bold`
 
 **`font-bold` in the title font does not look bold on the default theme.**
 Comic Neue's Bold is 1.8% wider than its Regular at 14px (Verdana's is 9%)
@@ -347,7 +347,7 @@ all 8 themes. Use it for delete and report, never for ordinary navigation.
   near-zero-duration marquee still jumps.
 
 Existing keyframes worth reusing before writing a new one: `sparkle`,
-`float-gentle`, `rainbow-border`, `blink`, `glitter-sweep`, `sparkle-trail`,
+`float-gentle`, `blink`, `glitter-sweep`, `sparkle-trail`,
 `marquee-scroll`, `float-up-fade`, `cursor-blink`, `sparkle-burst-out`,
 `emoji-fall`.
 

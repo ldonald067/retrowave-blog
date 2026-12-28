@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import type { Chapter } from '../hooks/useChapters';
+import { LOOSE_ENTRIES } from '../utils/chapterFilter';
 import { isChapterPrivate } from '../utils/chapterPrivacy';
 
 interface ChapterChipsProps {
@@ -25,7 +26,7 @@ export default function ChapterChips({
   onChapterSelect,
   postCount,
   looseCount = 0,
-  looseKey = '__loose__',
+  looseKey = LOOSE_ENTRIES,
   privateChapters = [],
 }: ChapterChipsProps) {
   const scrollRef = useRef<HTMLDivElement>(null);

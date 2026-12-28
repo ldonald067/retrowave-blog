@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   validatePostInput,
-  validateEmbeddedLinks,
-  hasValidationErrors,
+  firstValidationError,
   validateProfileInput,
   normalizeUsername,
   validateUsername,
@@ -25,13 +24,13 @@ describe('validatePostInput', () => {
       mood: 'happy',
       music: 'Fall Out Boy - Sugar',
     });
-    expect(hasValidationErrors(errors)).toBe(false);
+    expect(errors).toEqual({});
   });
 
   it('only validates fields present in input (partial update)', () => {
     // Updating just mood should not trigger title/content required errors
     const errors = validatePostInput({ mood: 'sad' });
-    expect(hasValidationErrors(errors)).toBe(false);
+    expect(errors).toEqual({});
   });
 
   it('rejects empty title', () => {
@@ -75,47 +74,10 @@ describe('validatePostInput', () => {
   });
 });
 
-describe('validateEmbeddedLinks', () => {
-  it('returns null for null/undefined', () => {
-    expect(validateEmbeddedLinks(null)).toBeNull();
-    expect(validateEmbeddedLinks(undefined)).toBeNull();
-  });
-
-  it('rejects non-array value', () => {
-    expect(validateEmbeddedLinks('not an array')).toContain('must be an array');
-  });
-
-  it('accepts empty array', () => {
-    expect(validateEmbeddedLinks([])).toBeNull();
-  });
-
-  it('accepts valid link objects', () => {
-    expect(validateEmbeddedLinks([{ url: 'https://example.com', title: 'Example' }])).toBeNull();
-  });
-
-  it('rejects non-object items', () => {
-    expect(validateEmbeddedLinks(['not an object'])).toContain('[0] must be a link preview object');
-  });
-
-  it('rejects items without url', () => {
-    expect(validateEmbeddedLinks([{ title: 'no url' }])).toContain('[0].url is required');
-  });
-
-  it('rejects javascript: URLs (XSS prevention)', () => {
-    expect(validateEmbeddedLinks([{ url: 'javascript:alert(1)' }])).toContain('http or https');
-  });
-
-  it('rejects data: URLs', () => {
-    expect(validateEmbeddedLinks([{ url: 'data:text/html,<h1>hi</h1>' }])).toContain(
-      'http or https'
-    );
-  });
-});
-
 describe('validateProfileInput', () => {
   it('returns no errors for valid input', () => {
     const errors = validateProfileInput({ display_name: 'xXx_emo_xXx', bio: 'luv MCR' });
-    expect(hasValidationErrors(errors)).toBe(false);
+    expect(errors).toEqual({});
   });
 
   it('rejects display_name exceeding max', () => {
@@ -153,13 +115,13 @@ describe('validateProfileInput', () => {
   });
 });
 
-describe('hasValidationErrors', () => {
-  it('returns false for empty object', () => {
-    expect(hasValidationErrors({})).toBe(false);
+describe('firstValidationError', () => {
+  it('is undefined when everything passed', () => {
+    expect(firstValidationError({})).toBeUndefined();
   });
 
-  it('returns true when errors present', () => {
-    expect(hasValidationErrors({ title: 'bad' })).toBe(true);
+  it('is the first message, past any field that passed', () => {
+    expect(firstValidationError({ title: undefined, content: 'bad', mood: 'worse' })).toBe('bad');
   });
 });
 

@@ -3,8 +3,7 @@ import { motion } from 'framer-motion';
 import StyledEmoji from './StyledEmoji';
 import { useEmojiStyle } from '../../lib/emojiStyles';
 
-export const REACTION_EMOJIS = ['❤️', '🔥', '😂', '😢', '✨', '👀'] as const;
-export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
+const REACTION_EMOJIS = ['❤️', '🔥', '😂', '😢', '✨', '👀'] as const;
 
 interface FloatingEmoji {
   id: number;

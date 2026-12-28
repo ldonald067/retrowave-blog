@@ -803,7 +803,7 @@ export default function ProfileModal({
                       ))}
                     </div>
                     <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
-                      change the whole room whenever you feel like it
+                      change the whole room whenever u feel like it
                     </p>
                   </div>
 

@@ -3,15 +3,10 @@ import { supabase } from '../lib/supabase';
 import { toUserMessage, RATE_LIMIT_MESSAGES } from '../lib/errors';
 import { withRetry, withTimeLimit } from '../lib/retry';
 import { requireAuth } from '../lib/auth-guard';
-import { postsCache } from '../lib/cache';
-import { validatePostInput, validateEmbeddedLinks, firstValidationError } from '../lib/validation';
+import { validatePostInput, firstValidationError } from '../lib/validation';
 import type { Post, CreatePostInput } from '../types/post';
 
 const PAGE_SIZE = 20;
-
-function cacheKey(userId: string, cursor: string | null): string {
-  return `${userId}:${cursor ?? 'initial'}`;
-}
 
 function normalizePost(post: Post): Post {
   return {
@@ -125,25 +120,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
 
       if (activeUserIdRef.current !== currentUserId) return;
 
-      const key = cacheKey(currentUserId, cursor);
-      const cached = postsCache.get(key) as Post[] | undefined;
-      if (cached) {
-        if (activeUserIdRef.current !== currentUserId) return;
-        if (append) {
-          setPosts((prev) => [...prev, ...cached]);
-        } else {
-          setPosts(cached);
-        }
-        if (cached.length >= PAGE_SIZE) {
-          cursorRef.current = cached[cached.length - 1]!.created_at;
-          setHasMore(true);
-          if (!append) void fetchTotalCount();
-        } else {
-          setHasMore(false);
-        }
-        return;
-      }
-
       const { data, error: rpcError } = await withRetry(async () =>
         supabase.rpc('get_posts_with_reactions', {
           p_cursor: cursor,
@@ -155,7 +131,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
       if (activeUserIdRef.current !== currentUserId) return;
 
       const page = ((data as Post[]) ?? []).map(normalizePost);
-      postsCache.set(key, page);
 
       if (page.length > 0) {
         cursorRef.current = page[page.length - 1]!.created_at;
@@ -177,7 +152,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
 
     const loadInitialPage = async (): Promise<void> => {
       if (activeUserIdRef.current !== currentUserId) {
-        postsCache.invalidateAll();
         activeUserIdRef.current = currentUserId;
         resetPostsState();
       }
@@ -232,8 +206,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
   }, [currentUserId, fetchPage, hasMore]);
 
   const refetch = useCallback(async (): Promise<void> => {
-    postsCache.invalidateAll();
-
     if (!currentUserId) {
       resetPostsState();
       setLoading(false);
@@ -278,7 +250,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
           };
         })
       );
-      postsCache.invalidateAll();
     },
     []
   );
@@ -311,10 +282,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
     async (post: CreatePostInput): Promise<{ data: Post | null; error: string | null }> => {
       const firstError = firstValidationError(validatePostInput(post));
       if (firstError) return { data: null, error: firstError };
-      if (post.embedded_links != null) {
-        const linkError = validateEmbeddedLinks(post.embedded_links);
-        if (linkError) return { data: null, error: linkError };
-      }
 
       try {
         const auth = await requireAuth();
@@ -366,7 +333,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         unansweredRef.current = null;
 
         if (postData) {
-          postsCache.invalidateAll();
           const enrichedPost: Post = {
             ...postData,
             reactions: {},
@@ -421,7 +387,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
   const composerClosed = useCallback((): void => {
     if (!unansweredRef.current || unansweredRef.current.closed) return;
     unansweredRef.current.closed = true;
-    postsCache.invalidateAll();
     // Quietly: with no connection the feed keeps what it shows.
     showNewest().catch(() => {});
   }, [showNewest]);
@@ -437,10 +402,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
 
       const firstError = firstValidationError(validatePostInput(updates));
       if (firstError) return { data: null, error: firstError };
-      if (updates.embedded_links != null) {
-        const linkError = validateEmbeddedLinks(updates.embedded_links);
-        if (linkError) return { data: null, error: linkError };
-      }
 
       try {
         const { data, error } = await withTimeLimit((signal) =>
@@ -460,7 +421,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         const postData = data as Post;
 
         if (postData) {
-          postsCache.invalidateAll();
           setPosts((prev) =>
             prev.map((post) =>
               post.id === id ? { ...post, ...postData, content_truncated: false } : post
@@ -489,7 +449,6 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         )
       );
       if (error) throw error;
-      postsCache.invalidateAll();
       setPosts((prev) => prev.filter((post) => post.id !== id));
       setTotalCount((prev) => (prev === null ? null : prev - 1));
       return { error: null };

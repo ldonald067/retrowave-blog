@@ -5,7 +5,7 @@ import Header from '../Header';
 describe('the status box', () => {
   it('has the focus as soon as it is tapped, so the keyboard opens the first time', () => {
     render(<Header onNewPost={vi.fn()} profile={null} onSignOut={vi.fn()} />);
-    fireEvent.click(screen.getByTitle('Click to edit your status'));
+    fireEvent.click(screen.getByTitle('click 2 edit ur status'));
     expect(screen.getByLabelText('Set your status message')).toHaveFocus();
   });
 
@@ -14,7 +14,7 @@ describe('the status box', () => {
     render(
       <Header onNewPost={vi.fn()} profile={null} onSignOut={vi.fn()} onSaveStatus={onSaveStatus} />
     );
-    fireEvent.click(screen.getByTitle('Click to edit your status'));
+    fireEvent.click(screen.getByTitle('click 2 edit ur status'));
     const box = await screen.findByLabelText('Set your status message');
     fireEvent.change(box, { target: { value: 'awful' } });
     await act(async () => fireEvent.blur(box));
@@ -31,8 +31,8 @@ describe('the status box', () => {
     expect(onSaveStatus.mock.calls).toEqual([['awful'], ['better'], ['better']]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel editing your status' }));
-    expect(await screen.findByTitle('Click to edit your status')).toHaveTextContent(
-      '~ set your status ~'
+    expect(await screen.findByTitle('click 2 edit ur status')).toHaveTextContent(
+      '~ set ur status ~'
     );
     expect(onSaveStatus).toHaveBeenCalledTimes(3);
   });
@@ -52,7 +52,7 @@ describe('the status box', () => {
         onSaveStatus={onSaveStatus}
       />
     );
-    fireEvent.click(screen.getByTitle('Click to edit your status'));
+    fireEvent.click(screen.getByTitle('click 2 edit ur status'));
     const box = await screen.findByLabelText('Set your status message');
     expect(box).not.toHaveAttribute('readonly');
     fireEvent.change(box, { target: { value: 'feeling ok' } });

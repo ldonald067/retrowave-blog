@@ -276,7 +276,7 @@ export default function AvatarPicker({ userId, onSelect, onCancel, onChange }: A
           type="text"
           value={selectedSeed}
           onChange={(e) => setSelectedSeed(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ''))}
-          placeholder="your-custom-seed"
+          placeholder="ur-custom-seed"
           maxLength={20}
           className="w-full px-3 py-2 text-sm border-2 border-dotted rounded-lg focus:outline-none min-h-[44px]"
           style={{

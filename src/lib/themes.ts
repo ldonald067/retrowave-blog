@@ -10,18 +10,15 @@ interface ThemeDefinition {
   variables: Record<string, string>;
 }
 
-export const THEME_IDS = [
-  'classic-xanga',
-  'emo-dark',
-  'scene-kid',
-  'myspace-blue',
-  'y2k-cyber',
-  'cottage-core',
-  'grunge',
-  'pastel-goth',
-] as const;
-
-type ThemeId = (typeof THEME_IDS)[number];
+type ThemeId =
+  | 'classic-xanga'
+  | 'emo-dark'
+  | 'scene-kid'
+  | 'myspace-blue'
+  | 'y2k-cyber'
+  | 'cottage-core'
+  | 'grunge'
+  | 'pastel-goth';
 
 export const THEMES: ThemeDefinition[] = [
   {

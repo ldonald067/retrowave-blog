@@ -93,19 +93,13 @@ vi.mocked(requireAuth).mockResolvedValueOnce({
   error: 'You must be logged in.',
 } as never);
 
-// Cache
-vi.mock('../../lib/cache', () => ({
-  postsCache: { get: vi.fn().mockReturnValue(undefined), set: vi.fn(), invalidateAll: vi.fn() },
-}));
-
 // Capacitor (no-op)
 vi.mock('../../lib/capacitor', () => ({ hapticImpact: vi.fn().mockResolvedValue(undefined) }));
 
 // Validation (pass-through)
 vi.mock('../../lib/validation', () => ({
   validatePostInput: vi.fn().mockReturnValue({}),
-  validateEmbeddedLinks: vi.fn().mockReturnValue(null),
-  hasValidationErrors: vi.fn().mockReturnValue(false),
+  firstValidationError: vi.fn().mockReturnValue(undefined),
 }));
 ```
 

@@ -296,9 +296,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     }}
                     aria-hidden="true"
                   >
-                    <p className="xanga-title text-sm text-center mb-2">
-                      ~ your journal is empty ~
-                    </p>
+                    <p className="xanga-title text-sm text-center mb-2">~ ur journal is empty ~</p>
                     <div
                       className="border-t border-dotted pt-2 text-xs leading-relaxed"
                       style={{ borderColor: 'var(--border-primary)', color: 'var(--text-body)' }}

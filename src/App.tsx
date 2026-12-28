@@ -62,6 +62,7 @@ import {
   chapterPublishNeedsConfirm,
   dropEmptyPrivateChapter,
 } from './utils/chapterPrivacy';
+import { LOOSE_ENTRIES, filterByChapter } from './utils/chapterFilter';
 import { archiveCounts } from './utils/archiveCounts';
 import { computeFeedHeight, feedMaxHeight } from './utils/feedHeight';
 
@@ -504,7 +505,6 @@ function AppInner() {
   ) : null;
 
   const { chapters, refetch: refetchChapters } = useChapters(user?.id ?? null);
-  const LOOSE_ENTRIES = '__loose__';
   const [chapterFilter, setChapterFilter] = useState<string | null>(null);
 
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
@@ -571,13 +571,8 @@ function AppInner() {
   // "20+" when the server has not said how many there are.
   const entryCountLabel = entryCounts.total ?? `${posts.length}+`;
   const chapterFilteredPosts = useMemo(
-    () =>
-      chapterFilter === LOOSE_ENTRIES
-        ? posts.filter((p) => !p.chapter)
-        : chapterFilter
-          ? posts.filter((p) => p.chapter === chapterFilter)
-          : posts,
-    [posts, chapterFilter, LOOSE_ENTRIES]
+    () => filterByChapter(posts, chapterFilter),
+    [posts, chapterFilter]
   );
   const moodOptions = useMemo(
     () =>
@@ -733,15 +728,7 @@ function AppInner() {
     }
 
     return nextFilters;
-  }, [
-    chapterFilter,
-    searchQuery,
-    visibilityFilter,
-    musicFilter,
-    moodFilter,
-    sortFilter,
-    LOOSE_ENTRIES,
-  ]);
+  }, [chapterFilter, searchQuery, visibilityFilter, musicFilter, moodFilter, sortFilter]);
 
   const clearSingleFeedFilter = useCallback((key: ActiveFeedFilterKey) => {
     switch (key) {
@@ -770,7 +757,7 @@ function AppInner() {
 
   const activeFeedSummaryText = useMemo(() => {
     if (activeFeedFilters.length === 0) {
-      return 'showing your full archive';
+      return 'showing ur full archive';
     }
 
     return `filtered by ${activeFeedFilters.map((filter) => filter.label).join(' + ')}`;
@@ -1086,7 +1073,7 @@ function AppInner() {
         postData.is_private
           ? entryMightBeHiddenByCurrentView
             ? '~ private entry saved. clear filters if u dont see it ~'
-            : '~ private entry saved just for you ~'
+            : '~ private entry saved just 4 u ~'
           : entryMightBeHiddenByCurrentView
             ? '✨ ur entry is live! clear filters if u dont see it ✨'
             : SUCCESS_MESSAGES.post.created
@@ -1627,7 +1614,7 @@ function AppInner() {
                     {filtersOpen && (
                       <>
                         <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
-                          search your archive by text, privacy, mood, music, or last edit
+                          search ur archive by text, privacy, mood, music, or last edit
                         </p>
                         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
                           <Input
