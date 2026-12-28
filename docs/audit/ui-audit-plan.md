@@ -442,6 +442,8 @@ assigned.
 | 183 | LOW | Public page | Signed in, its loudest button was "start ur own journal", which only went home | Fixed `b4b9e6b`: "go home" instead, and no sign-up card. Seen on the 17e, signed out on the SE |
 | 184 | LOW | Composer | The writing box was last, under five optional fields: off the bottom on the SE, a sliver on the Pro Max | Fixed `b4b9e6b`: straight after the title |
 | 185 | LOW | Largest text | "~ save changes ~" and "~ preview ~" left a lone ~ on a second line | Fixed `b4b9e6b`: no wrapping, and the disk icon yields to the words |
+| 186 | LOW | Copy | "your" and "you" were still in ten visible lines: the empty journal (and its intro copy), the status prompt and its tooltip, the archive summary and search hint, the draft notice, the saved-entry toast, the theme hint, the avatar box | Fixed `541313f`: "ur" and "u". Screen-reader labels and system errors stay in plain English, as `/frontend` says |
+| 187 | LOW | Code health | Code nothing used: a feed cache emptied before every read, the `Card` component, link previews that were never built, eleven messages and rules, two helpers, six CSS leftovers, `jsconfig.json`, two dev packages, the old splash in `generate-icons.mjs`; `chapterFiltering.test.ts` tested its own copy of the filter | Fixed `541313f`: removed; the filter is `utils/chapterFilter.ts`, used by the app and tested. Kept on purpose: the `VITE_SUPABASE_ANON_KEY` fallback, because both names build the same file, so the live build's name cannot be read from here, and a wrong guess takes the site down; the server's check on `embedded_links`, because the database still accepts them; Ctrl+N, because only some browsers reserve it |
 
 Findings 45–153 lifted the count from 41 to 150 (numbers 40–42 unassigned).
 

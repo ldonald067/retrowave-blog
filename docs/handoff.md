@@ -18,7 +18,7 @@ Last rewritten 2026-12-28. In short:
 - **Build 4 works against today's live site** (tried 2026-12-28, step 3 below), so
   nothing technical is left before the resubmission.
 - **One follow-up from the earlier audits** — step 4 below.
-- Main is clean and CI is green (575 tests, 68 files); Supabase was
+- Main is clean and CI is green (546 tests, 68 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-28.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -110,6 +110,15 @@ and limits arrive too soon. Every session:
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
 
+- **2026-12-28, "ur" and unused code → findings 186 and 187** (`541313f`; app code
+  only). App text says "ur", never "your": your call, don't raise it again. Tried
+  signed in on the 27.2 iPhone 17 Pro.
+  - **Kept on purpose:** the `VITE_SUPABASE_ANON_KEY` fallback. Both names build the
+    same file, so check which one Cloudflare's build settings use before removing
+    it: a wrong guess takes the site down.
+  - **Not seen on screen:** the new empty-journal, draft-notice, theme-hint and
+    avatar-box lines.
+
 - **2026-12-27, a review of this week's work and the `/mobile` audit → findings
   171–185** (`b4b9e6b`, live; app code only). The box being typed in stays above the
   keyboard on the SE and at the largest text, messages show above the keyboard, and
@@ -191,12 +200,6 @@ Only what still matters. History: the audit plan (by finding number) and `git lo
   connect rn" after 4s and opens by itself once back online (153).
   - **Not tried:** a real public entry through the new server check on the live
     site, and 153 on a physical iPhone.
-  - **Found, not picked by you** (clutter; nobody is affected by it):
-    `chapterFiltering.test.ts` tests a copy of the filter, not the app; the
-    unbuilt link-preview code; `lib/cache.ts`, which never gets a hit; the
-    Ctrl/Cmd+N shortcut browsers reserve; `jsconfig.json`; two unused dev
-    packages; unused messages, helpers and CSS; the legacy-key fallback; the
-    splash part of `generate-icons.mjs`.
 - **2026-12-22 and 23, security** (findings 137–143, live), then off Supabase's
   legacy keys (`e437290`). What it left in force is under "Prod state".
 - **2026-12-21, visual audit** (findings 126–136, live). **Not looked at:** intro
@@ -316,8 +319,6 @@ store side.
 
 - Left as is: finding 52 (SE feed slot). Ban not implemented (restore finding 43's sentence only if built);
   hiding a page is the nearest thing.
-- "your" is still in a few in-app lines ("~ your journal is empty ~", "~ set your
-  status ~", "showing your full archive"); finding 133 did the public page only.
 - YouTube playback was seen 2026-10-28 from the public page; the feed's thumbnail
   card uses the same `openUrl`.
 - Accessibility label in App Store Connect: only Reduced Motion and Sufficient
