@@ -9,14 +9,14 @@ Last rewritten 2026-12-27. In short:
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
   attached or resubmitted — step 1 below. Never attach 1.0 (3).
-- **The web is ahead of build 4.** The site runs `73061dd` (`index-B6xFKpSD.js`).
+- **The web is ahead of build 4.** The site runs `b4b9e6b` (`index-Dl-p_oZP.js`).
   Build 4 (`index-CK2fTV8H.js`) lacks every app change since `855c22c`: findings
-  119–136, 139 and 144–170, and five copy lines. They ship in the next build and
+  119–136, 139 and 144–185, and five copy lines. They ship in the next build and
   don't hold up the resubmission.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
 - **Two follow-ups from the earlier audits** — steps 3 and 4 below.
-- Main is clean and CI is green (554 tests, 66 files); Supabase was
+- Main is clean and CI is green (575 tests, 68 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-21.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -106,6 +106,20 @@ and limits arrive too soon. Every session:
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
 
+- **2026-12-27, a review of this week's work and the `/mobile` audit → findings
+  171–185** (`b4b9e6b`, live; app code only). The box being typed in stays above the
+  keyboard on the SE and at the largest text, messages show above the keyboard, and
+  the composer puts the writing right after the title. A profile save or new entry
+  that gets no answer is looked up instead of called failed, and a different account
+  signing in never sees the last one's open entry. Tried on SE, 17e and Pro Max
+  simulators with the mock backend. How the keyboard part works: gotchas,
+  `--typing-room`.
+  - **Not tried:** a real iPhone, VoiceOver, and the Pro Max with the full keyboard.
+  - **Left as is:** on the SE, tapping a low line of a long entry shows the cursor
+    at the first key pressed, not on the tap.
+  - **Before the next upload:** the App Store shot `03-composer` may show the old
+    field order.
+
 - **2026-12-27, the `/frontend` audit → findings 163–170** (`73061dd`, live; app
   code only). Contrast at rest passed on every screen seen, in all 8 themes; the one
   contrast failure was a hover.
@@ -150,8 +164,7 @@ Only what still matters. History: the audit plan (by finding number) and `git lo
     dismissed it on the reports screen.
   - **Not tried:** opening a chapter or turning a page on at the live site.
   - **Left as is:** the mood is shown in reports but the database still accepts
-    any text there; a fixed list would need a migration with every new mood. On a
-    phone the status box needs a second tap before it takes typing.
+    any text there; a fixed list would need a migration with every new mood.
 
 - **2026-12-24, moderation → findings 154–156** (`d716358`, live, with
   `20261224000000` and `notify-report` v16). A hide now holds until you lift it
@@ -297,8 +310,7 @@ store side.
 
 ## Open work, smaller
 
-- Left as is: finding 52 (SE feed slot); SE max-text composer can scroll the
-  field away. Ban not implemented (restore finding 43's sentence only if built);
+- Left as is: finding 52 (SE feed slot). Ban not implemented (restore finding 43's sentence only if built);
   hiding a page is the nearest thing.
 - "your" is still in a few in-app lines ("~ your journal is empty ~", "~ set your
   status ~", "showing your full archive"); finding 133 did the public page only.
@@ -359,19 +371,19 @@ down 2026-12-27.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `73061dd` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `73061dd` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `73061dd` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `73061dd` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `73061dd` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `73061dd` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `73061dd` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `73061dd` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `73061dd` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `73061dd` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `73061dd` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `b4b9e6b` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `b4b9e6b` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `b4b9e6b` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `b4b9e6b` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `b4b9e6b` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `b4b9e6b` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `b4b9e6b` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `b4b9e6b` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `b4b9e6b` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `b4b9e6b` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `b4b9e6b` (Debug) — = iPad15,3 | `ldonald234` |
 
-The `73061dd` build is bundle `index-B6xFKpSD.js`, Debug, CFBundleVersion 4. The
+The `b4b9e6b` build is bundle `index-Dl-p_oZP.js`, Debug, CFBundleVersion 4. The
 four sessions were still stored after the install; only the 27.3 iPhone 17 Pro was
 launched. Accounts are as last seen on
 2026-12-22 (the 27.2 iPhone 17 Pro: 2026-12-23).
