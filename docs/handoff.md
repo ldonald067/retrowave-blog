@@ -4,7 +4,7 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-27. In short:
+Last rewritten 2026-12-28. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed, and
   **1.0 (4) is uploaded** (2026-12-15, archived from `855c22c`) but not yet
@@ -15,9 +15,11 @@ Last rewritten 2026-12-27. In short:
   don't hold up the resubmission.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
-- **Two follow-ups from the earlier audits** — steps 3 and 4 below.
+- **Build 4 works against today's live site** (tried 2026-12-28, step 3 below), so
+  nothing technical is left before the resubmission.
+- **One follow-up from the earlier audits** — step 4 below.
 - Main is clean and CI is green (575 tests, 68 files); Supabase was
-  `ACTIVE_HEALTHY` on 2026-12-21.
+  `ACTIVE_HEALTHY` on 2026-12-28.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
@@ -33,14 +35,16 @@ Last rewritten 2026-12-27. In short:
    Compliance prompt appears, the answer is no non-exempt encryption (already
    `ITSAppUsesNonExemptEncryption` NO).
 2. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
-   on 2026-12-24 (management API); it paused once this month, and the
+   on 2026-12-28 (management API); it paused once this month, and the
    reviewer's `retrodemo` account depends on it.
-3. **Exercise the writes `258335f`, `20261219000000`,
-   `20261221000000` and `20261222000000` touched**, in the app and
-   with your OK. The 11 privacy smoke checks pass on prod (2026-12-24), but only a
-   refused 11th entry and one public save (2026-12-23) have been tried in the app
-   since. Not yet: an edit, a delete, a reaction, an account deletion
-   (`rainbowpudding1` is free), which also runs on a new key now.
+3. **Done 2026-12-28: the writes the December database changes touched.** Tried on
+   the live site with build 4's own web code (`index-CK2fTV8H.js`) on 27.2 and 27.3
+   iPhone simulators, each step compared with a snapshot of the live rows: a new
+   private entry, an edit, a reaction on and off, an entry delete, and an account
+   deletion (`rainbowpudding1`, now gone; the function logged no email error, but
+   the farewell email was not seen in an inbox). Nothing else changed.
+   Seen on build 4 only: after a delete, the next card covers the bottom of the one
+   above. That is finding 135, fixed on the web and in the next build.
 4. **After the App Review ends: a backup, then the Postgres update.** The security
    audit's findings are all fixed (137–139, 141–143). What is left needs you:
    Supabase makes **no backups** on the free plan, and Postgres 17.6 can go to
@@ -257,8 +261,8 @@ store side.
 
 ## Prod state worth knowing (checked by query)
 
-- 2026-12-22: 9 auth users, 9 profiles, 11 entries, 1 reaction, 0 blocks,
-  3 reports on 2026-12-24, none open (one is `reviewed`: `retrodemo`'s entry, hidden 2026-09-03 and
+- 2026-12-28: 8 auth users, 8 profiles, 12 entries, 1 reaction, 0 blocks,
+  4 reports, none open (one is `reviewed`: `retrodemo`'s entry, hidden 2026-09-03 and
   public again before hides held; it is not locked). On 2026-10-22 no profile had a private chapter and every
   `avatar_url` was null.
 - Every migration is applied: through `20261022010000` pasted by you, then
@@ -345,16 +349,18 @@ store side.
 
 ## Accounts
 
-| Account                                          | Use                                                                                           |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `ldonald234`                                     | **Test data.** cottage-core, 2 entries incl. the overflow fixture — keep it                   |
-| `ldonald0234`                                    | **Admin — the only one.** emo-dark, reaches `ModerationView`                                  |
-| `retrodemo` (`appreview@retrowaveblog.com`)      | App Review demo, 3 public entries, emo-dark. **Never a fixture; don't touch while in review** |
-| `codex-qa-24e3a82f`                              | Public page, classic-xanga (light public fixture)                                             |
-| `blankslate`, `ldonald234_xanga`                 | 1 entry each (2026-10-18) — no longer `EmptyState` fixtures                                   |
-| `rainbowpudding` (`nonoabc2345@gmail.com`)       | Zero posts, display name "Yes"; **screenshot 06** account. Don't post from it                 |
-| `rainbowpudding1` (`nonoabc2345+hook@gmail.com`) | Zero posts, display name "Yes" — the one empty account free to use as a fixture               |
-| `simrenamed` (a `nonoabc2345+…` address)         | Throwaway (2026-10-22): private, 0 entries, display name "s"; `whatsup` reserved              |
+| Account                                     | Use                                                                                           |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `ldonald234`                                | **Test data.** cottage-core, 2 entries incl. the overflow fixture — keep it                   |
+| `ldonald0234`                               | **Admin — the only one.** emo-dark, reaches `ModerationView`                                  |
+| `retrodemo` (`appreview@retrowaveblog.com`) | App Review demo, 3 public entries, emo-dark. **Never a fixture; don't touch while in review** |
+| `codex-qa-24e3a82f`                         | Public page, classic-xanga (light public fixture)                                             |
+| `blankslate`, `ldonald234_xanga`            | 1 entry each (2026-10-18) — no longer `EmptyState` fixtures                                   |
+| `rainbowpudding` (`nonoabc2345@gmail.com`)  | Zero posts, display name "Yes"; **screenshot 06** account. Don't post from it                 |
+| `simrenamed` (a `nonoabc2345+…` address)    | Throwaway (2026-10-22): private, 0 entries, display name "s"; `whatsup` reserved              |
+
+`rainbowpudding1` was deleted on 2026-12-28 as a test; `simrenamed` is the empty
+account left to use as a fixture.
 
 Gmail `+` addresses reach the same inbox and count as new accounts.
 
