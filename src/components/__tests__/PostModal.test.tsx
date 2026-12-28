@@ -97,6 +97,17 @@ describe('PostModal ⋮ Menu', () => {
     expect(screen.queryByLabelText('More options')).not.toBeInTheDocument();
   });
 
+  it('puts the writing straight after the title, before the optional fields', () => {
+    render(<PostModal {...defaultProps} mode="create" post={null} />);
+    const fields = [...document.querySelectorAll('form input, form textarea, form select')];
+    const placeholders = fields.map((field) => field.getAttribute('placeholder'));
+    expect(placeholders.slice(0, 3)).toEqual([
+      "what's on ur mind 2day?",
+      'dear diary... 2day i...',
+      'name a chapter for this entry...',
+    ]);
+  });
+
   it('does not show ⋮ button when the viewer is not the owner', () => {
     render(<PostModal {...defaultProps} isOwner={false} />);
     expect(screen.queryByLabelText('More options')).not.toBeInTheDocument();

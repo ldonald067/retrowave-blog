@@ -74,10 +74,17 @@ const PAGE_STAYS = 'ur page stays private';
 const couldntCheck = (outcome: string) =>
   `couldnt check all of it rn, so ${outcome}. try again in a minute`;
 
-/** Null when the profile save may go ahead, otherwise what to tell the user. */
-export async function checkPageSave(updates: Partial<Profile>): Promise<string | null> {
+/**
+ * Null when the profile save may go ahead, otherwise what to tell the user. Ask
+ * `cancel` before saving: once it is aborted the answer means nothing.
+ */
+export async function checkPageSave(
+  updates: Partial<Profile>,
+  cancel?: AbortSignal
+): Promise<string | null> {
   const { page, error } = await readSavedPage();
   if (error !== null) return error;
+  if (cancel?.aborted) return null; // so that nothing more is sent to the AI
 
   const turningOn = updates.is_public === true && !page.is_public;
   const text = newlyPublicPageText(page, updates);
@@ -95,7 +102,8 @@ export async function checkPageSave(updates: Partial<Profile>): Promise<string |
   if (!turningOn) return null;
   return checkEntries(
     (saved, chapter) => !isChapterPrivate(saved.private_chapters, chapter),
-    PAGE_STAYS
+    PAGE_STAYS,
+    cancel
   );
 }
 

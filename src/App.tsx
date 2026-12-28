@@ -29,6 +29,7 @@ import ConfirmDialog from './components/ConfirmDialog';
 import ErrorBoundary from './components/ErrorBoundary';
 import type { Post, CreatePostInput } from './types/post';
 import type { Profile } from './types/profile';
+import type { ProfileSaveOptions } from './components/ProfileModal';
 import { useEmojiStyle, getEmojiAttribution } from './lib/emojiStyles';
 import { moderateContent } from './lib/moderation';
 import {
@@ -37,10 +38,8 @@ import {
   entryTextToCheck,
   readSavedPage,
 } from './lib/publish-check';
-import { FALLBACK_ERROR_MESSAGE, toUserMessage } from './lib/errors';
-import { withRetry } from './lib/retry';
+import { FALLBACK_ERROR_MESSAGE } from './lib/errors';
 import { SUCCESS_MESSAGES } from './lib/constants';
-import { supabase } from './lib/supabase';
 import { hideSplashScreen, hapticImpact, isNativePlatform } from './lib/capacitor';
 import { markAppReady } from './lib/splash';
 import SplashCurtain from './components/SplashCurtain';
@@ -414,6 +413,7 @@ function AppInner() {
     sessionUnreachable,
     retrySession,
     signOut,
+    verifyAge,
     updateProfile,
     refetchProfile,
     passwordRecovery,
@@ -885,6 +885,28 @@ function AppInner() {
     setChapterToPublish(null);
   };
 
+  // A different account must not find what the last one left open. The windows
+  // outlive a sign-out, so a private entry being read came up again over the next
+  // person's journal. The same person signing back in gets theirs back.
+  const [journalOwner, setJournalOwner] = useState<string | null>(null);
+  if (user && user.id !== journalOwner) {
+    setJournalOwner(user.id);
+    if (journalOwner) {
+      setShowModal(false);
+      setSelectedPost(null);
+      setPostToDelete(null);
+      setShowProfileModal(false);
+      setShowSettingsModal(false);
+      setOpenComposerAfterProfileSetup(false);
+      setChapterToPublish(null);
+      setChapterCheck(null);
+      clearAllFilters();
+    }
+  }
+  // Nor may a check begun for one account go on to save to another.
+  const userId = user?.id;
+  useEffect(() => () => chapterCheck?.abort(), [chapterCheck, userId]);
+
   // refetchChaptersAfterLeaving saves private_chapters a fetch after it was
   // called, so it reads both through refs: a closure taken while a toggle was
   // still saving would hold the list from before it, and saving that would undo
@@ -1151,9 +1173,11 @@ function AppInner() {
   );
 
   const handleSaveProfile = useCallback(
-    async (updates: Partial<Profile>) => {
-      const problem = await checkPageSave(updates);
+    async (updates: Partial<Profile>, { cancel, onWrite }: ProfileSaveOptions = {}) => {
+      const problem = await checkPageSave(updates, cancel);
+      if (cancel?.aborted) return { error: null };
       if (problem) return { error: `~ ${problem} ~` };
+      onWrite?.();
       const { error } = await updateProfile(updates);
       if (!error && needsProfileSetup) {
         setOpenComposerAfterProfileSetup(true);
@@ -1352,21 +1376,9 @@ function AppInner() {
             if (ageVerifying) return; // guard against double-submit
             setAgeVerifying(true);
             try {
-              // Set COPPA fields via RPC — direct updateProfile() is blocked
-              // by the protect_coppa_fields trigger.
-              const { error } = await withRetry(async () =>
-                supabase.rpc('set_age_verification', {
-                  p_birth_year: birthYear,
-                  p_tos_accepted: tosAccepted,
-                })
-              );
-              if (error) {
-                showError(`~ ${toUserMessage(error)} ~`);
-              } else {
-                // Refresh profile to pick up the new COPPA values
-                await refetchProfile();
-                success('✨ verified! welcome 2 the club ~');
-              }
+              const { error } = await verifyAge(birthYear, tosAccepted);
+              if (error) showError(`~ ${error} ~`);
+              else success('✨ verified! welcome 2 the club ~');
             } finally {
               setAgeVerifying(false);
             }

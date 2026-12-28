@@ -242,7 +242,34 @@ describe('PublicProfileView', () => {
     expect(retry).toHaveBeenCalledOnce();
   });
 
-  it('offers "browse home" only to someone signed in, since signed out it is the sign-up form', () => {
+  it('has a way home from a page that will not load, since the app has no back button', () => {
+    vi.mocked(usePublicProfile).mockReturnValue({
+      data: null,
+      loading: false,
+      notFound: false,
+      error: 'Network error. Please check your connection.',
+      retry: vi.fn(),
+    });
+    const onSignUp = vi.fn();
+    const onGoHome = vi.fn();
+    const view = (isAuthenticated: boolean) => (
+      <PublicProfileView
+        username="jane"
+        isAuthenticated={isAuthenticated}
+        onSignUp={onSignUp}
+        onGoHome={onGoHome}
+      />
+    );
+    const { rerender } = render(view(true));
+    fireEvent.click(screen.getByRole('button', { name: /go home/i }));
+    expect(onGoHome).toHaveBeenCalledOnce();
+
+    rerender(view(false));
+    fireEvent.click(screen.getByRole('button', { name: /start ur own journal/i }));
+    expect(onSignUp).toHaveBeenCalledOnce();
+  });
+
+  it('offers the way home to someone signed in, and a journal only to someone without one', () => {
     vi.mocked(usePublicProfile).mockReturnValue({
       data: publicData,
       loading: false,
@@ -250,21 +277,26 @@ describe('PublicProfileView', () => {
       error: null,
       retry: vi.fn(),
     });
+    const onGoHome = vi.fn();
     const view = (isAuthenticated: boolean) => (
       <PublicProfileView
         username="jane"
         isAuthenticated={isAuthenticated}
         onSignUp={vi.fn()}
-        onGoHome={vi.fn()}
+        onGoHome={onGoHome}
       />
     );
 
     const { rerender } = render(view(false));
-    expect(screen.queryByRole('button', { name: /browse home/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /go home/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /start ur own journal/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /start ur journal/i })).toBeInTheDocument();
 
     rerender(view(true));
-    expect(screen.getByRole('button', { name: /browse home/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /start ur/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/want ur own journal/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /go home/i }));
+    expect(onGoHome).toHaveBeenCalledOnce();
   });
 
   it("shows an entry's mood and opens its YouTube song in the in-app browser", async () => {

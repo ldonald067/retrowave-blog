@@ -22,6 +22,8 @@ const { db } = vi.hoisted(() => ({
     /** What happens to a write: 'lost' saves it and never answers, 'dropped' does neither. */
     writes: 'ok',
     inserts: 0,
+    /** Set to hold back the next older page until it is called. */
+    olderPage: null as Promise<void> | null,
   },
 }));
 
@@ -72,7 +74,12 @@ vi.mock('../../lib/supabase', () => {
     };
     return query;
   };
-  const rpc = () => Promise.resolve({ data: newestFirst(db.rows), error: null });
+  const rpc = async (_: string, args: { p_cursor: string | null; p_limit: number }) => {
+    const { p_cursor: cursor, p_limit: limit } = args;
+    const data = newestFirst(db.rows).filter((row) => !cursor || row.created_at < cursor);
+    if (cursor) await db.olderPage;
+    return { data: data.slice(0, limit), error: null };
+  };
   return { supabase: { from, rpc } };
 });
 vi.mock('../../lib/auth-guard', () => ({
@@ -89,13 +96,13 @@ const old: Row = {
 const texts = () => db.rows.map((row) => `${row.title}: ${row.content}`);
 
 beforeEach(() => {
-  Object.assign(db, { rows: [{ ...old }], writes: 'ok', inserts: 0 });
+  Object.assign(db, { rows: [{ ...old }], writes: 'ok', inserts: 0, olderPage: null });
 });
 afterEach(() => void vi.useRealTimers());
 
 async function openJournal() {
   const { result } = renderHook(() => usePosts('me'));
-  await waitFor(() => expect(result.current.posts).toHaveLength(1));
+  await waitFor(() => expect(result.current.posts).not.toHaveLength(0));
   vi.useFakeTimers();
   return result;
 }
@@ -125,6 +132,64 @@ it('gives up after 15 seconds, and trying again posts a lost answer only once', 
     'one, fixed',
     'good morning',
   ]);
+});
+
+it('still posts it once when the second answer is lost too', async () => {
+  const journal = await openJournal();
+  db.writes = 'lost';
+  await save(journal, { title: 'hi', content: 'one' });
+  await save(journal, { title: 'hi', content: 'two' });
+  expect(texts()).toEqual(['monday: good morning', 'hi: two']);
+
+  db.writes = 'ok';
+  expect(await save(journal, { title: 'hi', content: 'three' })).toBeNull();
+  expect(texts()).toEqual(['monday: good morning', 'hi: three']);
+  expect(db.inserts).toBe(1);
+});
+
+it('posts it again if the one that landed has been deleted since', async () => {
+  const journal = await openJournal();
+  db.writes = 'lost';
+  await save(journal, { title: 'hi', content: 'one' });
+  await save(journal, { title: 'hi', content: 'two' });
+  db.rows.pop();
+
+  db.writes = 'ok';
+  expect(await save(journal, { title: 'hi', content: 'two' })).toBeNull();
+  expect(texts()).toEqual(['monday: good morning', 'hi: two']);
+});
+
+it('leaves the older pages alone when the composer closes, one still loading included', async () => {
+  db.rows = Array.from({ length: 70 }, (_, n) => ({
+    ...old,
+    id: `old-${n}`,
+    title: `entry ${n}`,
+    created_at: new Date(Date.UTC(2026, 0, 1 + n)).toISOString(),
+  }));
+  const journal = await openJournal();
+  const loadMore = () => act(async () => void (await journal.current.loadMore()));
+  await loadMore();
+  expect(journal.current.posts).toHaveLength(40);
+
+  let arrive!: () => void;
+  db.olderPage = new Promise((resolve) => (arrive = resolve));
+  let older!: Promise<void>;
+  act(() => void (older = journal.current.loadMore()));
+
+  db.writes = 'lost';
+  await save(journal, { title: 'hi', content: 'one' });
+  await act(async () => {
+    journal.current.composerClosed();
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  await act(async () => {
+    arrive();
+    await older;
+  });
+  await loadMore();
+
+  const titles = journal.current.posts.map(({ title }) => title);
+  expect(titles).toEqual(['hi', ...Array.from({ length: 70 }, (_, n) => `entry ${69 - n}`)]);
 });
 
 it('posts it on the second try when the first never arrived', async () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { useAuth } from '../hooks/useAuth';
 import type { usePosts } from '../hooks/usePosts';
@@ -74,6 +74,7 @@ function setAuth(overrides: Partial<ReturnType<typeof useAuth>> = {}) {
     sessionUnreachable: false,
     retrySession: vi.fn(),
     signOut: vi.fn().mockResolvedValue({ error: null }),
+    verifyAge: vi.fn().mockResolvedValue({ error: null }),
     updateProfile: vi.fn().mockResolvedValue({ error: null }),
     refetchProfile: vi.fn().mockResolvedValue(undefined),
     passwordRecovery: false,
@@ -198,6 +199,65 @@ describe('App', () => {
     setFeed({ posts: [{ ...post, mood: null }] });
     rerender(<App />);
     expect(savedMood()).toBe('');
+  });
+
+  describe('when a different account signs in', () => {
+    const other = { ...profile, id: 'user-2', username: 'sam', display_name: 'Sam' };
+    const user = (id: string) => ({ id, email: `${id}@example.com`, user_metadata: {} }) as never;
+
+    /** Jane is reading a private entry when her session ends, and `next` signs in. */
+    async function readThenSignIn(next: Profile) {
+      // The feed only draws the entries that fit, and jsdom gives it no height.
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(800);
+      setFeed({ posts: [{ ...post, is_private: true, content: 'my secret', chapter: 'Therapy' }] });
+      server.chapters = [{ chapter: 'Therapy', post_count: 1 }];
+      const { rerender } = render(<App />);
+      fireEvent.click(screen.getAllByRole('button', { name: /chapter: Therapy/ })[0]!);
+      fireEvent.click(screen.getByText('first entry'));
+      expect(await screen.findByRole('dialog', {}, { timeout: 5000 })).toBeInTheDocument();
+
+      setAuth({ user: null, profile: null });
+      setFeed();
+      rerender(<App />);
+      setAuth({ user: user(next.id), profile: next });
+      setFeed({ posts: [{ ...post, user_id: next.id, title: 'their own' }] });
+      server.chapters = [];
+      rerender(<App />);
+      await act(async () => {});
+    }
+
+    afterEach(() => void vi.restoreAllMocks());
+
+    it('shows them nothing the last one left open', async () => {
+      await readThenSignIn(other);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.queryByText(/my secret|Therapy/)).not.toBeInTheDocument();
+      expect(screen.getByText('their own')).toBeInTheDocument();
+    });
+
+    it('gives the same person their entry back', async () => {
+      await readThenSignIn(profile);
+      expect(await screen.findByText('my secret')).toBeInTheDocument();
+    });
+  });
+
+  it('welcomes nobody past the age check until it is saved', async () => {
+    const verifyAge = vi.fn().mockResolvedValue({ error: 'Network error.' });
+    setAuth({ profile: { ...profile, age_verified: false }, verifyAge });
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText(/birth year/), { target: { value: '2000' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    const buttons = screen.getAllByRole('button');
+    const enter = buttons[buttons.length - 1]!;
+
+    fireEvent.click(enter);
+    expect(await screen.findByText('~ Network error. ~')).toBeInTheDocument();
+    expect(screen.queryByText(/verified!/)).not.toBeInTheDocument();
+
+    verifyAge.mockResolvedValue({ error: null });
+    fireEvent.click(enter);
+    expect(await screen.findByText(/verified!/)).toBeInTheDocument();
+    expect(verifyAge).toHaveBeenLastCalledWith(2000, true);
   });
 
   describe('chapter privacy', () => {

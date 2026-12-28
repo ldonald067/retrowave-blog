@@ -831,6 +831,180 @@ export default function PostModal({
                     </p>
                   </div>
 
+                  {/* The writing comes straight after the title. It used to be last,
+                      below five optional fields, so a phone opened a new entry
+                      with the box to write in off the bottom of the screen. */}
+                  {loadingFullContent && (
+                    <div
+                      className="xanga-box p-2 text-center"
+                      style={{ borderColor: 'var(--accent-primary)' }}
+                    >
+                      <p
+                        className="text-xs"
+                        style={{ color: 'var(--text-muted)', fontFamily: 'var(--title-font)' }}
+                      >
+                        loading full entry content...
+                      </p>
+                    </div>
+                  )}
+
+                  {fullContentError && (
+                    <div
+                      className="xanga-box p-3 text-center"
+                      style={{ borderColor: 'var(--accent-primary)' }}
+                      role="alert"
+                    >
+                      <p
+                        className="text-xs mb-2"
+                        style={{ color: 'var(--text-body)', fontFamily: 'var(--title-font)' }}
+                      >
+                        ⚠️ couldn't load ur full entry... editing now could cut it short. try again
+                        b4 saving!
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFullContentError(false);
+                          setFullContentReloadKey((k) => k + 1);
+                        }}
+                        className="xanga-button text-xs py-1.5 px-3"
+                      >
+                        ~ retry ~
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Content */}
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-1">
+                      <label
+                        htmlFor="post-content"
+                        className="block text-xs title-bold"
+                        style={{ color: 'var(--text-title)' }}
+                      >
+                        ur thoughts: * (markdown supported)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowPreview(!showPreview)}
+                        className="xanga-link text-xs whitespace-nowrap flex-shrink-0"
+                      >
+                        {showPreview ? '~ edit ~' : '~ preview ~'}
+                      </button>
+                    </div>
+
+                    <AnimatePresence mode="wait">
+                      {showPreview ? (
+                        <motion.div
+                          key="preview"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.15 }}
+                          className="xanga-box p-0 min-h-[200px] sm:min-h-[250px] overflow-hidden"
+                        >
+                          <div
+                            className="p-3 border-b-2 border-dotted"
+                            style={{
+                              background:
+                                'linear-gradient(to right, var(--header-gradient-from), var(--header-gradient-via), var(--header-gradient-to))',
+                              borderColor: 'var(--border-primary)',
+                            }}
+                          >
+                            <h3 className="xanga-title text-lg sm:text-xl">
+                              {title || 'ur title here'}
+                            </h3>
+                          </div>
+
+                          <div className="p-3 sm:p-4">
+                            {mood && (
+                              <div
+                                className="mb-3 pb-3 border-b border-dotted"
+                                style={{ borderColor: 'var(--border-primary)' }}
+                              >
+                                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                                  current mood:{' '}
+                                </span>
+                                <span className="text-sm">{mood}</span>
+                              </div>
+                            )}
+
+                            {music && (
+                              <div
+                                className="xanga-box p-2 mb-3"
+                                style={{ borderColor: 'var(--accent-secondary)' }}
+                              >
+                                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                                  🎵 currently listening 2:{' '}
+                                </span>
+                                <span
+                                  className="text-xs italic"
+                                  style={{ color: 'var(--accent-secondary)' }}
+                                >
+                                  {music}
+                                </span>
+                              </div>
+                            )}
+
+                            <MarkdownContent
+                              className="prose prose-sm max-w-none"
+                              style={{ color: 'var(--text-body)' }}
+                            >
+                              {content || '_start typing 2 see ur post preview..._'}
+                            </MarkdownContent>
+                          </div>
+
+                          <div
+                            className="px-3 sm:px-4 py-2 border-t border-dotted text-xs"
+                            style={{
+                              backgroundColor:
+                                'color-mix(in srgb, var(--bg-primary) 50%, var(--card-bg))',
+                              borderColor: 'var(--border-primary)',
+                              color: 'var(--text-muted)',
+                            }}
+                          >
+                            {author && (
+                              <span
+                                className="title-bold"
+                                style={{
+                                  color: 'var(--accent-primary)',
+                                }}
+                              >
+                                ~ {author}
+                              </span>
+                            )}
+                          </div>
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="editor"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.15 }}
+                        >
+                          <Textarea
+                            id="post-content"
+                            value={content}
+                            error={fieldErrors.content}
+                            onChange={(e) => {
+                              setContent(e.target.value);
+                              if (fieldErrors.content) {
+                                setFieldErrors((f) => ({ ...f, content: undefined }));
+                              }
+                            }}
+                            className="h-[200px] sm:h-[250px]"
+                            placeholder="dear diary... 2day i..."
+                            required
+                            maxLength={50000}
+                            charCount={{ current: content.length, max: 50000 }}
+                            hint="use **bold**, *italic*, or [links](url) 4 formatting"
+                          />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
                   {/* Chapter (optional) */}
                   <div className="relative">
                     <Input
@@ -970,177 +1144,6 @@ export default function PostModal({
                       tip: paste a youtube link 2 share the song!
                     </p>
                   </div>
-
-                  {loadingFullContent && (
-                    <div
-                      className="xanga-box p-2 text-center"
-                      style={{ borderColor: 'var(--accent-primary)' }}
-                    >
-                      <p
-                        className="text-xs"
-                        style={{ color: 'var(--text-muted)', fontFamily: 'var(--title-font)' }}
-                      >
-                        loading full entry content...
-                      </p>
-                    </div>
-                  )}
-
-                  {fullContentError && (
-                    <div
-                      className="xanga-box p-3 text-center"
-                      style={{ borderColor: 'var(--accent-primary)' }}
-                      role="alert"
-                    >
-                      <p
-                        className="text-xs mb-2"
-                        style={{ color: 'var(--text-body)', fontFamily: 'var(--title-font)' }}
-                      >
-                        ⚠️ couldn't load ur full entry... editing now could cut it short. try again
-                        b4 saving!
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFullContentError(false);
-                          setFullContentReloadKey((k) => k + 1);
-                        }}
-                        className="xanga-button text-xs py-1.5 px-3"
-                      >
-                        ~ retry ~
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Content */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label
-                        htmlFor="post-content"
-                        className="block text-xs title-bold"
-                        style={{ color: 'var(--text-title)' }}
-                      >
-                        ur thoughts: * (markdown supported)
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setShowPreview(!showPreview)}
-                        className="xanga-link text-xs"
-                      >
-                        {showPreview ? '~ edit ~' : '~ preview ~'}
-                      </button>
-                    </div>
-
-                    <AnimatePresence mode="wait">
-                      {showPreview ? (
-                        <motion.div
-                          key="preview"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.15 }}
-                          className="xanga-box p-0 min-h-[200px] sm:min-h-[250px] overflow-hidden"
-                        >
-                          <div
-                            className="p-3 border-b-2 border-dotted"
-                            style={{
-                              background:
-                                'linear-gradient(to right, var(--header-gradient-from), var(--header-gradient-via), var(--header-gradient-to))',
-                              borderColor: 'var(--border-primary)',
-                            }}
-                          >
-                            <h3 className="xanga-title text-lg sm:text-xl">
-                              {title || 'ur title here'}
-                            </h3>
-                          </div>
-
-                          <div className="p-3 sm:p-4">
-                            {mood && (
-                              <div
-                                className="mb-3 pb-3 border-b border-dotted"
-                                style={{ borderColor: 'var(--border-primary)' }}
-                              >
-                                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                                  current mood:{' '}
-                                </span>
-                                <span className="text-sm">{mood}</span>
-                              </div>
-                            )}
-
-                            {music && (
-                              <div
-                                className="xanga-box p-2 mb-3"
-                                style={{ borderColor: 'var(--accent-secondary)' }}
-                              >
-                                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                                  🎵 currently listening 2:{' '}
-                                </span>
-                                <span
-                                  className="text-xs italic"
-                                  style={{ color: 'var(--accent-secondary)' }}
-                                >
-                                  {music}
-                                </span>
-                              </div>
-                            )}
-
-                            <MarkdownContent
-                              className="prose prose-sm max-w-none"
-                              style={{ color: 'var(--text-body)' }}
-                            >
-                              {content || '_start typing 2 see ur post preview..._'}
-                            </MarkdownContent>
-                          </div>
-
-                          <div
-                            className="px-3 sm:px-4 py-2 border-t border-dotted text-xs"
-                            style={{
-                              backgroundColor:
-                                'color-mix(in srgb, var(--bg-primary) 50%, var(--card-bg))',
-                              borderColor: 'var(--border-primary)',
-                              color: 'var(--text-muted)',
-                            }}
-                          >
-                            {author && (
-                              <span
-                                className="title-bold"
-                                style={{
-                                  color: 'var(--accent-primary)',
-                                }}
-                              >
-                                ~ {author}
-                              </span>
-                            )}
-                          </div>
-                        </motion.div>
-                      ) : (
-                        <motion.div
-                          key="editor"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.15 }}
-                        >
-                          <Textarea
-                            id="post-content"
-                            value={content}
-                            error={fieldErrors.content}
-                            onChange={(e) => {
-                              setContent(e.target.value);
-                              if (fieldErrors.content) {
-                                setFieldErrors((f) => ({ ...f, content: undefined }));
-                              }
-                            }}
-                            className="h-[200px] sm:h-[250px]"
-                            placeholder="dear diary... 2day i..."
-                            required
-                            maxLength={50000}
-                            charCount={{ current: content.length, max: 50000 }}
-                            hint="use **bold**, *italic*, or [links](url) 4 formatting"
-                          />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
                 </form>
               </fieldset>
             )}
@@ -1154,18 +1157,18 @@ export default function PostModal({
                   mode and take footer height for nothing. */}
               {mode === 'create' && (
                 <span
-                  className="text-xs text-center"
+                  className="tuck-while-typing text-xs text-center"
                   style={{ color: 'var(--text-muted)' }}
                   aria-live="polite"
                 >
                   {draftStatusText}
                 </span>
               )}
-              {/* cancel + save, centred as a pair. flex-wrap because at max
-                  Dynamic Type on a 375pt phone the pair is wider than the
-                  panel, and without wrapping both buttons were clipped at the
-                  edges; they now stack instead. */}
-              <div className="flex flex-wrap w-full justify-center gap-x-4 gap-y-2">
+              {/* cancel + save, centred as a pair. .editor-actions keeps them on
+                  one row at max Dynamic Type on a 375pt phone. flex-wrap stays
+                  for a label too long even for that: without it both buttons
+                  were clipped at the panel's edges. */}
+              <div className="editor-actions flex flex-wrap w-full justify-center gap-x-4 gap-y-2">
                 <motion.button
                   whileHover={{ y: -2, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
                   whileTap={{ scale: 0.97 }}
@@ -1180,7 +1183,9 @@ export default function PostModal({
                   disabled={saving || loadingFullContent || fullContentError}
                   className="xanga-button flex items-center gap-2 text-sm min-h-[44px] whitespace-nowrap flex-shrink-0"
                 >
-                  <Pepicon name="floppyDisk" size={14} />
+                  <span className="title-flourish flex">
+                    <Pepicon name="floppyDisk" size={14} />
+                  </span>
                   <span>{submitButtonText}</span>
                 </button>
               </div>

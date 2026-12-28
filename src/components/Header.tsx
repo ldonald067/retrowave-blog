@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { X } from 'lucide-react';
 import type { Profile } from '../types/profile';
 import { Pepicon, Windows95Notepad } from './ui';
 import { sparkleBurst } from '../lib/celebrations';
@@ -27,6 +28,8 @@ export default function Header({
   const [statusSaved, setStatusSaved] = useState(false);
   const [statusSaving, setStatusSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  /** What the last failed save sent. Leaving the box must not send it again. */
+  const failedStatusRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (editingStatus && inputRef.current) {
@@ -46,6 +49,7 @@ export default function Header({
 
   const startEditing = () => {
     setDraftStatus(currentStatus);
+    failedStatusRef.current = null;
     setEditingStatus(true);
   };
 
@@ -60,6 +64,7 @@ export default function Header({
     setStatusSaving(true);
     const { error } = (await onSaveStatus?.(trimmed || null)) ?? { error: null };
     if (error) {
+      failedStatusRef.current = trimmed;
       setStatusSaving(false);
       return;
     }
@@ -179,7 +184,10 @@ export default function Header({
           >
             status:
           </span>
-          <AnimatePresence mode="wait">
+          {/* popLayout, not wait: the box has to be there in the same moment as
+              the tap for the focus effect to find it, and Safari only opens the
+              keyboard from inside a tap. */}
+          <AnimatePresence mode="popLayout">
             {editingStatus ? (
               <motion.div
                 key="input"
@@ -187,7 +195,7 @@ export default function Header({
                 animate={{ opacity: 1, width: 'auto' }}
                 exit={{ opacity: 0, width: 0 }}
                 transition={{ duration: 0.15 }}
-                className="flex-1 min-w-0"
+                className="flex-1 min-w-0 flex items-center"
               >
                 <input
                   ref={inputRef}
@@ -202,11 +210,27 @@ export default function Header({
                     if (e.key === 'Enter') void saveStatus();
                     if (e.key === 'Escape') cancelEdit();
                   }}
-                  onBlur={() => void saveStatus()}
+                  onBlur={() => {
+                    if (draftStatus.trim() !== failedStatusRef.current) void saveStatus();
+                  }}
                   maxLength={100}
                   placeholder="what's on ur mind..."
                   aria-label="Set your status message"
                 />
+                {/* A phone has no Escape key, so without this a status that was
+                    refused could not be left alone. */}
+                <button
+                  type="button"
+                  // Keeps the focus in the box, because losing it saves.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={cancelEdit}
+                  disabled={statusSaving}
+                  className="icon-btn-hover rounded-full transition min-h-[44px] min-w-[44px] flex flex-shrink-0 items-center justify-center disabled:opacity-40"
+                  style={{ color: 'var(--text-title)' }}
+                  aria-label="Cancel editing your status"
+                >
+                  <X size={16} />
+                </button>
               </motion.div>
             ) : (
               <motion.button

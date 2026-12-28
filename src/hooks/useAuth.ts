@@ -21,6 +21,16 @@ function sameProfile(loaded: Profile | null, fetched: Profile): boolean {
   return loaded !== null && JSON.stringify(loaded) === JSON.stringify(fetched);
 }
 
+/** Whether a profile row already holds everything a save asked for. */
+function holds(saved: Profile | null, updates: Partial<Profile>): boolean {
+  if (!saved) return false;
+  return (Object.keys(updates) as (keyof Profile)[]).every(
+    (field) => JSON.stringify(saved[field] ?? null) === JSON.stringify(updates[field] ?? null)
+  );
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 interface UseAuthReturn {
   user: User | null;
   profile: Profile | null;
@@ -36,6 +46,8 @@ interface UseAuthReturn {
   signOut: (options?: {
     scope?: 'global' | 'local';
   }) => Promise<{ error: string | null; offline?: boolean }>;
+  /** Records the age check. The loaded profile passes it at once, with nothing to reload. */
+  verifyAge: (birthYear: number, tosAccepted: boolean) => Promise<{ error: string | null }>;
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: string | null }>;
   refetchProfile: () => Promise<void>;
   /** True while a recovery link is awaiting a new password. */
@@ -56,6 +68,11 @@ interface UseAuthReturn {
  * unreachable token refresh for up to 30s, and does it twice at launch.
  */
 const SESSION_WAIT_MS = 4000;
+
+/** How long a save that got no answer waits to hear whether it was saved after all. */
+const REREAD_LIMIT_MS = 5000;
+/** When it asks again after that, in the background. */
+const REREAD_WAITS_MS = [5000, 15_000, 30_000, 60_000];
 
 export function useAuth(): UseAuthReturn {
   const [user, setUser] = useState<User | null>(null);
@@ -96,8 +113,12 @@ export function useAuth(): UseAuthReturn {
     setProfile(nextProfile);
   };
 
-  const fetchProfile = async (userId: string, options: { force?: boolean } = {}): Promise<void> => {
-    if (fetchingProfileFor.current === userId) return;
+  /** True once the loaded profile is the one the server has. */
+  const fetchProfile = async (
+    userId: string,
+    options: { force?: boolean } = {}
+  ): Promise<boolean> => {
+    if (fetchingProfileFor.current === userId) return false;
 
     const now = Date.now();
     if (
@@ -106,7 +127,7 @@ export function useAuth(): UseAuthReturn {
       now - lastFetchRef.current.time < FETCH_COOLDOWN_MS &&
       profileIdRef.current === userId
     ) {
-      return;
+      return true;
     }
 
     lastFetchRef.current = { userId, time: now };
@@ -117,19 +138,19 @@ export function useAuth(): UseAuthReturn {
         supabase.from('profiles').select('*').retry(false).eq('id', userId).single()
       );
 
-      if (activeAuthUserIdRef.current !== userId) return;
+      if (activeAuthUserIdRef.current !== userId) return false;
 
       if (error) {
         const err = error as { code?: string };
         if (err.code === 'PGRST116') {
           const newProfile = await createProfileForUser(userId);
-          if (activeAuthUserIdRef.current !== userId) return;
+          if (activeAuthUserIdRef.current !== userId) return false;
           if (newProfile) {
             setProfileState(newProfile);
             setProfileError(null);
             applyTheme(newProfile.theme ?? DEFAULT_THEME);
           }
-          return;
+          return newProfile !== null;
         }
         throw error;
       }
@@ -141,17 +162,19 @@ export function useAuth(): UseAuthReturn {
       // must change nothing: a new object made ProfileModal re-sync every field
       // (wiping unsaved edits), and re-applying the saved theme undid the live
       // preview in the editor and in first-run setup (finding 80).
-      if (sameProfile(profileRef.current, profileData)) return;
+      if (sameProfile(profileRef.current, profileData)) return true;
       setProfileState(profileData);
       applyTheme(profileData.theme ?? DEFAULT_THEME);
+      return true;
     } catch (err) {
-      if (activeAuthUserIdRef.current !== userId) return;
+      if (activeAuthUserIdRef.current !== userId) return false;
       console.error('Error fetching profile:', toUserMessage(err));
       // This also runs on every return to the app, so one dropped request must
       // not throw away the profile already on screen: the editor then opened
       // blank and saved the blanks (finding 144).
-      if (profileIdRef.current === userId) return;
+      if (profileIdRef.current === userId) return false;
       setProfileError('~ couldnt load ur profile :( ~');
+      return false;
     } finally {
       if (fetchingProfileFor.current === userId) {
         fetchingProfileFor.current = null;
@@ -388,11 +411,32 @@ export function useAuth(): UseAuthReturn {
     }
   };
 
+  /**
+   * Reads the profile again after a save that got no answer, which may have been
+   * saved all the same: a page could be online while the app said it was private.
+   * The connection that lost the answer often loses this too, so it goes on asking
+   * in the background. True if the server answered in time.
+   */
+  const rereadProfile = (userId: string): Promise<boolean> => {
+    const answered = fetchProfile(userId, { force: true });
+    void answered.then(async (ok) => {
+      for (const ms of REREAD_WAITS_MS) {
+        if (ok) return;
+        await wait(ms);
+        if (activeAuthUserIdRef.current !== userId) return;
+        ok = await fetchProfile(userId, { force: true });
+      }
+    });
+    return Promise.race([answered, wait(REREAD_LIMIT_MS).then(() => false)]);
+  };
+
   const updateProfile = async (updates: Partial<Profile>): Promise<{ error: string | null }> => {
+    let userId: string | null = null;
     try {
       const auth = await requireAuth();
       if (auth.error) return { error: auth.error };
       const currentUser = auth.user!;
+      userId = currentUser.id;
 
       const firstError = firstValidationError(validateProfileInput(updates));
       if (firstError) return { error: firstError };
@@ -424,6 +468,46 @@ export function useAuth(): UseAuthReturn {
       if ('username' in updates && (err as { code?: string })?.code === '23505') {
         return { error: 'That username is taken. Try another one.' };
       }
+      // A refusal carries a code. Without one there was no answer.
+      if (userId && !(err as { code?: string })?.code) {
+        if (!(await rereadProfile(userId))) {
+          return { error: 'couldnt tell if that saved, so check it again in a minute' };
+        }
+        if (holds(profileRef.current, updates)) return { error: null };
+      }
+      return { error: toUserMessage(err) };
+    }
+  };
+
+  const verifyAge = async (
+    birthYear: number,
+    tosAccepted: boolean
+  ): Promise<{ error: string | null }> => {
+    try {
+      const auth = await requireAuth();
+      if (auth.error) return { error: auth.error };
+
+      // An RPC, because the protect_coppa_fields trigger refuses a direct update.
+      const { error } = await withRetry(async () =>
+        supabase.rpc('set_age_verification', {
+          p_birth_year: birthYear,
+          p_tos_accepted: tosAccepted,
+        })
+      );
+      if (error) throw error;
+
+      // What it just saved. Reading the profile again could fail, which said
+      // "verified!" and left the person at the age check.
+      if (profileRef.current?.id === auth.user!.id) {
+        setProfileState({
+          ...profileRef.current,
+          age_verified: true,
+          tos_accepted: tosAccepted,
+          birth_year: birthYear,
+        });
+      }
+      return { error: null };
+    } catch (err) {
       return { error: toUserMessage(err) };
     }
   };
@@ -442,6 +526,7 @@ export function useAuth(): UseAuthReturn {
     sessionUnreachable,
     retrySession,
     signOut,
+    verifyAge,
     updateProfile,
     refetchProfile,
     passwordRecovery,

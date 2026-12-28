@@ -107,6 +107,26 @@ function setKeyboardInset(height = 0): void {
   document.body.classList.toggle('keyboard-open', height > 0);
 }
 
+/**
+ * Bring the box being typed in back into view once the keyboard has taken its
+ * share of the screen.
+ *
+ * `--typing-room` caps a textarea to what is left of the form around it. A box
+ * taller than that kept its lower lines under the editor's buttons, and iOS does
+ * not scroll them out: on an iPhone SE the words being typed were not on screen.
+ */
+function revealFocusedField(): void {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLElement)) return;
+
+  let form = field.parentElement;
+  while (form && !/auto|scroll/.test(getComputedStyle(form).overflowY)) form = form.parentElement;
+  if (form) {
+    document.documentElement.style.setProperty('--typing-room', `${form.clientHeight - 16}px`);
+  }
+  field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
 export function initCapacitor(): void {
   if (!isNative) return;
 
@@ -131,11 +151,7 @@ export function initCapacitor(): void {
   void requiredNative('keyboardWillShow', async () => {
     await Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => {
       setKeyboardInset(keyboardHeight);
-      window.setTimeout(() => {
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        }
-      }, 60);
+      window.setTimeout(revealFocusedField, 60);
     });
   });
 

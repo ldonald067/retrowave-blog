@@ -236,9 +236,28 @@ body::before {
    `npm run dev`. Only the simulator or a device can show this rule is right. */
 
 /* Modal bodies: the panel already excludes the keyboard, so this is scroll
-   margin only — no inset. */
+   margin only — no inset. Keep it small: at 5rem it was more than the whole
+   body an iPhone SE has left above the keyboard, so centring a box in what
+   remained put it off screen. */
 .keyboard-safe-scroll {
-  scroll-padding-bottom: 5rem;
+  scroll-padding-block: 0.5rem;
+}
+
+/* See revealFocusedField in lib/capacitor.ts, which measures the room. */
+.keyboard-open .keyboard-safe-scroll textarea {
+  max-height: var(--typing-room);
+}
+
+/* A short phone, or enlarged text, leaves an editor a few lines above the
+   keyboard. These step aside until it closes, so the form gets the room. */
+@media (max-height: 700px) {
+  .keyboard-open .tuck-while-typing {
+    display: none;
+  }
+}
+
+[data-text-scaled] .keyboard-open .tuck-while-typing {
+  display: none;
 }
 
 /* Full-screen flows (no modal panel): this scroller owns the compensation. */
@@ -613,6 +632,17 @@ body::before {
    title onto a second line, and a lone trailing ✨ reads as a mistake. */
 [data-text-scaled] .title-flourish {
   display: none;
+}
+
+/* Cancel and save under an editor. Enlarged, they fit a 375pt phone side by side
+   only with the spare space taken out. Stacked, the second row came out of the
+   few lines left for writing above the keyboard. */
+[data-text-scaled] .editor-actions {
+  column-gap: 0.5rem;
+}
+
+[data-text-scaled] .editor-actions .xanga-button-ghost {
+  padding-inline: 0.75rem;
 }
 
 /* A two-column row has a text column narrow enough to fight the words once they

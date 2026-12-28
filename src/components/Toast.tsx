@@ -43,11 +43,15 @@ export default function Toast({
   //
   // The wrapper also takes `px-4` and the pill a max-width, so a long message
   // wraps inside the viewport instead of reaching the edges.
+  //
+  // The keyboard's height counts too: a status refused with the keyboard up put
+  // its message behind the keys. max(), because that height already covers the
+  // safe area.
   return (
     <div
       className="fixed inset-x-0 z-[100] flex justify-center px-4 pointer-events-none"
       style={{
-        bottom: `max(calc(var(--toast-bottom-base) + ${index * 2.75}rem), calc(env(safe-area-inset-bottom) + var(--toast-bottom-base) + ${index * 2.75}rem))`,
+        bottom: `calc(max(var(--safe-area-bottom), var(--keyboard-inset)) + var(--toast-bottom-base) + ${index * 2.75}rem)`,
       }}
     >
       <motion.div

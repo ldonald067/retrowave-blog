@@ -120,13 +120,15 @@ export function ModalFooter({ children, className }: ModalFooterProps) {
 interface ModalCloseButtonProps {
   onClick: () => void;
   label?: string;
+  disabled?: boolean;
 }
 
-export function ModalCloseButton({ onClick, label = 'Close' }: ModalCloseButtonProps) {
+export function ModalCloseButton({ onClick, label = 'Close', disabled }: ModalCloseButtonProps) {
   return (
     <button
       onClick={onClick}
-      className="icon-btn-hover p-2 rounded-full transition min-h-[44px] min-w-[44px] flex items-center justify-center"
+      disabled={disabled}
+      className="icon-btn-hover p-2 rounded-full transition min-h-[44px] min-w-[44px] flex items-center justify-center disabled:opacity-40"
       // --text-title, not --text-muted: no grey controls (gotchas). It matches
       // the modal title beside it, and it is the one non-grey token that clears
       // the 3:1 icon bar across the whole header gradient in all eight themes —

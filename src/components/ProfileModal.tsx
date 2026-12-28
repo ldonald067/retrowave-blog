@@ -97,10 +97,20 @@ function ProfileSectionPanel({
   );
 }
 
+export interface ProfileSaveOptions {
+  /** Aborted when the editor closes during the checks: nothing may be saved after that. */
+  cancel?: AbortSignal;
+  /** Called when the checks are done and the save itself begins. */
+  onWrite?: () => void;
+}
+
 interface ProfileModalProps {
   profile: Profile;
   userId?: string;
-  onSave: (updates: Partial<Profile>) => Promise<{ error: string | null }>;
+  onSave: (
+    updates: Partial<Profile>,
+    options?: ProfileSaveOptions
+  ) => Promise<{ error: string | null }>;
   onClose: () => void;
   onSuccess?: (message: string) => void;
   onError?: (message: string) => void;
@@ -121,7 +131,13 @@ export default function ProfileModal({
   const [avatarUrl, setAvatarUrl] = useState('');
   const [currentMood, setCurrentMood] = useState('');
   const [currentMusic, setCurrentMusic] = useState('');
-  const [saving, setSaving] = useState(false);
+  // Turning the page on checks every entry first, which can take a minute. That
+  // part can be called off. The write after it cannot, so it locks the editor.
+  const [phase, setPhase] = useState<'checking' | 'writing' | null>(null);
+  const saving = phase !== null;
+  const checkRef = useRef<AbortController | null>(null);
+  // However the editor goes away, a switch of account included.
+  useEffect(() => () => checkRef.current?.abort(), []);
   const [errors, setErrors] = useState<{
     displayName?: string;
     username?: string;
@@ -148,22 +164,25 @@ export default function ProfileModal({
   const [unblocking, setUnblocking] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   // Keep local previews reversible until the user saves.
-  const originalThemeRef = useRef<string>(profile.theme || DEFAULT_THEME);
   const originalEmojiStyleRef = useRef<EmojiStyleId>(getEmojiStyle());
   const { toggleBlock, fetchBlockedUsers } = useBlocks();
 
   const handleCancel = useCallback(() => {
-    // Closing would not stop the save, which can be putting the page online.
-    if (saving) return;
+    // Closing would not stop the write, which can be putting the page online.
+    if (phase === 'writing') return;
+    if (phase === 'checking') {
+      checkRef.current?.abort();
+      onError?.('~ stopped, so nothing was saved ~');
+    }
     // Revert previewed theme and emoji style changes
-    applyTheme(originalThemeRef.current);
+    applyTheme(profile.theme || DEFAULT_THEME);
     setEmojiStyle(originalEmojiStyleRef.current);
     onClose();
-  }, [saving, onClose]);
+  }, [phase, profile.theme, onClose, onError]);
 
   const handleEscape = useCallback(() => {
-    if (saving || showPublishConfirm) return;
-    if (showAvatarPicker) {
+    if (showPublishConfirm) return;
+    if (showAvatarPicker && !saving) {
       setShowAvatarPicker(false);
     } else {
       handleCancel();
@@ -172,19 +191,24 @@ export default function ProfileModal({
   useFocusTrap(dialogRef, true, handleEscape);
 
   // Sync form fields from the profile — adjusted during render instead of
-  // in an effect so stale field values never paint.
+  // in an effect so stale field values never paint. A field that was edited keeps
+  // the edit: after a save that got no answer, useAuth reads the profile again in
+  // the background, and that can arrive while they are typing.
   const [prevProfile, setPrevProfile] = useState<Profile | null>(null);
   if (profile !== prevProfile) {
     setPrevProfile(profile);
-    setDisplayName(profile.display_name || '');
-    setUsername(profile.username || '');
-    setStatusMessage(profile.status_message || '');
-    setBio(profile.bio || '');
-    setAvatarUrl(profile.avatar_url || '');
-    setCurrentMood(profile.current_mood || '');
-    setCurrentMusic(profile.current_music || '');
-    setSelectedTheme(profile.theme || DEFAULT_THEME);
-    setIsPublic(profile.is_public ?? false);
+    const sync = <T,>(value: T, set: (next: T) => void, read: (from: Profile) => T) => {
+      if (!prevProfile || value === read(prevProfile)) set(read(profile));
+    };
+    sync(displayName, setDisplayName, (p) => p.display_name || '');
+    sync(username, setUsername, (p) => p.username || '');
+    sync(statusMessage, setStatusMessage, (p) => p.status_message || '');
+    sync(bio, setBio, (p) => p.bio || '');
+    sync(avatarUrl, setAvatarUrl, (p) => p.avatar_url || '');
+    sync(currentMood, setCurrentMood, (p) => p.current_mood || '');
+    sync(currentMusic, setCurrentMusic, (p) => p.current_music || '');
+    sync(selectedTheme, setSelectedTheme, (p) => p.theme || DEFAULT_THEME);
+    sync(isPublic, setIsPublic, (p) => p.is_public ?? false);
   }
 
   useEffect(() => {
@@ -252,16 +276,20 @@ export default function ProfileModal({
       return;
     }
 
-    setSaving(true);
+    const check = new AbortController();
+    checkRef.current = check;
+    setPhase('checking');
 
     if (usernameChanged) {
       const name = normalizeUsername(username);
       // null (the check failed) falls through: the unique index still guards,
       // and updateProfile turns a clash into "That username is taken."
-      if ((await isUsernameAvailable(name)) === false) {
+      const available = await isUsernameAvailable(name);
+      if (check.signal.aborted) return;
+      if (available === false) {
         setErrors((prev) => ({ ...prev, username: `~ @${name} is taken, try another ~` }));
         setActiveSection('profile');
-        setSaving(false);
+        setPhase(null);
         return;
       }
     }
@@ -291,9 +319,13 @@ export default function ProfileModal({
       updates.username = normalizeUsername(username);
     }
 
-    const { error } = await onSave(updates);
+    const { error } = await onSave(updates, {
+      cancel: check.signal,
+      onWrite: () => setPhase('writing'),
+    });
+    if (check.signal.aborted) return;
 
-    setSaving(false);
+    setPhase(null);
 
     if (error) {
       onError?.(error);
@@ -395,7 +427,7 @@ export default function ProfileModal({
           dragElastic={{ left: 0, right: 0.5 }}
           dragSnapToOrigin
           onDragEnd={(_, info) => {
-            if (info.offset.x > SWIPE_DISMISS_THRESHOLD && !saving) {
+            if (info.offset.x > SWIPE_DISMISS_THRESHOLD) {
               handleCancel();
             }
           }}
@@ -409,9 +441,11 @@ export default function ProfileModal({
               <h2 className="xanga-title text-lg sm:text-2xl flex items-center gap-2">
                 ✨ ~ edit profile ~
               </h2>
-              <ModalCloseButton onClick={handleCancel} />
+              <ModalCloseButton onClick={handleCancel} disabled={phase === 'writing'} />
             </div>
-            <p className="xanga-subtitle mt-1">~ ur pic, ur vibe & ur public page ~</p>
+            <p className="xanga-subtitle mt-1 tuck-while-typing">
+              ~ ur pic, ur vibe & ur public page ~
+            </p>
           </ModalHeader>
 
           <div
@@ -986,12 +1020,12 @@ export default function ProfileModal({
 
           <ModalFooter className="flex flex-col items-center gap-2 flex-shrink-0">
             {/* centred as a pair, matching the composer footer */}
-            <div className="flex w-full justify-center gap-4">
+            <div className="editor-actions flex w-full justify-center gap-4">
               <button
                 type="button"
                 onClick={handleCancel}
-                disabled={saving}
-                className="xanga-button-ghost px-4 py-2 text-xs title-bold min-h-[44px]"
+                disabled={phase === 'writing'}
+                className="xanga-button-ghost px-4 py-2 text-xs title-bold min-h-[44px] disabled:opacity-50"
               >
                 cancel
               </button>
@@ -1000,10 +1034,16 @@ export default function ProfileModal({
                 type="button"
                 disabled={saving}
                 onClick={handleSubmit}
-                className="xanga-button flex items-center gap-2 text-sm"
+                className="xanga-button flex items-center gap-2 text-sm whitespace-nowrap"
               >
-                <Pepicon name="floppyDisk" size={14} />
-                {saving ? 'saving...' : '~ save changes ~'}
+                <span className="title-flourish flex">
+                  <Pepicon name="floppyDisk" size={14} />
+                </span>
+                {phase === 'checking'
+                  ? 'checking...'
+                  : phase === 'writing'
+                    ? 'saving...'
+                    : '~ save changes ~'}
               </button>
             </div>
           </ModalFooter>

@@ -21,4 +21,9 @@ describe('Toast', () => {
 
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it('sits above the keyboard, which hid a refused status', () => {
+    const { container } = render(<Toast message="nope" type="error" onClose={vi.fn()} />);
+    expect(container.firstElementChild?.getAttribute('style')).toContain('--keyboard-inset');
+  });
 });

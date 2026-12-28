@@ -23,6 +23,8 @@ function normalizePost(post: Post): Post {
 
 /** A new entry that was sent and got no answer, so it may have been saved. */
 interface UnansweredEntry {
+  /** Known once a later try has found it in the journal. */
+  id?: string;
   title: string;
   content: string;
   /** The newest entry's created_at when it was sent: the server's clock, not this device's. */
@@ -299,7 +301,8 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         .retry(false)
         .abortSignal(signal);
       if (error) throw error;
-      return data.find(isSent)?.id ?? null;
+      // By id once it has been found: a second lost save may have changed its text.
+      return data.find((entry) => (sent.id ? entry.id === sent.id : isSent(entry)))?.id ?? null;
     },
     []
   );
@@ -324,6 +327,13 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
         const postData = await withTimeLimit(async (signal): Promise<Post> => {
           const landedId = await findUnanswered(user.id, post, signal);
           if (landedId) {
+            unansweredRef.current = {
+              id: landedId,
+              title: post.title,
+              content: post.content,
+              after: unansweredRef.current?.after ?? null,
+              closed: false,
+            };
             const { data, error } = await supabase
               .from('posts')
               .update(post)
@@ -383,13 +393,38 @@ export function usePosts(currentUserId: string | null): UsePostsReturn {
     [findUnanswered]
   );
 
+  /**
+   * Adds what is new at the top of the feed and leaves the rest where it is.
+   * Starting over from page one dropped the older pages, and one still loading
+   * then landed after page one with the pages between them missing.
+   */
+  const showNewest = useCallback(async (): Promise<void> => {
+    if (postsRef.current.length === 0) return fetchPage(null, false);
+    const requestedUserId = activeUserIdRef.current;
+    const { data, error } = await withRetry(async () =>
+      supabase.rpc('get_posts_with_reactions', { p_cursor: null, p_limit: PAGE_SIZE })
+    );
+    if (error) throw error;
+    if (!requestedUserId || activeUserIdRef.current !== requestedUserId) return;
+
+    const newest = ((data as Post[]) ?? []).map(normalizePost);
+    const firstListed = newest.findIndex(({ id }) => postsRef.current.some((p) => p.id === id));
+    if (firstListed < 0) return fetchPage(null, false);
+    const added = newest.slice(0, firstListed);
+    setPosts((prev) => [
+      ...added.filter(({ id }) => !prev.some((post) => post.id === id)),
+      ...prev.map((post) => newest.find(({ id }) => id === post.id) ?? post),
+    ]);
+    setTotalCount((prev) => (prev === null ? null : prev + added.length));
+  }, [fetchPage]);
+
   const composerClosed = useCallback((): void => {
     if (!unansweredRef.current || unansweredRef.current.closed) return;
     unansweredRef.current.closed = true;
-    // Quietly: with no connection the feed keeps what it shows.
     postsCache.invalidateAll();
-    fetchPage(null, false).catch(() => {});
-  }, [fetchPage]);
+    // Quietly: with no connection the feed keeps what it shows.
+    showNewest().catch(() => {});
+  }, [showNewest]);
 
   const updatePost = useCallback(
     async (

@@ -149,6 +149,18 @@ describe('saving the page', () => {
     expect(await checkPageSave({ is_public: true })).toContain('ur page stays private');
   });
 
+  it('sends no more once the editor is closed', async () => {
+    db.profile.is_public = false;
+    db.posts = [entry('loose', { chapter: null })];
+    const cancel = new AbortController();
+    invoke.mockImplementationOnce(() => {
+      cancel.abort(); // while the page's own words are being checked
+      return Promise.resolve(verdict());
+    });
+    await checkPageSave({ is_public: true }, cancel.signal);
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
   it('is not turned on with words the AI never looked at', async () => {
     db.profile.is_public = false;
     vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
