@@ -427,6 +427,21 @@ assigned.
 | 168 | LOW | Links, app-wide | `.xanga-link` set 11px and, being unlayered, beat the `text-xs` beside it at about 20 sites; the minimum is 12px | Fixed `73061dd`: 0.75rem |
 | 169 | LOW | Copy | Out of voice: "« Older Entries" / "Loading...", the block dialog, the missing and empty public pages, and "~ continue ~" on sign-up | Fixed `73061dd`: reworded. The empty public page is code-read only |
 | 170 | LOW | Public page, sidebar | The profile song was bold though names are italic; the active chapter was weight 700 without the stroke, so it read as regular on classic-xanga | Fixed `73061dd`: italic `--text-subtitle`, and `.title-bold` on the row label |
+| 171 | **HIGH** | Reliability, privacy | A profile save that got no answer was reported as failed though it may have landed, so a page could be online while the app showed it as private | Fixed `b4b9e6b`: the profile is read again and the answer comes from what is there. Seen on the 17e, mock backend |
+| 172 | MED | Reliability | Two lost answers in a row posted one entry twice: the update branch never recorded the new text | Fixed `b4b9e6b`: updated by id. Three lost saves gave one entry on the 17e |
+| 173 | MED | Public page | A page that failed to load offered only "try again", and the app has no back button | Fixed `b4b9e6b`: "~ go home ~", or "~ start ur own journal ~" signed out (tests only) |
+| 174 | MED | Edit profile | ✕, a tap outside and the swipe did nothing during the checks, which can run past 45s, and nothing said why | Fixed `b4b9e6b`: they stop the checks; only the final write locks. Seen on the 17e |
+| 175 | MED | Status box | A refused status could not be left on a phone: Escape was the only cancel, and leaving the box sent the text again | Fixed `b4b9e6b`: a ✕ button, and refused text is not sent again. Seen on the 17e |
+| 176 | MED | Feed | Closing the composer after an unanswered save could drop a batch of older entries and send a scrolled feed back to the top | Fixed `b4b9e6b`: the newest page is merged in. Place kept in a 70-entry feed on the 17e; the "load more" race by tests only |
+| 177 | LOW | Age check | It could say "verified" and stay on the age screen when the reload after it failed | Fixed `b4b9e6b`: `verifyAge`. Seen on the 17e with the reload stalled |
+| 178 | **HIGH** | Accounts | An entry left open could appear for the next account that signed in on the same phone | Fixed `b4b9e6b`: the `journalOwner` block clears windows, entry and filters. Seen on the 17e |
+| 179 | **HIGH** | Composer, edit profile | With the keyboard up the box being typed in was off screen on the SE at any text size, and on the 17e at the largest: 80pt of `scroll-padding` in a 71pt body | Fixed `b4b9e6b`: `scroll-padding` 0.5rem, and a textarea capped to the room left. Real taps on both. Left: tapping a low line of a long entry on the SE shows the cursor at the first key, not on the tap |
+| 180 | **HIGH** | Edit profile, composer | At the largest text on the SE, 26pt of edit profile and 58pt of the composer were left above the keyboard, so typed text never showed | Fixed `b4b9e6b`: 68pt and 143pt. The subtitle and draft note hide while typing, and cancel and save share a row |
+| 181 | **HIGH** | Toast | A message shown with the keyboard up sat behind it (795–850pt, keys from 543pt on the Pro Max), so a refused status gave no reason | Fixed `b4b9e6b`: `--keyboard-inset` counts. Seen on the 17e |
+| 182 | MED | Status box | The first tap opened it without the keyboard: the focus effect ran before the box was on screen | Fixed `b4b9e6b`: `mode="popLayout"`. One tap, then typing, on the 17e |
+| 183 | LOW | Public page | Signed in, its loudest button was "start ur own journal", which only went home | Fixed `b4b9e6b`: "go home" instead, and no sign-up card. Seen on the 17e, signed out on the SE |
+| 184 | LOW | Composer | The writing box was last, under five optional fields: off the bottom on the SE, a sliver on the Pro Max | Fixed `b4b9e6b`: straight after the title |
+| 185 | LOW | Largest text | "~ save changes ~" and "~ preview ~" left a lone ~ on a second line | Fixed `b4b9e6b`: no wrapping, and the disk icon yields to the words |
 
 Findings 45–153 lifted the count from 41 to 150 (numbers 40–42 unassigned).
 
