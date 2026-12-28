@@ -660,6 +660,14 @@ body::before {
   overflow-wrap: anywhere;
 }
 
+/* The blank line a writer left between paragraphs. Tailwind's reset takes every
+ * margin off, so they ran together. Not after a heading, which keeps its own
+ * smaller gap to the text it titles. `p + p` covers quotes and list items. */
+.prose > :not(h1, h2, h3, h4, h5, h6) + *,
+.prose p + p {
+  margin-top: 1em;
+}
+
 /* Reading size, for the entry detail only.
  *
  * `.prose` is 13px, which is right for a feed excerpt you are scanning past and
@@ -682,11 +690,6 @@ body::before {
  * is a <br> plus the same line break, so the <br> goes. */
 .prose-line-breaks p {
   white-space: pre-wrap;
-}
-
-/* A blank line between blocks, as the plain text had. */
-.prose-line-breaks > * + * {
-  margin-top: 1em;
 }
 
 .prose-line-breaks p br {

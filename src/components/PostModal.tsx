@@ -693,18 +693,17 @@ export default function PostModal({
                   </div>
                 )}
 
-                <div
-                  className="prose prose-reading max-w-none"
-                  style={{ color: 'var(--text-body)' }}
-                >
-                  {loadingFullContent ? (
-                    <p className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
-                      loading full entry...
-                    </p>
-                  ) : (
-                    <MarkdownContent>{fullContent ?? post?.content ?? ''}</MarkdownContent>
-                  )}
-                </div>
+                {/* `.prose` goes on the text itself: its spacing reaches direct children
+                    only, so a wrapper in between switched it off. */}
+                {loadingFullContent ? (
+                  <p className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
+                    loading full entry...
+                  </p>
+                ) : (
+                  <MarkdownContent className="prose prose-reading max-w-none">
+                    {fullContent ?? post?.content ?? ''}
+                  </MarkdownContent>
+                )}
               </div>
             ) : (
               <fieldset disabled={saving || loadingFullContent}>
