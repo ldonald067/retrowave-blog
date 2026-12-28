@@ -12,13 +12,14 @@ Last rewritten 2026-12-28. In short:
 - **The web is ahead of build 4.** The site runs `541313f` (`index-3OQ-pFcz.js`).
   Build 4 (`index-CK2fTV8H.js`) lacks every app change since `855c22c`: findings
   119–136, 139 and 144–187, and five copy lines. They ship in the next build and
-  don't hold up the resubmission.
+  don't hold up the resubmission, except maybe finding 188 (step 1).
+- **Committed, not published:** `2764b1f`, findings 188–192 (`index-SXKsz_hI.js`).
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
 - **Build 4 works against today's live site** (tried 2026-12-28, step 3 below), so
   nothing technical is left before the resubmission.
 - **One follow-up from the earlier audits** — step 4 below.
-- Main is clean and CI is green (546 tests, 68 files); Supabase was
+- Main is clean and CI is green (555 tests, 68 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-28.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -26,7 +27,10 @@ Last rewritten 2026-12-28. In short:
 
 ## Next — in this order
 
-1. **App Store Connect — you do this.** Once build 1.0 (4) has finished
+1. **Decide: build 4 or a build 5.** In build 4 a signed-in person has no link to
+   the privacy policy (finding 188), and the reviewer's account is past the age
+   gate that has one. It may pass; build 5 with the fix is the safer one to send.
+   **App Store Connect — you do this.** Once build 1.0 (4) has finished
    processing (it shows under TestFlight / the version's Build section; Apple
    emails when it is ready), attach **4, not 3**, to version 1.0, send the reply below in
    Resolution Center, and resubmit. Paste the App Review notes again from the guide
@@ -109,6 +113,14 @@ and limits arrive too soon. Every session:
 ## Last done
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
+
+- **2026-12-28, five fixes from a UX review → findings 188–192** (`2764b1f`, **not
+  published**; app code only). Tried on a mock backend and signed in on the 27.2
+  iPhone 17 Pro, which still has this build. Finding 193 is open.
+  - **From the same review, not built:** writing prompts and "on this day". Neither
+    needs moderation or storage.
+  - The merged top row fits at the largest text size. **Not tried:** the SE itself
+    (its 375pt width was, in the browser).
 
 - **2026-12-28, "ur" and unused code → findings 186 and 187** (`541313f`, live; app
   code only). App text says "ur", never "your": your call, don't raise it again. Tried
@@ -390,7 +402,7 @@ down 2026-12-28.
 | iPhone 17e                 | 26.5    | `541313f` (Debug)              | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `541313f` (Debug)              | signed out   |
 | iPad (A16)                 | 26.5    | `541313f` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `541313f` (Debug)              | `ldonald234` |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `2764b1f` (Debug)              | `ldonald234` |
 | iPad Air 11 M3 (iOS 27.2)  | 27.2    | `541313f` (Debug) — = iPad15,3 | signed out   |
 | iPhone 17 Pro (iOS 27.3)   | 27.3    | `541313f` (Debug)              | signed out   |
 | iPad Air 11 M3 (iOS 27.3)  | 27.3    | `541313f` (Debug) — = iPad15,3 | `ldonald234` |
