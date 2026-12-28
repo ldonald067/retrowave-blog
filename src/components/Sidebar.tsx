@@ -481,7 +481,7 @@ export default function Sidebar({
   );
 
   return (
-    <aside className="w-full lg:w-64 space-y-4" role="complementary" aria-label="Blog sidebar">
+    <aside className="w-full lg:w-64" role="complementary" aria-label="Blog sidebar">
       {/* Mobile: compact summary bar + collapsible */}
       <div className="lg:hidden">
         <motion.button

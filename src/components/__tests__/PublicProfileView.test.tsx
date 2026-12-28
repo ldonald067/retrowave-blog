@@ -328,6 +328,26 @@ describe('PublicProfileView', () => {
     expect(openUrl).toHaveBeenCalledWith(watchUrl);
   });
 
+  it('shows bold as bold, not as asterisks', async () => {
+    vi.mocked(usePublicProfile).mockReturnValue({
+      data: { ...publicData, posts: [{ ...publicPost, content: '**best day** ever' }] },
+      loading: false,
+      notFound: false,
+      error: null,
+      retry: vi.fn(),
+    });
+    render(
+      <PublicProfileView
+        username="jane"
+        isAuthenticated={false}
+        onSignUp={vi.fn()}
+        onGoHome={vi.fn()}
+      />
+    );
+
+    expect((await screen.findByText('best day')).tagName).toBe('STRONG');
+  });
+
   it('shows a song that is not a YouTube link as plain text', () => {
     vi.mocked(usePublicProfile).mockReturnValue({
       data: {

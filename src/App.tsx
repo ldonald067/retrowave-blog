@@ -1570,7 +1570,7 @@ function AppInner() {
                   <motion.section
                     initial={{ opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="xanga-box p-4 mb-4"
+                    className="xanga-box px-4 py-1 sm:py-4 mb-4"
                   >
                     {/* A disclosure, not a permanently open panel. Expanded, this
                         is a heading, a description, a search box and four selects
@@ -1613,7 +1613,7 @@ function AppInner() {
 
                     {filtersOpen && (
                       <>
-                        <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+                        <p className="text-xs mt-1 sm:mt-2" style={{ color: 'var(--text-muted)' }}>
                           search ur archive by text, privacy, mood, music, or last edit
                         </p>
                         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -1661,7 +1661,7 @@ function AppInner() {
                     )}
 
                     {(filtersOpen || activeFeedFilters.length > 0) && (
-                      <div className="mt-3 flex flex-col gap-2 text-xs">
+                      <div className="mt-3 pb-2 sm:pb-0 flex flex-col gap-2 text-xs">
                         {/* Bulk clears live inside the panel; the chips below stay
                           visible either way. Collapsed, three rows of
                           filter-management outweighed the one row of filters

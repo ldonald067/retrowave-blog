@@ -45,6 +45,7 @@ vi.mock('../../lib/retry', async (importOriginal) => ({
 
 vi.mock('../../lib/capacitor', () => ({
   hapticImpact: vi.fn().mockResolvedValue(undefined),
+  openUrl: vi.fn().mockResolvedValue(undefined),
   saveTextFile: vi.fn().mockResolvedValue(true),
 }));
 
@@ -53,6 +54,21 @@ vi.mock('../../hooks/useFocusTrap', () => ({ useFocusTrap: vi.fn() }));
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import SettingsModal from '../SettingsModal';
 import { supabase } from '../../lib/supabase';
+import { openUrl } from '../../lib/capacitor';
+
+describe('SettingsModal help links', () => {
+  // The age gate links the policy too, but it is seen once. After that this is
+  // the only way to it, and Apple asks for one inside the app (5.1.1).
+  it.each([
+    ['get help', 'https://retrowaveblog.com/support'],
+    ['privacy policy', 'https://retrowaveblog.com/privacy'],
+    ['terms of service', 'https://retrowaveblog.com/terms'],
+  ])('opens %s in the in-app browser', (name, url) => {
+    render(<SettingsModal onClose={vi.fn()} onSignOut={vi.fn()} />);
+    fireEvent.click(screen.getByRole('link', { name }));
+    expect(openUrl).toHaveBeenCalledWith(url);
+  });
+});
 
 /**
  * Account deletion, end to end inside the modal. Deletion goes through the

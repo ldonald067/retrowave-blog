@@ -8,18 +8,25 @@ import {
   ModalOverlay,
   Pepicon,
   Windows95MyComputer,
+  Windows95WordPad,
   FloppyDisk,
   Windows95RecycleBin,
 } from './ui';
 import ConfirmDialog from './ConfirmDialog';
-import { SWIPE_DISMISS_THRESHOLD } from '../lib/constants';
+import { PRIVACY_URL, SUPPORT_URL, SWIPE_DISMISS_THRESHOLD, TERMS_URL } from '../lib/constants';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { toUserMessage } from '../lib/errors';
 import { withRetry, withTimeLimit } from '../lib/retry';
-import { hapticImpact, saveTextFile } from '../lib/capacitor';
+import { hapticImpact, openUrl, saveTextFile } from '../lib/capacitor';
 import { requireAuth } from '../lib/auth-guard';
+
+const HELP_LINKS = [
+  { label: 'get help', url: SUPPORT_URL },
+  { label: 'privacy policy', url: PRIVACY_URL },
+  { label: 'terms of service', url: TERMS_URL },
+];
 
 interface SettingsModalProps {
   onClose: () => void;
@@ -204,6 +211,34 @@ export default function SettingsModal({
               <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
                 download all ur posts, reactions & profile as a json file
               </p>
+            </div>
+
+            {/* The only place these are linked once someone is signed in. Apple asks
+                for the privacy policy to be easy to reach inside the app (5.1.1),
+                and the age gate, which links it too, is seen once. */}
+            <div className="xanga-box p-4">
+              <h3 className="xanga-title text-base sm:text-lg mb-1 flex items-center gap-2">
+                <Windows95WordPad size={20} alt="" />
+                help & fine print
+              </h3>
+              <ul>
+                {HELP_LINKS.map(({ label, url }) => (
+                  <li key={url}>
+                    {/* openUrl: a plain blank-target link does nothing in the
+                        iOS app (see AgeVerification). */}
+                    <a
+                      href={url}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void openUrl(url);
+                      }}
+                      className="xanga-link text-xs"
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* Delete Account — danger zone */}

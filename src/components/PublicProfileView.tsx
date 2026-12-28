@@ -6,6 +6,7 @@ import { useYouTubeInfo } from '../hooks/useYouTubeInfo';
 import { applyTheme, DEFAULT_THEME } from '../lib/themes';
 import { openUrl } from '../lib/capacitor';
 import { Avatar } from './ui';
+import MarkdownContent from './ui/MarkdownContent';
 import { formatDate } from '../utils/formatDate';
 import LoadingSpinner from './LoadingSpinner';
 import ConfirmDialog from './ConfirmDialog';
@@ -93,10 +94,9 @@ function PublicPostCard({
             it takes the reading tier the entry detail uses. At text-sm the card
             ran an 18px title over 14px body over 12px chrome, a scale whose
             middle was four pixels wide. */}
-        <div className="prose-reading whitespace-pre-wrap" style={{ color: 'var(--text-body)' }}>
-          {post.content}
-          {post.content_truncated && <span style={{ color: 'var(--text-muted)' }}> ...</span>}
-        </div>
+        <MarkdownContent forVisitors className="prose prose-reading prose-line-breaks max-w-none">
+          {post.content_truncated ? `${post.content} ...` : post.content}
+        </MarkdownContent>
       </div>
 
       {/* The song shares the report row instead of getting the feed's

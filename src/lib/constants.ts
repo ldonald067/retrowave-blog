@@ -12,6 +12,7 @@ export const SWIPE_DISMISS_THRESHOLD = 80;
 export const SITE_URL = 'https://retrowaveblog.com';
 export const TERMS_URL = `${SITE_URL}/terms`;
 export const PRIVACY_URL = `${SITE_URL}/privacy`;
+export const SUPPORT_URL = `${SITE_URL}/support`;
 
 // Age Verification
 export const MIN_AGE = 13; // COPPA compliance

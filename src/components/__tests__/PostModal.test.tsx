@@ -155,23 +155,51 @@ describe('PostModal ⋮ Menu', () => {
     expect(screen.getAllByText(/^private$/i)).toHaveLength(1);
   });
 
-  it('says which required field is empty instead of saving', () => {
-    // The footer button submits outside the <form>, so nothing stopped an empty
-    // entry reaching onSave, and the person saw only "couldnt post that".
+  it('saves an entry with no title under its date, and the same one on a retry', async () => {
+    // usePosts matches a retry to an entry that may already have landed by title
+    // and text, so a second try after midnight must not send a new title.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 28, 23, 59));
+      const onSave = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue(undefined);
+      render(<PostModal {...defaultProps} mode="create" post={null} onSave={onSave} />);
+      const save = () =>
+        fireEvent.click(screen.getByRole('button', { name: /save private entry/i }));
+
+      fireEvent.change(screen.getByLabelText(/entry title/i), { target: { value: '   ' } });
+      fireEvent.change(screen.getByLabelText(/ur thoughts/i), { target: { value: 'body only' } });
+      save();
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+
+      vi.setSystemTime(new Date(2026, 11, 29, 0, 1));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /save private entry/i })).toBeEnabled()
+      );
+      save();
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+
+      for (const [entry] of onSave.mock.calls) {
+        expect(entry).toMatchObject({ title: 'Monday, December 28', content: 'body only' });
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('gives an entry edited to a blank title its own date, not the date of the edit', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
-    render(<PostModal {...defaultProps} mode="create" post={null} onSave={onSave} />);
+    const post = { ...mockPost, created_at: new Date(2026, 5, 3, 12).toISOString() };
+    render(<PostModal {...defaultProps} mode="edit" post={post} onSave={onSave} />);
 
-    fireEvent.change(screen.getByLabelText(/ur thoughts/i), { target: { value: 'body only' } });
-    fireEvent.click(screen.getByRole('button', { name: /save private entry/i }));
+    fireEvent.change(screen.getByLabelText(/entry title/i), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /save|update/i }));
 
-    expect(onSave).not.toHaveBeenCalled();
-    const title = screen.getByLabelText(/entry title/i);
-    expect(title).toHaveAttribute('aria-invalid', 'true');
-    expect(title).toHaveFocus();
-    expect(screen.getByRole('alert')).toHaveTextContent('give ur entry a title');
-
-    fireEvent.change(title, { target: { value: 'a title' } });
-    expect(title).not.toHaveAttribute('aria-invalid');
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Wednesday, June 3' }))
+    );
   });
 
   it('flags an empty or whitespace-only body', () => {
@@ -351,6 +379,52 @@ describe('PostModal Draft Storage', () => {
 
     expect(screen.getByLabelText(/entry title/i)).toHaveValue('');
     expect(screen.getByLabelText(/ur thoughts/i)).toHaveValue('');
+  });
+
+  // "yes, discard" used to close the window and leave the words on the device.
+  const typeThenClose = (onClose: () => void) => {
+    render(<PostModal {...createModeProps} onClose={onClose} draftUserId="user-1" />);
+    fireEvent.change(screen.getByLabelText(/ur thoughts/i), { target: { value: 'dear diary' } });
+    // Straight away, inside the autosave's half second.
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    expect(onClose).not.toHaveBeenCalled();
+  };
+
+  it('deletes the draft for good, and no late autosave brings it back', () => {
+    vi.useFakeTimers();
+    try {
+      const onClose = vi.fn();
+      typeThenClose(onClose);
+      fireEvent.click(screen.getByRole('button', { name: /delete draft/i }));
+
+      expect(onClose).toHaveBeenCalledOnce();
+      vi.advanceTimersByTime(2000);
+      expect(localStorage.getItem('post-draft:user-1')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the draft, down to the last words typed', () => {
+    const onClose = vi.fn();
+    typeThenClose(onClose);
+    fireEvent.click(screen.getByRole('button', { name: /keep it 4 later/i }));
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(localStorage.getItem('post-draft:user-1')).toContain('dear diary');
+  });
+
+  it('does not offer to keep a draft the device will not store', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    try {
+      typeThenClose(vi.fn());
+      expect(screen.queryByRole('button', { name: /keep it 4 later/i })).toBeNull();
+      expect(screen.getByRole('button', { name: /yes, discard/i })).toBeInTheDocument();
+    } finally {
+      setItem.mockRestore();
+    }
   });
 });
 

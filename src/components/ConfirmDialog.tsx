@@ -14,6 +14,8 @@ interface ConfirmDialogProps {
   tone?: 'default' | 'danger';
   onConfirm: () => void;
   onCancel: () => void;
+  /** A second way out that destroys something, in caution colours between the two. */
+  dangerOption?: { label: string; onSelect: () => void };
 }
 
 export default function ConfirmDialog({
@@ -26,6 +28,7 @@ export default function ConfirmDialog({
   tone = 'default',
   onConfirm,
   onCancel,
+  dangerOption,
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   // Escape and a tap outside close it only when the cancel button would. Closing
@@ -86,7 +89,10 @@ export default function ConfirmDialog({
             {message}
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row gap-3 justify-end">
+          {/* Three buttons do not fit one row of this panel, so they stay stacked. */}
+          <div
+            className={`flex flex-col-reverse gap-3 justify-end ${dangerOption ? '' : 'sm:flex-row'}`}
+          >
             <motion.button
               ref={cancelRef}
               type="button"
@@ -101,6 +107,24 @@ export default function ConfirmDialog({
             >
               {cancelLabel}
             </motion.button>
+            {dangerOption && (
+              <motion.button
+                type="button"
+                onClick={dangerOption.onSelect}
+                disabled={loading}
+                whileTap={{ scale: 0.95 }}
+                // The outline Settings gives "delete account": caution text on
+                // --card-bg, with no tint behind it (a tint fails contrast).
+                className="w-full px-4 py-2.5 rounded-lg text-xs title-bold border-2 transition min-h-[44px]"
+                style={{
+                  backgroundColor: 'var(--card-bg)',
+                  color: 'var(--link-caution)',
+                  borderColor: 'var(--link-caution)',
+                }}
+              >
+                {dangerOption.label}
+              </motion.button>
+            )}
             <motion.button
               type="button"
               onClick={onConfirm}

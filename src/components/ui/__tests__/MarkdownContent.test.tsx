@@ -33,6 +33,22 @@ describe('MarkdownContent', () => {
     expect(document.querySelector('img[onerror]')).toBeNull();
   });
 
+  it('gives visitors the formatting, but no pictures and no live links', async () => {
+    // A picture would make each visitor's device call a server the writer chose,
+    // and a link's words can hide where it goes.
+    const { container } = render(
+      <MarkdownContent forVisitors>
+        {'**bold** *soft* ![a cat](https://pics.example/cat.png) [my page](https://site.example/x)'}
+      </MarkdownContent>
+    );
+
+    expect((await screen.findByText('bold')).tagName).toBe('STRONG');
+    expect(screen.getByText('soft').tagName).toBe('EM');
+    expect(container.querySelector('img, a')).toBeNull();
+    expect(container).toHaveTextContent('a cat my page (https://site.example/x)');
+    expect(container).not.toHaveTextContent('pics.example');
+  });
+
   it('passes wrapper classes and styles through', async () => {
     const { container } = render(
       <MarkdownContent className="prose prose-sm" style={{ color: 'rgb(1, 2, 3)' }}>

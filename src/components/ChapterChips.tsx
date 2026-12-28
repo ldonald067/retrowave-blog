@@ -123,7 +123,7 @@ export default function ChapterChips({
   if (chapters.length === 0) return null;
 
   return (
-    <div className="chapter-chips-wrapper lg:hidden relative mb-4">
+    <div className="chapter-chips-wrapper lg:hidden relative">
       {/* Left fade */}
       <div
         className="chapter-chips-fade-left"

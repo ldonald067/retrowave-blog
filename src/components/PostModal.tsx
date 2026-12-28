@@ -80,7 +80,7 @@ export default function PostModal({
   // footer button submits outside the <form>, so the browser's own required
   // check never runs, and the save path's validation message never reached
   // the person (it became "couldnt post that").
-  const [fieldErrors, setFieldErrors] = useState<{ title?: string; content?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ content?: string }>({});
   const titleInputId = useId();
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftSaveState, setDraftSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -90,12 +90,14 @@ export default function PostModal({
   const [loadingFullContent, setLoadingFullContent] = useState(false);
   const [fullContentError, setFullContentError] = useState(false);
   const [fullContentReloadKey, setFullContentReloadKey] = useState(0);
-  const [showUnsavedConfirm, setShowUnsavedConfirm] = useState(false);
+  // What closing asks: keep or delete a new entry's draft, or lose an edit.
+  const [closePrompt, setClosePrompt] = useState<'draft' | 'unsaved' | null>(null);
   const [showRepublishConfirm, setShowRepublishConfirm] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const draftRestoredTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hadDraftRef = useRef(false);
+  const dateTitleRef = useRef<string | null>(null);
 
   const isDirty = useCallback(() => {
     if (loadingFullContent || mode === 'view') return false;
@@ -124,15 +126,46 @@ export default function PostModal({
     fullContent,
   ]);
 
-  // Check for unsaved changes before closing.
+  const storeDraft = useCallback((): boolean => {
+    if (!draftStorageKey) return false;
+    try {
+      localStorage.setItem(
+        draftStorageKey,
+        JSON.stringify({ title, content, author, chapter, mood, music })
+      );
+      hadDraftRef.current = true;
+      setLastDraftSavedAt(new Date());
+      setDraftSaveState('saved');
+      return true;
+    } catch {
+      setDraftSaveState('idle');
+      return false;
+    }
+  }, [draftStorageKey, title, content, author, chapter, mood, music]);
+
+  const deleteDraft = useCallback(() => {
+    // An autosave still waiting would write the draft straight back.
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    try {
+      if (draftStorageKey) localStorage.removeItem(draftStorageKey);
+      localStorage.removeItem('post-draft');
+      hadDraftRef.current = false;
+    } catch {
+      // Private browsing — ignore
+    }
+  }, [draftStorageKey]);
+
+  // Check for unsaved changes before closing. A new entry is stored first, so the
+  // question can offer to keep it, and the last half second of typing is in it.
+  // Where the device will not store it, the only choice is to discard.
   const handleClose = useCallback(() => {
     if (saving) return;
     if (isDirty()) {
-      setShowUnsavedConfirm(true);
+      setClosePrompt(mode === 'create' && storeDraft() ? 'draft' : 'unsaved');
       return;
     }
     onClose();
-  }, [saving, isDirty, onClose]);
+  }, [saving, isDirty, onClose, mode, storeDraft]);
   useFocusTrap(dialogRef, true, handleClose);
 
   useEffect(() => {
@@ -236,17 +269,7 @@ export default function PostModal({
     setDraftSaveState('saving');
     draftTimerRef.current = setTimeout(() => {
       if (hasAnyDraftData) {
-        try {
-          localStorage.setItem(
-            draftStorageKey,
-            JSON.stringify({ title, content, author, chapter, mood, music })
-          );
-          hadDraftRef.current = true;
-          setLastDraftSavedAt(new Date());
-          setDraftSaveState('saved');
-        } catch {
-          setDraftSaveState('idle');
-        }
+        storeDraft();
       } else {
         try {
           localStorage.removeItem(draftStorageKey);
@@ -261,7 +284,7 @@ export default function PostModal({
     return () => {
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     };
-  }, [title, content, author, chapter, mood, music, mode, draftStorageKey]);
+  }, [title, content, author, chapter, mood, music, mode, draftStorageKey, storeDraft]);
 
   // A rename out of a private chapter publishes the entry the moment it saves.
   // Computed from the SAVED chapter, not the draft, so it stays true while the
@@ -276,6 +299,11 @@ export default function PostModal({
       nextIsPrivate: isPrivate,
       profileIsPublic,
     });
+
+  // Every entry needs a title in the database and in the feed, so a blank one
+  // takes the entry's own date. Kept from the first try: a failed post is matched
+  // by title and text when it is sent again (usePosts), and midnight would change it.
+  const dateTitle = () => formatDate(post?.created_at ?? new Date(), 'EEEE, MMMM d');
 
   const performSave = async () => {
     setModerationError(null);
@@ -293,7 +321,7 @@ export default function PostModal({
     }
 
     const postData: CreatePostInput = {
-      title,
+      title: title.trim() ? title : (dateTitleRef.current ??= dateTitle()),
       content,
       author: author || 'Anonymous',
       chapter: chapter.trim() || null,
@@ -304,17 +332,9 @@ export default function PostModal({
 
     try {
       await onSave(postData);
-      try {
-        if (draftStorageKey) {
-          localStorage.removeItem(draftStorageKey);
-        }
-        localStorage.removeItem('post-draft');
-        hadDraftRef.current = false;
-        setDraftSaveState('idle');
-        setLastDraftSavedAt(null);
-      } catch {
-        // Private browsing — ignore
-      }
+      deleteDraft();
+      setDraftSaveState('idle');
+      setLastDraftSavedAt(null);
     } catch {
       // Error already shown by App.tsx (toast). Keep modal open so user can
       // revise. Draft is preserved since we only clear it on success above.
@@ -328,17 +348,11 @@ export default function PostModal({
     // Never save while the full entry hasn't loaded — the textarea may hold
     // only the truncated preview, and saving it would clobber the real entry.
     if (fullContentError || loadingFullContent) return;
-    const missing = {
-      title: title.trim() ? undefined : 'give ur entry a title',
-      content: content.trim() ? undefined : 'write something first',
-    };
-    if (missing.title || missing.content) {
-      setFieldErrors(missing);
+    if (!content.trim()) {
+      setFieldErrors({ content: 'write something first' });
       // Focus scrolls the field into view — on a phone the button sits at the
-      // bottom of a scrolled form, far from the title.
-      if (missing.title) {
-        document.getElementById(titleInputId)?.focus();
-      } else if (showPreview) {
+      // bottom of a scrolled form.
+      if (showPreview) {
         setShowPreview(false);
       } else {
         document.getElementById('post-content')?.focus();
@@ -814,21 +828,20 @@ export default function PostModal({
                   <div>
                     <Input
                       id={titleInputId}
-                      label="entry title: *"
+                      label="entry title (optional):"
                       value={title}
-                      error={fieldErrors.title}
-                      onChange={(e) => {
-                        setTitle(e.target.value);
-                        if (fieldErrors.title) setFieldErrors((f) => ({ ...f, title: undefined }));
-                      }}
+                      onChange={(e) => setTitle(e.target.value)}
                       placeholder="what's on ur mind 2day?"
-                      required
                       maxLength={200}
-                      aria-required="true"
+                      aria-describedby={`${titleInputId}-hint`}
                     />
-                    <p className="text-xs mt-1 text-right" style={{ color: 'var(--text-muted)' }}>
-                      {title.length}/200
-                    </p>
+                    <div
+                      className="flex justify-between gap-3 text-xs mt-1"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      <p id={`${titleInputId}-hint`}>leave it blank 2 use the date</p>
+                      <p>{title.length}/200</p>
+                    </div>
                   </div>
 
                   {/* The writing comes straight after the title. It used to be last,
@@ -912,7 +925,7 @@ export default function PostModal({
                             }}
                           >
                             <h3 className="xanga-title text-lg sm:text-xl">
-                              {title || 'ur title here'}
+                              {title.trim() || dateTitle()}
                             </h3>
                           </div>
 
@@ -1193,18 +1206,40 @@ export default function PostModal({
           )}
         </ModalFrame>
 
-        {/* Styled unsaved-changes confirmation (replaces raw window.confirm) */}
-        {showUnsavedConfirm && (
+        {closePrompt === 'draft' && (
+          <ConfirmDialog
+            title="~ keep this draft? ~"
+            message="it's saved on this device, so u can finish it later. deleting it can't be undone."
+            confirmLabel="~ keep it 4 later ~"
+            cancelLabel="keep writing"
+            onConfirm={() => {
+              setClosePrompt(null);
+              onClose();
+            }}
+            dangerOption={{
+              label: '~ delete draft ~',
+              onSelect: () => {
+                deleteDraft();
+                setClosePrompt(null);
+                onClose();
+              },
+            }}
+            onCancel={() => setClosePrompt(null)}
+          />
+        )}
+
+        {/* An edit keeps no draft, so leaving really does lose it. */}
+        {closePrompt === 'unsaved' && (
           <ConfirmDialog
             title="~ unsaved changes ~"
             message="u have unsaved changes! r u sure u want 2 leave?"
             confirmLabel="~ yes, discard ~"
             tone="danger"
             onConfirm={() => {
-              setShowUnsavedConfirm(false);
+              setClosePrompt(null);
               onClose();
             }}
-            onCancel={() => setShowUnsavedConfirm(false)}
+            onCancel={() => setClosePrompt(null)}
           />
         )}
 

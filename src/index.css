@@ -676,6 +676,23 @@ body::before {
   line-height: 1.7;
 }
 
+/* The public page has always kept a writer's single line breaks, which Markdown
+ * folds into spaces. Paragraphs only: the same rule on a list or the container
+ * would draw the line breaks between blocks as blank lines. A typed hard break
+ * is a <br> plus the same line break, so the <br> goes. */
+.prose-line-breaks p {
+  white-space: pre-wrap;
+}
+
+/* A blank line between blocks, as the plain text had. */
+.prose-line-breaks > * + * {
+  margin-top: 1em;
+}
+
+.prose-line-breaks p br {
+  display: none;
+}
+
 .prose h1,
 .prose h2,
 .prose h3,

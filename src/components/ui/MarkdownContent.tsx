@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
+import type { Components } from 'react-markdown';
 
 /**
  * Post body rendering, split off the startup path.
@@ -14,6 +15,22 @@ import { lazy, Suspense, useEffect } from 'react';
  * seen. The fallback exists for the case where it is: a slow device, or a
  * cached feed that renders instantly.
  */
+/**
+ * What a visitor's copy of an entry leaves out. Formatting is safe to show; these
+ * two are not. A picture would make every visitor's device call a server the
+ * writer picked, and a link's words can hide where it goes, so the address is
+ * spelled out and nothing is tappable.
+ */
+const VISITOR_COMPONENTS: Components = {
+  img: ({ alt }) => <>{alt}</>,
+  a: ({ href, children }) => (
+    <>
+      {children}
+      {href && href !== children ? ` (${href})` : null}
+    </>
+  ),
+};
+
 const Markdown = lazy(async () => {
   const [{ default: ReactMarkdown }, { default: rehypeSanitize }] = await Promise.all([
     import('react-markdown'),
@@ -21,8 +38,13 @@ const Markdown = lazy(async () => {
   ]);
 
   return {
-    default: ({ children }: { children: string }) => (
-      <ReactMarkdown rehypePlugins={[rehypeSanitize]}>{children}</ReactMarkdown>
+    default: ({ children, forVisitors }: { children: string; forVisitors: boolean }) => (
+      <ReactMarkdown
+        rehypePlugins={[rehypeSanitize]}
+        components={forVisitors ? VISITOR_COMPONENTS : undefined}
+      >
+        {children}
+      </ReactMarkdown>
     ),
   };
 });
@@ -45,9 +67,16 @@ interface MarkdownContentProps {
   /** Wrapper classes, so callers keep their own prose sizing. */
   className?: string;
   style?: React.CSSProperties;
+  /** Someone else is reading: no pictures, and links as plain text. */
+  forVisitors?: boolean;
 }
 
-export default function MarkdownContent({ children, className, style }: MarkdownContentProps) {
+export default function MarkdownContent({
+  children,
+  className,
+  style,
+  forVisitors = false,
+}: MarkdownContentProps) {
   useEffect(prefetchMarkdown, []);
 
   return (
@@ -59,7 +88,7 @@ export default function MarkdownContent({ children, className, style }: Markdown
           <div style={{ whiteSpace: 'pre-wrap' }}>{children}</div>
         }
       >
-        <Markdown>{children}</Markdown>
+        <Markdown forVisitors={forVisitors}>{children}</Markdown>
       </Suspense>
     </div>
   );

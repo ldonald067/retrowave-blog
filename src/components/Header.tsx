@@ -107,158 +107,159 @@ export default function Header({
           a row of height on a phone. The visitor-facing marquee, which names
           the owner, lives on PublicProfileView; the owner's own one-liner is the
           status message below. */}
-      {/* Top banner - very Xanga */}
+      {/* One row on phones, two from `sm`. As two rows the top of the page took 60%
+          of a phone before the first entry. The greeting is the part that goes: the
+          profile card just below already says whose journal it is. */}
       <div
-        className="py-2 px-4"
+        className="flex flex-row-reverse sm:block border-b"
         style={{
           background:
             'linear-gradient(to right, var(--header-gradient-from), var(--header-gradient-via), var(--header-gradient-to))',
+          borderColor: 'color-mix(in srgb, var(--border-primary) 50%, transparent)',
         }}
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1 sm:gap-4 min-w-0 flex-1">
-            {profile ? (
-              <span className="truncate" style={{ color: 'var(--text-muted)' }}>
-                <Pepicon name="starFilled" size={12} color="var(--accent-primary)" />{' '}
-                <span className="hidden sm:inline">Welcome back, </span>
-                <span className="sm:hidden">Hi, </span>
-                {profile.display_name || 'friend'}!
-              </span>
-            ) : (
-              <span style={{ color: 'var(--text-muted)' }}>
-                <Pepicon name="starFilled" size={12} color="var(--accent-primary)" /> Welcome to My
-                Journal
-              </span>
-            )}
-          </div>
-          {/* --text-title, not grey and not the accent: --accent-primary on this
+        {/* Top banner - very Xanga. Its buttons step aside while a phone's status is
+          being typed, or the box would be about 100px wide. */}
+        <div
+          className={`flex-shrink-0 py-1 pr-4 sm:py-2 sm:px-4 ${editingStatus ? 'hidden sm:block' : ''}`}
+        >
+          <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
+            <div className="hidden sm:flex items-center gap-4 min-w-0 flex-1">
+              {profile ? (
+                <span className="truncate" style={{ color: 'var(--text-muted)' }}>
+                  <Pepicon name="starFilled" size={12} color="var(--accent-primary)" /> Welcome
+                  back, {profile.display_name || 'friend'}!
+                </span>
+              ) : (
+                <span style={{ color: 'var(--text-muted)' }}>
+                  <Pepicon name="starFilled" size={12} color="var(--accent-primary)" /> Welcome to
+                  My Journal
+                </span>
+              )}
+            </div>
+            {/* --text-title, not grey and not the accent: --accent-primary on this
               gradient measured 2.38:1 on classic-xanga, --text-title clears 4.70
               everywhere (the modal ✕ uses it for the same reason). */}
-          <div
-            className="flex items-center gap-1 sm:gap-3 flex-shrink-0"
-            style={{ color: 'var(--text-title)' }}
-          >
-            <>
-              <motion.button
-                whileTap={{ scale: 0.95 }}
-                onClick={onSettingsClick}
-                className="icon-btn-hover transition rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center px-1"
-                style={{ color: 'inherit' }}
-                aria-label="Open settings"
-              >
-                <Pepicon name="gear" size={16} color="var(--text-title)" />
-                <span className="hidden sm:inline ml-1">settings</span>
-              </motion.button>
-              <motion.button
-                whileTap={{ scale: 0.95 }}
-                onClick={onSignOut}
-                className="icon-btn-hover transition rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center px-1"
-                style={{ color: 'inherit' }}
-                aria-label="Sign out of your account"
-              >
-                {/* Labelled on phones too: settings and log-out were two identical
+            <div
+              className="flex items-center gap-1 sm:gap-3 flex-shrink-0"
+              style={{ color: 'var(--text-title)' }}
+            >
+              <>
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  onClick={onSettingsClick}
+                  className="icon-btn-hover transition rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center px-1"
+                  style={{ color: 'inherit' }}
+                  aria-label="Open settings"
+                >
+                  <Pepicon name="gear" size={16} color="var(--text-title)" />
+                  <span className="hidden sm:inline ml-1">settings</span>
+                </motion.button>
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  onClick={onSignOut}
+                  className="icon-btn-hover transition rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center px-1"
+                  style={{ color: 'inherit' }}
+                  aria-label="Sign out of your account"
+                >
+                  {/* Labelled on phones too: settings and log-out were two identical
                     icons, and log-out signs out everywhere. */}
-                <Pepicon name="leave" size={16} color="var(--text-title)" />
-                <span className="ml-1">logout</span>
-              </motion.button>
-            </>
+                  <Pepicon name="leave" size={16} color="var(--text-title)" />
+                  <span className="ml-1">logout</span>
+                </motion.button>
+              </>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* AIM-style Status */}
-      <div
-        className="py-1 px-4 border-b"
-        style={{
-          borderColor: 'color-mix(in srgb, var(--border-primary) 50%, transparent)',
-          background: 'color-mix(in srgb, var(--header-gradient-via) 30%, transparent)',
-        }}
-      >
-        <div className="max-w-7xl mx-auto flex items-center gap-2">
-          <span style={{ fontSize: '11px' }} aria-hidden="true">
-            📟
-          </span>
-          <span
-            className="aim-status font-bold flex-shrink-0"
-            style={{ color: 'var(--text-muted)', fontStyle: 'normal' }}
-          >
-            status:
-          </span>
-          {/* popLayout, not wait: the box has to be there in the same moment as
+        {/* AIM-style Status */}
+        <div className="flex-1 min-w-0 py-1 pl-4 pr-2 sm:px-4 sm:bg-[color-mix(in_srgb,var(--header-gradient-via)_30%,var(--card-bg))]">
+          <div className="max-w-7xl mx-auto flex items-center gap-2">
+            <span style={{ fontSize: '11px' }} aria-hidden="true">
+              📟
+            </span>
+            <span
+              className="aim-status font-bold flex-shrink-0 hidden sm:inline"
+              style={{ color: 'var(--text-muted)', fontStyle: 'normal' }}
+            >
+              status:
+            </span>
+            {/* popLayout, not wait: the box has to be there in the same moment as
               the tap for the focus effect to find it, and Safari only opens the
               keyboard from inside a tap. */}
-          <AnimatePresence mode="popLayout">
-            {editingStatus ? (
-              <motion.div
-                key="input"
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: 'auto' }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={{ duration: 0.15 }}
-                className="flex-1 min-w-0 flex items-center"
-              >
-                <input
-                  ref={inputRef}
-                  className="aim-status-edit"
-                  value={draftStatus}
-                  // Typing during a save would be lost when it finishes.
-                  readOnly={statusSaving}
-                  aria-busy={statusSaving}
-                  style={{ opacity: statusSaving ? 0.6 : 1 }}
-                  onChange={(e) => setDraftStatus(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') void saveStatus();
-                    if (e.key === 'Escape') cancelEdit();
-                  }}
-                  onBlur={() => {
-                    if (draftStatus.trim() !== failedStatusRef.current) void saveStatus();
-                  }}
-                  maxLength={100}
-                  placeholder="what's on ur mind..."
-                  aria-label="Set your status message"
-                />
-                {/* A phone has no Escape key, so without this a status that was
-                    refused could not be left alone. */}
-                <button
-                  type="button"
-                  // Keeps the focus in the box, because losing it saves.
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={cancelEdit}
-                  disabled={statusSaving}
-                  className="icon-btn-hover rounded-full transition min-h-[44px] min-w-[44px] flex flex-shrink-0 items-center justify-center disabled:opacity-40"
-                  style={{ color: 'var(--text-title)' }}
-                  aria-label="Cancel editing your status"
+            <AnimatePresence mode="popLayout">
+              {editingStatus ? (
+                <motion.div
+                  key="input"
+                  initial={{ opacity: 0, width: 0 }}
+                  animate={{ opacity: 1, width: 'auto' }}
+                  exit={{ opacity: 0, width: 0 }}
+                  transition={{ duration: 0.15 }}
+                  className="flex-1 min-w-0 flex items-center"
                 >
-                  <X size={16} />
-                </button>
-              </motion.div>
-            ) : (
-              <motion.button
-                key="display"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                onClick={startEditing}
-                className="aim-status min-w-0 min-h-[44px] flex items-center"
-                title="click 2 edit ur status"
-                aria-label="Edit your status"
-              >
-                {/* truncate on a child: text-overflow does nothing to the bare
+                  <input
+                    ref={inputRef}
+                    className="aim-status-edit"
+                    value={draftStatus}
+                    // Typing during a save would be lost when it finishes.
+                    readOnly={statusSaving}
+                    aria-busy={statusSaving}
+                    style={{ opacity: statusSaving ? 0.6 : 1 }}
+                    onChange={(e) => setDraftStatus(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void saveStatus();
+                      if (e.key === 'Escape') cancelEdit();
+                    }}
+                    onBlur={() => {
+                      if (draftStatus.trim() !== failedStatusRef.current) void saveStatus();
+                    }}
+                    maxLength={100}
+                    placeholder="what's on ur mind..."
+                    aria-label="Set your status message"
+                  />
+                  {/* A phone has no Escape key, so without this a status that was
+                    refused could not be left alone. */}
+                  <button
+                    type="button"
+                    // Keeps the focus in the box, because losing it saves.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={cancelEdit}
+                    disabled={statusSaving}
+                    className="icon-btn-hover rounded-full transition min-h-[44px] min-w-[44px] flex flex-shrink-0 items-center justify-center disabled:opacity-40"
+                    style={{ color: 'var(--text-title)' }}
+                    aria-label="Cancel editing your status"
+                  >
+                    <X size={16} />
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.button
+                  key="display"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
+                  onClick={startEditing}
+                  className="aim-status min-w-0 min-h-[44px] flex items-center"
+                  title="click 2 edit ur status"
+                  aria-label="Edit your status"
+                >
+                  {/* truncate on a child: text-overflow does nothing to the bare
                     text of a flex container, so a long status was cut mid-word
                     with no ellipsis. */}
-                <span className="truncate">
-                  {statusSaving
-                    ? '~ saving... ~'
-                    : statusSaved
-                      ? '✨ saved!'
-                      : currentStatus
-                        ? `~ ${currentStatus} ~`
-                        : '~ set ur status ~'}
-                </span>
-              </motion.button>
-            )}
-          </AnimatePresence>
+                  <span className="truncate">
+                    {statusSaving
+                      ? '~ saving... ~'
+                      : statusSaved
+                        ? '✨ saved!'
+                        : currentStatus
+                          ? `~ ${currentStatus} ~`
+                          : '~ set ur status ~'}
+                  </span>
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
