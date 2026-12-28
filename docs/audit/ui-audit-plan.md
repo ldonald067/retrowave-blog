@@ -449,7 +449,7 @@ assigned.
 | 190 | LOW | Composer | A quick thought could not be saved without a title | Fixed `2764b1f`: the title is optional and a blank one takes the entry's date. The same date is sent on a retry, because `usePosts` matches a retry by title and text |
 | 191 | LOW | Public page | Formatting showed as its symbols (`**bold**`) | Fixed `2764b1f`: `MarkdownContent forVisitors`. Pictures become their description and links plain text with the address, so nothing a writer picks loads or opens |
 | 192 | LOW | Phone layout | The first entry started 60% of the way down a 375 × 812 screen | Fixed `2764b1f`: 45%. The status shares one row with settings and log out, and the gaps are smaller. Desktop unchanged |
-| 193 | LOW | Reading | In the writer's own feed, a blank line between paragraphs does not show: `.prose` gives paragraphs no space. The public page has its own rule | **Open.** It changes card heights, so check `ESTIMATED_POST_HEIGHT` |
+| 193 | LOW | Reading | In the writer's own feed, a blank line between paragraphs does not show: `.prose` gives paragraphs no space. The public page has its own rule | Fixed `d0873a6`: one rule in `.prose`, for the feed, the opened entry, the preview and the public page. It reaches direct children only, so `.prose` must sit on the text itself. No cards overlap while scrolling 24 entries: the feed measures each one |
 
 Findings 45–153 lifted the count from 41 to 150 (numbers 40–42 unassigned).
 

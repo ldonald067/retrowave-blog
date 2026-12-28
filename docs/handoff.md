@@ -13,7 +13,8 @@ Last rewritten 2026-12-28. In short:
   Build 4 (`index-CK2fTV8H.js`) lacks every app change since `855c22c`: findings
   119–136, 139 and 144–187, and five copy lines. They ship in the next build and
   don't hold up the resubmission, except maybe finding 188 (step 1).
-- **Committed, not published:** `2764b1f`, findings 188–192 (`index-SXKsz_hI.js`).
+- **Committed, not published:** `2764b1f` and `d0873a6`, findings 188–193
+  (`index-SSGm9kqx.js`).
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
 - **Build 4 works against today's live site** (tried 2026-12-28, step 3 below), so
@@ -114,9 +115,9 @@ and limits arrive too soon. Every session:
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
 
-- **2026-12-28, five fixes from a UX review → findings 188–192** (`2764b1f`, **not
+- **2026-12-28, six fixes from a UX review → findings 188–193** (`2764b1f`, `d0873a6`, **not
   published**; app code only). Tried on a mock backend and signed in on the 27.2
-  iPhone 17 Pro, which still has this build. Finding 193 is open.
+  iPhone 17 Pro, which still has this build.
   - **From the same review, not built:** writing prompts and "on this day". Neither
     needs moderation or storage.
   - The merged top row fits at the largest text size. **Not tried:** the SE itself
@@ -402,7 +403,7 @@ down 2026-12-28.
 | iPhone 17e                 | 26.5    | `541313f` (Debug)              | `ldonald234` |
 | iPhone SE (3rd generation) | 26.5    | `541313f` (Debug)              | signed out   |
 | iPad (A16)                 | 26.5    | `541313f` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `2764b1f` (Debug)              | `ldonald234` |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `d0873a6` (Debug)              | `ldonald234` |
 | iPad Air 11 M3 (iOS 27.2)  | 27.2    | `541313f` (Debug) — = iPad15,3 | signed out   |
 | iPhone 17 Pro (iOS 27.3)   | 27.3    | `541313f` (Debug)              | signed out   |
 | iPad Air 11 M3 (iOS 27.3)  | 27.3    | `541313f` (Debug) — = iPad15,3 | `ldonald234` |
