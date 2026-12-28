@@ -18,11 +18,12 @@ the screenshot plan.
 confirmation (Resend SMTP), AI moderation, RLS, security headers, HTTPS
 redirect, and the hosted legal/support pages are all verified in production.
 
-**1.0 (2) was rejected; 1.0 (4) is uploaded, not yet resubmitted.** Builds
+**1.0 (2) was rejected; 1.0 (5) is signed, not yet uploaded or resubmitted.** Builds
 1.0 (1) and 1.0 (2) were uploaded on 2026-10-22 and 1.0 (2) went to review on
 2026-10-27. App Review rejected it for a launch crash on iPadOS 27.2 (no UIScene
 lifecycle); 1.0 (3) fixed that and was uploaded on 2026-12-15, then 1.0 (4)
-the same day with an iPadOS 27.3 layout fix — attach 4. Current steps:
+the same day with an iPadOS 27.3 layout fix. 1.0 (5) (2026-12-28) adds the
+privacy, terms and support links in Settings — attach 5. Current steps:
 `docs/handoff.md` → "Next". The answers given in App Store Connect are recorded
 in Parts 2–4 and 6.
 
@@ -234,7 +235,7 @@ WHAT IT IS: Users write journal entries, PRIVATE BY DEFAULT (only the author see
 them). A user may optionally opt in to a public profile and make individual entries
 public. Emoji reactions on public entries. No ads, no analytics, no external browser.
 
-CREATE AN ENTRY: after signing in, tap "new entry" → add title/body, optionally set
+CREATE AN ENTRY: after signing in, tap "new entry" → write the entry (a title is optional), optionally set
 mood, music (YouTube link), chapter → save. New entries are PRIVATE by default.
 
 MAKE PUBLIC: in the editor, under "entry privacy", tap "public" before saving.
@@ -247,7 +248,8 @@ Supabase edge function). REPORT = a report dialog on every public entry writes a
 durable record, and a database webhook emails support@retrowaveblog.com so it is
 seen promptly. BLOCK = a "block @username" control on the public profile page hides
 that author's content. Policy: Terms https://retrowaveblog.com/terms, Privacy
-https://retrowaveblog.com/privacy. We monitor the report queue and hide reported
+https://retrowaveblog.com/privacy, both linked in the app too: gear icon > "help &
+fine print". We monitor the report queue and hide reported
 content as needed; its author cannot make it public again.
 
 AGE GATE: signup collects birth year and blocks under-13 (COPPA). Birth year is
