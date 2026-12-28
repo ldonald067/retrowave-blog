@@ -7,8 +7,8 @@ pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 Last rewritten 2026-12-28. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed.
-  **Send 1.0 (5)**: signed and checked on 2026-12-28 from `3e4bf82`, **not uploaded
-  yet** (step 1). Never attach 1.0 (3); 1.0 (4) lacks the in-app privacy link.
+  **Send 1.0 (5)**: uploaded 2026-12-28 from `3e4bf82`, not yet attached or
+  resubmitted (step 1). Never attach 1.0 (3); 1.0 (4) lacks the in-app privacy link.
 - **The web and build 5 run the same code:** `index-SSGm9kqx.js`, everything up to
   finding 193.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
@@ -23,13 +23,13 @@ Last rewritten 2026-12-28. In short:
 
 ## Next — in this order
 
-1. **Upload build 5, then App Store Connect.** The upload needs your OK (an agent can
-   run it: the archive below, `destination` `upload`). **The rest you do:** once Apple
-   emails that 1.0 (5) has processed, attach **5** to version 1.0, send the reply below
-   in Resolution Center, paste the App Review notes again from the guide (Part 5; the
-   old ones said every public entry is moderated, on the server too), and resubmit. If
-   a Missing Compliance prompt appears, the answer is no non-exempt encryption
-   (already `ITSAppUsesNonExemptEncryption` NO).
+1. **App Store Connect — you do this.** Once Apple emails that 1.0 (5) has processed
+   (it then shows under TestFlight and the version's Build section), attach **5** to
+   version 1.0, send the reply below in Resolution Center, paste the App Review notes
+   again from the guide (Part 5; the old ones said every public entry is moderated, on
+   the server too), and resubmit. You submit; an agent doesn't. If a Missing Compliance
+   prompt appears, the answer is no non-exempt encryption (already
+   `ITSAppUsesNonExemptEncryption` NO).
 2. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
    on 2026-12-28 (management API); it paused once this month, and the
    reviewer's `retrodemo` account depends on it.
@@ -49,14 +49,15 @@ Last rewritten 2026-12-28. In short:
    the memory note `prod-data-backup`). Before the update make a fresh one plus a
    full dump, and don't start while a reviewer needs `retrodemo`.
 
-**Build 5, ready to upload:**
+**Build 5, uploaded** 2026-12-28 16:36 (`xcodebuild -exportArchive`, `destination`
+`upload`, log said "Upload succeeded."):
 `~/Library/Developer/Xcode/Archives/2026-12-28/App 2026-12-28 1.0 (5).xcarchive`, with
 the signed `export-1.0-5/App.ipa` beside it (Apple Distribution VUHVZ7V5M8, signature
 valid, `get-task-allow` false, Xcode 27.3, iOS 27.3 SDK). Against build 4's package
 only the build number and the web code differ, and the web code is the live site's,
 file for file. A Debug build of the same commit cold-launches on iPhone 17 Pro and iPad
 Air on iOS 27.2 and 27.3, and on the seven 26.5 simulators. Deep links were last tried
-on build 4; nothing native has changed since. After the upload, **the next one needs
+on build 4; nothing native has changed since. Build 5 is now used: **any later upload needs
 `CURRENT_PROJECT_VERSION` 6.** Recipe: guide Part 1.
 Ignore `Archives/2026-12-15/` (builds 3 and 4, both uploaded) and
 `Archives/2026-12-10/` (Capacitor 8.1, GHSA-rvm3-566m-v7fv).
@@ -344,7 +345,7 @@ store side.
 
 ## Waiting for you
 
-- Your OK to upload 1.0 (5), then attaching it and the resubmission — "Next".
+- Attaching 1.0 (5) and the resubmission — "Next".
 - Prod writes (SQL, dashboard switches) — you paste/flip, the agent verifies
   read-only; email template pushes work from here (with your OK).
 - Real-device only: the offline banner, and findings 82 and 153 together. Leave the
