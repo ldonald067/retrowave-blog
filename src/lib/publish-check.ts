@@ -10,7 +10,7 @@
 import { supabase } from './supabase';
 import { requireAuth } from './auth-guard';
 import { toUserMessage } from './errors';
-import { moderateContent } from './moderation';
+import { moderateContent, quickContentCheck, type ModerationResult } from './moderation';
 import { withRetry, withTimeLimit } from './retry';
 import { BLOCKED_LINK_REASON } from '../../supabase/functions/_shared/blocked-links';
 import { isChapterPrivate, isSameChapter } from '../utils/chapterPrivacy';
@@ -123,13 +123,49 @@ export async function checkChapterEntries(
 }
 
 /** An entry's user-written text besides its title, all of it shown on a public page. */
-export function entryTextToCheck(entry: {
+function entryTextToCheck(entry: {
   content: string;
   author?: string | null;
   music?: string | null;
   chapter?: string | null;
 }): string {
   return [entry.content, entry.author, entry.music, entry.chapter].filter(Boolean).join('\n');
+}
+
+let renderer: Promise<typeof import('./entry-markdown')> | null = null;
+
+/** Loaded once, for a chapter of hundreds of entries. A failed load is tried again. */
+function loadRenderer() {
+  renderer ??= import('./entry-markdown').catch((err: unknown) => {
+    renderer = null;
+    throw err;
+  });
+  return renderer;
+}
+
+/**
+ * Checks an entry that visitors will read, as it was typed and as the page shows
+ * it. Markdown takes its marks out on the way, so "b**a**d" and "b&#97;d" pass a
+ * filter that only sees them typed. The server gets the version visitors read.
+ */
+export async function moderateEntry(
+  entry: Parameters<typeof entryTextToCheck>[0] & { title: string }
+): Promise<ModerationResult> {
+  const typed = entryTextToCheck(entry);
+  const quick = quickContentCheck(`${entry.title} ${typed}`);
+  if (!quick.allowed) return quick;
+
+  let content: string;
+  try {
+    // On the web this can be a download, and the save waits for it.
+    const { entryTextForVisitors } = await withTimeLimit(loadRenderer);
+    content = entryTextForVisitors(entry.content);
+  } catch (err) {
+    // The renderer would not load. As with the AI: allowed, but not checked.
+    console.warn('[publish-check] could not read the entry as visitors will:', err);
+    return { ...(await moderateContent(entry.title, typed)), checked: false };
+  }
+  return moderateContent(entry.title, entryTextToCheck({ ...entry, content }));
 }
 
 const ID_PAGE = 1000; // PostgREST returns at most this many rows
@@ -239,9 +275,7 @@ async function checkEntries(
         if (error) throw error;
         // One made private since the list was read must not be sent.
         const entries = data.filter((entry) => !entry.is_private && shows(page, entry.chapter));
-        const results = await Promise.all(
-          entries.map((entry) => moderateContent(entry.title, entryTextToCheck(entry)))
-        );
+        const results = await Promise.all(entries.map((entry) => moderateEntry(entry)));
 
         const blocked = entries[results.findIndex((result) => !result.allowed)];
         if (blocked) {

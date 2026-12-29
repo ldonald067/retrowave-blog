@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import MarkdownContent from '../MarkdownContent';
 
 /**
@@ -47,6 +47,92 @@ describe('MarkdownContent', () => {
     expect(container.querySelector('img, a')).toBeNull();
     expect(container).toHaveTextContent('a cat my page (https://site.example/x)');
     expect(container).not.toHaveTextContent('pics.example');
+  });
+
+  it('shows what was typed when it only looks like Markdown', async () => {
+    // Each of these used to vanish or change: a link definition, HTML, an indented
+    // paragraph, and stars taking turns with tildes.
+    const typed = '[mood]: happy\n\n<rant>\nmondays\n</rant>\n\n    once upon a time\n\n~*~ xo ~*~';
+    const { container } = render(<MarkdownContent>{`**b**\n\n${typed}`}</MarkdownContent>);
+
+    expect((await screen.findByText('b')).tagName).toBe('STRONG');
+    for (const words of [
+      '[mood]: happy',
+      '<rant> mondays </rant>',
+      'once upon a time',
+      '~*~ xo ~*~',
+    ])
+      expect(container).toHaveTextContent(words);
+    expect(container.querySelector('pre, em, rant')).toBeNull();
+  });
+
+  it('keeps bold around tildes, and stars inside code', async () => {
+    const { container } = render(<MarkdownContent>{'**~ hi ~** `~*~`'}</MarkdownContent>);
+    expect((await screen.findByText('~ hi ~')).tagName).toBe('STRONG');
+    expect(container.querySelector('code')).toHaveTextContent(/^~\*~$/);
+  });
+
+  it('keeps the spacing visitors saw before: indents, and line breaks in lists', async () => {
+    const { container } = render(
+      <MarkdownContent forVisitors>
+        {'**roses**\n   are red\n      *violets*\n\n- milk\nand eggs'}
+      </MarkdownContent>
+    );
+    await screen.findByText('roses');
+    const [poem, item] = container.querySelectorAll('p');
+    expect(poem!.textContent).toBe(
+      `roses\n${'\u00a0'.repeat(3)}are red\n${'\u00a0'.repeat(6)}violets`
+    );
+    // A paragraph, because `.prose-line-breaks p` is what shows the line break.
+    expect(item!.closest('li')).not.toBeNull();
+    expect(item!.textContent).toBe('milk\nand eggs');
+  });
+
+  it.each([
+    ['**b** ![](https://pics.example/a.jpg)', 'b (picture)'],
+    ['**b** <me@site.example>', 'b me@site.example'],
+    ['**b** <https://site.example/ü>', 'b https://site.example/ü'],
+    ['**b** [mail me](mailto:me@site.example)', 'b mail me (me@site.example)'],
+  ])('tells visitors %s once', async (text, shown) => {
+    const { container } = render(<MarkdownContent forVisitors>{text}</MarkdownContent>);
+    await screen.findByText('b');
+    expect(container.textContent).toBe(shown);
+  });
+
+  it.each([
+    ['**b** so [my page](https://site.example/a/ve', 'b so my page ...'],
+    ['**b** so [my pa', 'b so my pa ...'],
+    ['**b** then **this is bo', 'b then this is bo ...'],
+    ['**b** then **', 'b then ...'],
+    ['**b** 5 * 3 snake_case ok', 'b 5 * 3 snake_case ok ...'],
+  ])('ends cut text %s cleanly', async (text, shown) => {
+    const { container } = render(
+      <MarkdownContent forVisitors cut>
+        {text}
+      </MarkdownContent>
+    );
+    await screen.findByText('b');
+    expect(container.textContent).toBe(shown);
+  });
+
+  it('leaves the words on the page when the renderer will not load', async () => {
+    vi.resetModules();
+    vi.doMock('../../../lib/entry-markdown', () => {
+      throw new Error('Failed to fetch dynamically imported module');
+    });
+    try {
+      const { default: Fresh } = await import('../MarkdownContent');
+      const { container } = render(
+        <Fresh forVisitors cut>
+          {'**dear** diary'}
+        </Fresh>
+      );
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(container).toHaveTextContent('**dear** diary ...');
+    } finally {
+      vi.doUnmock('../../../lib/entry-markdown');
+      vi.resetModules();
+    }
   });
 
   it('passes wrapper classes and styles through', async () => {

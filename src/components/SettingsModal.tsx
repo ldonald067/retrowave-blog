@@ -21,6 +21,7 @@ import { toUserMessage } from '../lib/errors';
 import { withRetry, withTimeLimit } from '../lib/retry';
 import { hapticImpact, openUrl, saveTextFile } from '../lib/capacitor';
 import { requireAuth } from '../lib/auth-guard';
+import { forgetDraft } from '../lib/drafts';
 
 const HELP_LINKS = [
   { label: 'get help', url: SUPPORT_URL },
@@ -116,7 +117,7 @@ export default function SettingsModal({
     setDeleteAccountLoading(true);
     try {
       const auth = await requireAuth();
-      if (auth.error) {
+      if (auth.error !== null) {
         onError?.(auth.error);
         return;
       }
@@ -139,6 +140,7 @@ export default function SettingsModal({
         return;
       }
 
+      forgetDraft(auth.user.id);
       await hapticImpact();
 
       // Local scope: the user and all its sessions are already gone

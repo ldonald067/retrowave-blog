@@ -20,6 +20,7 @@ import type { Post, CreatePostInput } from '../types/post';
 import { MOOD_SELECT_OPTIONS, SWIPE_DISMISS_THRESHOLD } from '../lib/constants';
 import { formatDate } from '../utils/formatDate';
 import { quickContentCheck } from '../lib/moderation';
+import { draftKey, LEGACY_DRAFT_KEY } from '../lib/drafts';
 import { POST_LIMITS } from '../lib/validation';
 import { chapterChangeRepublishes, entryVisibility } from '../utils/chapterPrivacy';
 
@@ -60,7 +61,7 @@ export default function PostModal({
   privateChapters = [],
   profileIsPublic = false,
 }: PostModalProps) {
-  const draftStorageKey = draftUserId ? `post-draft:${draftUserId}` : null;
+  const draftStorageKey = draftUserId ? draftKey(draftUserId) : null;
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [author, setAuthor] = useState('');
@@ -97,13 +98,18 @@ export default function PostModal({
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const draftRestoredTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hadDraftRef = useRef(false);
-  const dateTitleRef = useRef<string | null>(null);
+  // The date a blank title took when a save was first tried. A failed post is
+  // matched by title and text when it is sent again (usePosts), and midnight would
+  // change it, so it is kept, in the draft too: only a composer opened again is
+  // matched by its title.
+  const [triedDateTitle, setTriedDateTitle] = useState<string | null>(null);
+  const hasDraftData = Boolean(title || content || author || chapter || mood || music);
 
   const isDirty = useCallback(() => {
     if (loadingFullContent || mode === 'view') return false;
     const baseContent = fullContent ?? post?.content ?? '';
     return mode === 'create'
-      ? !!(title.trim() || content.trim())
+      ? hasDraftData
       : !!post &&
           (title !== (post.title || '') ||
             content !== baseContent ||
@@ -124,6 +130,7 @@ export default function PostModal({
     isPrivate,
     post,
     fullContent,
+    hasDraftData,
   ]);
 
   const storeDraft = useCallback((): boolean => {
@@ -131,7 +138,16 @@ export default function PostModal({
     try {
       localStorage.setItem(
         draftStorageKey,
-        JSON.stringify({ title, content, author, chapter, mood, music })
+        JSON.stringify({
+          title,
+          content,
+          author,
+          chapter,
+          mood,
+          music,
+          isPrivate,
+          dateTitle: triedDateTitle,
+        })
       );
       hadDraftRef.current = true;
       setLastDraftSavedAt(new Date());
@@ -141,14 +157,14 @@ export default function PostModal({
       setDraftSaveState('idle');
       return false;
     }
-  }, [draftStorageKey, title, content, author, chapter, mood, music]);
+  }, [draftStorageKey, title, content, author, chapter, mood, music, isPrivate, triedDateTitle]);
 
   const deleteDraft = useCallback(() => {
     // An autosave still waiting would write the draft straight back.
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     try {
       if (draftStorageKey) localStorage.removeItem(draftStorageKey);
-      localStorage.removeItem('post-draft');
+      localStorage.removeItem(LEGACY_DRAFT_KEY);
       hadDraftRef.current = false;
     } catch {
       // Private browsing — ignore
@@ -164,8 +180,11 @@ export default function PostModal({
       setClosePrompt(mode === 'create' && storeDraft() ? 'draft' : 'unsaved');
       return;
     }
+    // Everything was cleared out: the autosave that would drop the stored draft
+    // may still be waiting, and closing cancels it.
+    if (mode === 'create' && !hasDraftData) deleteDraft();
     onClose();
-  }, [saving, isDirty, onClose, mode, storeDraft]);
+  }, [saving, isDirty, onClose, mode, storeDraft, hasDraftData, deleteDraft]);
   useFocusTrap(dialogRef, true, handleClose);
 
   useEffect(() => {
@@ -187,13 +206,20 @@ export default function PostModal({
       try {
         const raw = localStorage.getItem(draftStorageKey);
         if (raw) {
-          const draft = JSON.parse(raw) as Record<string, string>;
+          const draft = JSON.parse(raw) as Partial<
+            Record<
+              'title' | 'content' | 'author' | 'chapter' | 'mood' | 'music' | 'dateTitle',
+              string
+            >
+          > & { isPrivate?: boolean };
           if (draft.title) setTitle(draft.title);
           if (draft.content) setContent(draft.content);
           if (draft.author) setAuthor(draft.author);
           if (draft.chapter) setChapter(draft.chapter);
           if (draft.mood) setMood(draft.mood);
           if (draft.music) setMusic(draft.music);
+          if (draft.isPrivate === false) setIsPrivate(false);
+          if (draft.dateTitle) setTriedDateTitle(draft.dateTitle);
           setDraftRestored(true);
           hadDraftRef.current = true;
           setDraftSaveState('saved');
@@ -263,12 +289,11 @@ export default function PostModal({
   // Auto-save draft (create mode only) — debounced 500ms
   useEffect(() => {
     if (mode !== 'create' || !draftStorageKey) return;
-    const hasAnyDraftData = Boolean(title || content || author || chapter || mood || music);
-    if (!hasAnyDraftData && !hadDraftRef.current) return;
+    if (!hasDraftData && !hadDraftRef.current) return;
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     setDraftSaveState('saving');
     draftTimerRef.current = setTimeout(() => {
-      if (hasAnyDraftData) {
+      if (hasDraftData) {
         storeDraft();
       } else {
         try {
@@ -284,7 +309,7 @@ export default function PostModal({
     return () => {
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     };
-  }, [title, content, author, chapter, mood, music, mode, draftStorageKey, storeDraft]);
+  }, [hasDraftData, mode, draftStorageKey, storeDraft]);
 
   // A rename out of a private chapter publishes the entry the moment it saves.
   // Computed from the SAVED chapter, not the draft, so it stays true while the
@@ -301,9 +326,9 @@ export default function PostModal({
     });
 
   // Every entry needs a title in the database and in the feed, so a blank one
-  // takes the entry's own date. Kept from the first try: a failed post is matched
-  // by title and text when it is sent again (usePosts), and midnight would change it.
-  const dateTitle = () => formatDate(post?.created_at ?? new Date(), 'EEEE, MMMM d');
+  // takes the entry's own date.
+  const dateTitle = () =>
+    triedDateTitle ?? formatDate(post?.created_at ?? new Date(), 'EEEE, MMMM d');
 
   const performSave = async () => {
     setModerationError(null);
@@ -320,8 +345,11 @@ export default function PostModal({
       return;
     }
 
+    const savedTitle = title.trim() ? title : dateTitle();
+    if (!title.trim()) setTriedDateTitle(savedTitle);
+
     const postData: CreatePostInput = {
-      title: title.trim() ? title : (dateTitleRef.current ??= dateTitle()),
+      title: savedTitle,
       content,
       author: author || 'Anonymous',
       chapter: chapter.trim() || null,
@@ -332,7 +360,8 @@ export default function PostModal({
 
     try {
       await onSave(postData);
-      deleteDraft();
+      // An edit must not take the new entry someone kept for later with it.
+      if (mode === 'create') deleteDraft();
       setDraftSaveState('idle');
       setLastDraftSavedAt(null);
     } catch {

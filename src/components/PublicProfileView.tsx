@@ -94,8 +94,12 @@ function PublicPostCard({
             it takes the reading tier the entry detail uses. At text-sm the card
             ran an 18px title over 14px body over 12px chrome, a scale whose
             middle was four pixels wide. */}
-        <MarkdownContent forVisitors className="prose prose-reading prose-line-breaks max-w-none">
-          {post.content_truncated ? `${post.content} ...` : post.content}
+        <MarkdownContent
+          forVisitors
+          cut={post.content_truncated}
+          className="prose prose-reading prose-line-breaks max-w-none"
+        >
+          {post.content}
         </MarkdownContent>
       </div>
 

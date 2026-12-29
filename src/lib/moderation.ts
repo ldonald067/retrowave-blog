@@ -32,7 +32,7 @@ const BLOCKED_PATTERNS = [
   /\bwh[i1!]t[e3]\s*suprem/gi,
 ];
 
-interface ModerationResult {
+export interface ModerationResult {
   allowed: boolean;
   reason?: string;
   flagged_content?: string;

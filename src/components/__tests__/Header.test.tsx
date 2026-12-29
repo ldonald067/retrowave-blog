@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import Header from '../Header';
+import type { Profile } from '../../types/profile';
 
 describe('the status box', () => {
   it('has the focus as soon as it is tapped, so the keyboard opens the first time', () => {
@@ -65,5 +66,63 @@ describe('the status box', () => {
     await act(async () => finish({ error: 'no' }));
     expect(box).not.toHaveAttribute('readonly');
     expect(box).toHaveValue('feeling ok');
+  });
+
+  it('does not sign a phone out on a second tap where the ✕ was', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const onSignOut = vi.fn();
+      const onSettingsClick = vi.fn();
+      render(
+        <Header
+          onNewPost={vi.fn()}
+          profile={null}
+          onSignOut={onSignOut}
+          onSettingsClick={onSettingsClick}
+        />
+      );
+      const tapBoth = () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Sign out of your account' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Open settings' }));
+      };
+      fireEvent.click(screen.getByTitle('click 2 edit ur status'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Cancel editing your status' }));
+      tapBoth();
+      expect(onSignOut).not.toHaveBeenCalled();
+      expect(onSettingsClick).not.toHaveBeenCalled();
+
+      vi.setSystemTime(Date.now() + 1000);
+      tapBoth();
+      expect(onSignOut).toHaveBeenCalledOnce();
+      expect(onSettingsClick).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is read out with its words, and comes in the order it is drawn', () => {
+    const order = () =>
+      screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'));
+    const header = (
+      <Header
+        onNewPost={vi.fn()}
+        profile={{ status_message: 'listening 2 the rain' } as Profile}
+        onSignOut={vi.fn()}
+      />
+    );
+    const phone = render(header);
+    const status = 'Edit your status: listening 2 the rain';
+    expect(order().slice(0, 3)).toEqual([status, 'Open settings', 'Sign out of your account']);
+    phone.unmount();
+
+    // Wider, the greeting row with the buttons is drawn above the status.
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(header);
+    expect(order().slice(0, 3)).toEqual(['Open settings', 'Sign out of your account', status]);
+    vi.unstubAllGlobals();
   });
 });

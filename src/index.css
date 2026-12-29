@@ -686,7 +686,8 @@ body::before {
 
 /* The public page has always kept a writer's single line breaks, which Markdown
  * folds into spaces. Paragraphs only: the same rule on a list or the container
- * would draw the line breaks between blocks as blank lines. A typed hard break
+ * would draw the line breaks between blocks as blank lines. entry-markdown makes
+ * every list item there a paragraph, so this reaches lists too. A typed hard break
  * is a <br> plus the same line break, so the <br> goes. */
 .prose-line-breaks p {
   white-space: pre-wrap;
@@ -720,6 +721,20 @@ body::before {
 
 .prose h3 {
   font-size: 0.875rem;
+}
+
+/* The sizes above suit the feed's 13px. Beside 1rem text a ### heading came out
+ * smaller than the words under it. */
+.prose-reading h1 {
+  font-size: 1.25rem;
+}
+
+.prose-reading h2 {
+  font-size: 1.125rem;
+}
+
+.prose-reading h3 {
+  font-size: 1.0625rem;
 }
 
 .prose a {

@@ -31,11 +31,10 @@ import type { Post, CreatePostInput } from './types/post';
 import type { Profile } from './types/profile';
 import type { ProfileSaveOptions } from './components/ProfileModal';
 import { useEmojiStyle, getEmojiAttribution } from './lib/emojiStyles';
-import { moderateContent } from './lib/moderation';
 import {
   checkChapterEntries,
   checkPageSave,
-  entryTextToCheck,
+  moderateEntry,
   readSavedPage,
 } from './lib/publish-check';
 import { FALLBACK_ERROR_MESSAGE } from './lib/errors';
@@ -1037,7 +1036,7 @@ function AppInner() {
     if (willBePubliclyVisible) {
       // PostModal already ran the local check for instant feedback; this adds
       // the OpenAI check, failing open if the service is down.
-      const modResult = await moderateContent(postData.title, entryTextToCheck(postData));
+      const modResult = await moderateEntry(postData);
       if (!modResult.allowed) {
         showError(modResult.reason || '~ content violates community guidelines ~');
         throw new Error(modResult.reason || 'Content blocked by moderation');

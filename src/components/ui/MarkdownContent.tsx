@@ -1,5 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react';
-import type { Components } from 'react-markdown';
+import type { EntryOptions } from '../../lib/entry-markdown';
+
+const PlainText = ({ children }: { children: string }) => (
+  <div style={{ whiteSpace: 'pre-wrap' }}>{children}</div>
+);
 
 /**
  * Post body rendering, split off the startup path.
@@ -14,46 +18,32 @@ import type { Components } from 'react-markdown';
  * resident long before the feed request resolves and the fallback below is not
  * seen. The fallback exists for the case where it is: a slow device, or a
  * cached feed that renders instantly.
+ *
+ * A chunk that will not load (a weak connection, or a deploy that replaced it)
+ * leaves the words unformatted. Rejecting took the whole page down with it, and
+ * React keeps a rejected import, so "try again" could not bring it back.
  */
-/**
- * What a visitor's copy of an entry leaves out. Formatting is safe to show; these
- * two are not. A picture would make every visitor's device call a server the
- * writer picked, and a link's words can hide where it goes, so the address is
- * spelled out and nothing is tappable.
- */
-const VISITOR_COMPONENTS: Components = {
-  img: ({ alt }) => <>{alt}</>,
-  a: ({ href, children }) => (
-    <>
-      {children}
-      {href && href !== children ? ` (${href})` : null}
-    </>
-  ),
-};
-
 const Markdown = lazy(async () => {
-  const [{ default: ReactMarkdown }, { default: rehypeSanitize }] = await Promise.all([
-    import('react-markdown'),
-    import('rehype-sanitize'),
-  ]);
-
-  return {
-    default: ({ children, forVisitors }: { children: string; forVisitors: boolean }) => (
-      <ReactMarkdown
-        rehypePlugins={[rehypeSanitize]}
-        components={forVisitors ? VISITOR_COMPONENTS : undefined}
-      >
-        {children}
-      </ReactMarkdown>
-    ),
-  };
+  try {
+    const { renderEntry } = await import('../../lib/entry-markdown');
+    return {
+      default: ({ children, ...options }: EntryOptions & { children: string }) =>
+        renderEntry(children, options),
+    };
+  } catch {
+    return {
+      default: ({ children, cut }: EntryOptions & { children: string }) => (
+        <PlainText>{cut ? `${children} ...` : children}</PlainText>
+      ),
+    };
+  }
 });
 
 /** Warm the chunk without blocking paint. Repeated calls are free — the import is cached. */
 function prefetchMarkdown(): void {
   const load = () => {
-    void import('react-markdown');
-    void import('rehype-sanitize');
+    // Failing here costs nothing: the entry itself asks again, and copes.
+    import('../../lib/entry-markdown').catch(() => {});
   };
   if ('requestIdleCallback' in window) {
     window.requestIdleCallback(load, { timeout: 2000 });
@@ -62,13 +52,11 @@ function prefetchMarkdown(): void {
   }
 }
 
-interface MarkdownContentProps {
+interface MarkdownContentProps extends EntryOptions {
   children: string;
   /** Wrapper classes, so callers keep their own prose sizing. */
   className?: string;
   style?: React.CSSProperties;
-  /** Someone else is reading: no pictures, and links as plain text. */
-  forVisitors?: boolean;
 }
 
 export default function MarkdownContent({
@@ -76,6 +64,7 @@ export default function MarkdownContent({
   className,
   style,
   forVisitors = false,
+  cut = false,
 }: MarkdownContentProps) {
   useEffect(prefetchMarkdown, []);
 
@@ -85,10 +74,12 @@ export default function MarkdownContent({
         fallback={
           // Same text, unformatted, rather than a spinner or blank space: the
           // layout stays put and the words are readable if this is ever seen.
-          <div style={{ whiteSpace: 'pre-wrap' }}>{children}</div>
+          <PlainText>{cut ? `${children} ...` : children}</PlainText>
         }
       >
-        <Markdown forVisitors={forVisitors}>{children}</Markdown>
+        <Markdown forVisitors={forVisitors} cut={cut}>
+          {children}
+        </Markdown>
       </Suspense>
     </div>
   );

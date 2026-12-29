@@ -414,6 +414,93 @@ describe('PostModal Draft Storage', () => {
     expect(localStorage.getItem('post-draft:user-1')).toContain('dear diary');
   });
 
+  const stored = () => localStorage.getItem('post-draft:user-1');
+
+  it('leaves a kept draft alone when an older entry is edited', async () => {
+    localStorage.setItem('post-draft:user-1', JSON.stringify({ content: 'half a thought' }));
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <PostModal
+        {...createModeProps}
+        mode="edit"
+        post={mockPost}
+        onSave={onSave}
+        draftUserId="user-1"
+      />
+    );
+    fireEvent.change(screen.getByLabelText(/entry title/i), { target: { value: 'typo fixed' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled()
+    );
+    expect(stored()).toContain('half a thought');
+  });
+
+  it('does not bring back a draft that was cleared out just before closing', () => {
+    localStorage.setItem('post-draft:user-1', JSON.stringify({ content: 'never mind' }));
+    const onClose = vi.fn();
+    render(<PostModal {...createModeProps} onClose={onClose} draftUserId="user-1" />);
+    fireEvent.change(screen.getByLabelText(/ur thoughts/i), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(stored()).toBeNull();
+  });
+
+  it('asks about a draft that is only a song, and keeps that it was public', () => {
+    const { unmount } = render(<PostModal {...createModeProps} draftUserId="user-1" />);
+    fireEvent.change(screen.getByLabelText(/currently listening/i), { target: { value: 'halo' } });
+    fireEvent.click(screen.getByRole('button', { name: /^public$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /keep it 4 later/i }));
+    unmount();
+
+    render(<PostModal {...createModeProps} draftUserId="user-1" />);
+    expect(screen.getByLabelText(/currently listening/i)).toHaveValue('halo');
+    expect(screen.getByRole('button', { name: /^public$/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('sends an untitled entry under the same date from a composer opened again', async () => {
+    // Closed, only the same title and text count as the entry that may have landed
+    // (usePosts), so a new date after midnight posted it twice.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 28, 23, 58));
+      const onSave = vi.fn().mockRejectedValueOnce(new Error('no answer'));
+      const open = () =>
+        render(<PostModal {...createModeProps} onSave={onSave} draftUserId="user-1" />);
+      const save = () =>
+        fireEvent.click(screen.getByRole('button', { name: /save private entry/i }));
+
+      const first = open();
+      fireEvent.change(screen.getByLabelText(/ur thoughts/i), { target: { value: 'body only' } });
+      save();
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(screen.getByRole('button', { name: /^cancel$/i })).toBeEnabled());
+      await waitFor(() => {
+        fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+        fireEvent.click(screen.getByRole('button', { name: /keep it 4 later/i }));
+      });
+      first.unmount();
+
+      vi.setSystemTime(new Date(2026, 11, 29, 0, 5));
+      open();
+      expect(screen.getByLabelText(/entry title/i)).toHaveValue('');
+      fireEvent.click(screen.getByRole('button', { name: /preview/i }));
+      expect(screen.getByText('Monday, December 28')).toBeInTheDocument();
+      save();
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+      expect(onSave.mock.calls[1]![0]).toMatchObject({ title: 'Monday, December 28' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not offer to keep a draft the device will not store', () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError');

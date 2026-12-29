@@ -54,6 +54,7 @@ type Module = typeof import('../publish-check');
 let checkChapterEntries: Module['checkChapterEntries'];
 let checkPageSave: Module['checkPageSave'];
 let newlyPublicPageText: Module['newlyPublicPageText'];
+let moderateEntry: Module['moderateEntry'];
 
 const sent = () => invoke.mock.calls.map(([, { body }]) => `${body.title}|${body.content}`);
 const titles = () => sent().map((s) => s.split('|')[0]);
@@ -96,11 +97,51 @@ beforeEach(async () => {
   invoke.mockReset().mockResolvedValue(verdict());
   // It remembers what passed until the app is reloaded, so each test reloads it.
   vi.resetModules();
-  ({ checkChapterEntries, checkPageSave, newlyPublicPageText } = await import('../publish-check'));
+  ({ checkChapterEntries, checkPageSave, moderateEntry, newlyPublicPageText } =
+    await import('../publish-check'));
+  // The first entry loads the renderer, which fake timers would not wait for.
+  await moderateEntry({ title: 'first', content: 'one' });
+  invoke.mockClear();
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+describe('an entry visitors will read', () => {
+  const check = (content: string) => moderateEntry({ title: 't', content });
+
+  it.each([
+    ['marks inside a word', 'you ret**a**rd'],
+    ['a letter written as a code', 'you ret&#97;rd'],
+    ['a code inside an address', '[x](https://po&#114;nhub.com)'],
+    ['an address only the raw text has', '![](https://pornhub.com/a.jpg)'],
+  ])('is refused for %s, without asking the server', async (_, content) => {
+    expect(await check(content)).toMatchObject({ allowed: false });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('is sent as the page shows it', async () => {
+    expect(await check('so **happy** 2day, [see](https://site.example)')).toMatchObject({
+      allowed: true,
+    });
+    expect(sent()).toEqual(['t|so happy 2day, see (https://site.example)']);
+  });
+
+  it('counts as not checked when the renderer will not load', async () => {
+    vi.doMock('../entry-markdown', () => {
+      throw new Error('Failed to fetch dynamically imported module');
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.resetModules();
+    ({ moderateEntry } = await import('../publish-check'));
+    try {
+      expect(await check('so **happy**')).toMatchObject({ allowed: true, checked: false });
+      expect(sent()).toEqual(['t|so **happy**']);
+    } finally {
+      vi.doUnmock('../entry-markdown');
+    }
+  });
 });
 
 describe('saving the page', () => {

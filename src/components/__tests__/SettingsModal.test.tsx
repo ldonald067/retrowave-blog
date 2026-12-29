@@ -102,9 +102,12 @@ describe('SettingsModal account deletion', () => {
       data: { deleted: true, emailed: true },
       error: null,
     });
+    localStorage.setItem('post-draft:user-1', '{"content":"dear diary"}');
     const handlers = renderAndConfirm();
 
     await waitFor(() => expect(handlers.onSuccess).toHaveBeenCalled());
+    // "all ur data" includes the unfinished entry, which only this device has.
+    expect(localStorage.getItem('post-draft:user-1')).toBeNull();
     // Through the edge function, which emails the user; no recipient is sent.
     expect(supabase.functions.invoke).toHaveBeenCalledWith('delete-account', {
       method: 'POST',
@@ -123,9 +126,11 @@ describe('SettingsModal account deletion', () => {
         new Response(JSON.stringify({ deleted: false }), { status: 500 })
       ),
     });
+    localStorage.setItem('post-draft:user-1', '{"content":"dear diary"}');
     const handlers = renderAndConfirm();
 
     await waitFor(() => expect(handlers.onError).toHaveBeenCalled());
+    expect(localStorage.getItem('post-draft:user-1')).toContain('dear diary');
     expect(handlers.onError).toHaveBeenCalledWith(expect.stringMatching(/nothing was removed/i));
     expect(handlers.onSignOut).not.toHaveBeenCalled();
     expect(handlers.onSuccess).not.toHaveBeenCalled();
