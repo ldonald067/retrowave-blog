@@ -7,27 +7,26 @@ pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 Last rewritten 2026-12-29. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed.
-  **Send 1.0 (5)**: uploaded 2026-12-28 from `3e4bf82`, not yet attached or
-  resubmitted (step 1). Never attach 1.0 (3); 1.0 (4) lacks the in-app privacy link.
-- **The web and build 5 run the same code:** `index-SSGm9kqx.js`, everything up to
-  finding 193.
-- **Findings 194–204 are fixed on this Mac but not published.** Committed, not
-  pushed: a push to main puts the site live, so ask first. Build 5 does not have
-  them; the App Store would need build 6.
+  **Send 1.0 (6)**: signed 2026-12-29 from `0b89c07`, **not uploaded yet** (ask
+  first), then attach and resubmit (step 1). 1.0 (5) is uploaded and works, but a
+  second tap on the status ✕ can log a phone out and Markdown can hide a word from the
+  filter. Never attach 1.0 (3); 1.0 (4) lacks the in-app privacy link.
+- **The web and build 6 run the same code:** `index-RPISsk2N.js`, everything up to
+  finding 204. Build 5 stops at 193.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
 - **The live database changes were tried with build 4** (2026-12-28, step 3 below).
 - **One follow-up from the earlier audits** — step 4 below.
-- `npm run check` passes (580 tests, 68 files); CI has not seen 194–204 yet. Supabase
-  was `ACTIVE_HEALTHY` on 2026-12-28.
+- Main is clean and CI is green (580 tests, 68 files); Supabase was
+  `ACTIVE_HEALTHY` on 2026-12-28.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
 
 ## Next — in this order
 
-1. **App Store Connect — you do this.** Once Apple emails that 1.0 (5) has processed
-   (it then shows under TestFlight and the version's Build section), attach **5** to
+1. **App Store Connect — you do this.** Once 1.0 (6) is uploaded and Apple emails that it has
+   processed (it then shows under TestFlight and the version's Build section), attach **6** to
    version 1.0, send the reply below in Resolution Center, paste the App Review notes
    again from the guide (Part 5; the old ones said every public entry is moderated, on
    the server too), and resubmit. You submit; an agent doesn't. If a Missing Compliance
@@ -52,16 +51,17 @@ Last rewritten 2026-12-29. In short:
    the memory note `prod-data-backup`). Before the update make a fresh one plus a
    full dump, and don't start while a reviewer needs `retrodemo`.
 
-**Build 5, uploaded** 2026-12-28 16:36 (`xcodebuild -exportArchive`, `destination`
-`upload`, log said "Upload succeeded."):
-`~/Library/Developer/Xcode/Archives/2026-12-28/App 2026-12-28 1.0 (5).xcarchive`, with
-the signed `export-1.0-5/App.ipa` beside it (Apple Distribution VUHVZ7V5M8, signature
-valid, `get-task-allow` false, Xcode 27.3, iOS 27.3 SDK). Against build 4's package
-only the build number and the web code differ, and the web code is the live site's,
-file for file. A Debug build of the same commit cold-launches on iPhone 17 Pro and iPad
-Air on iOS 27.2 and 27.3, and on the seven 26.5 simulators. Deep links were last tried
-on build 4; nothing native has changed since. Build 5 is now used: **any later upload needs
-`CURRENT_PROJECT_VERSION` 6.** Recipe: guide Part 1.
+**Build 6, signed 2026-12-29, not uploaded:**
+`~/Library/Developer/Xcode/Archives/2026-12-29/App 2026-12-29 1.0 (6).xcarchive`, with
+the signed `export-1.0-6/App.ipa` beside it (Apple Distribution VUHVZ7V5M8, signature
+valid, `get-task-allow` false, Xcode 27.3, iOS 27.3 SDK). To upload, export the same
+archive again with `destination` `upload`. Against build 5's package only the build
+number and the web code differ (the native code is the same, byte for byte, once the
+signature is off), and the web code is the live site's, file for file. A Debug build
+of the same commit opens on iPhone 17 Pro and iPad Air on iOS 27.2 and 27.3, and on
+the seven 26.5 simulators. Deep links were last tried on build 4; nothing native has changed since. Recipe: guide
+Part 1. Once 6 is uploaded, any later upload needs `CURRENT_PROJECT_VERSION` 7.
+Build 5 is in `Archives/2026-12-28/`, uploaded that day.
 Ignore `Archives/2026-12-15/` (builds 3 and 4, both uploaded) and
 `Archives/2026-12-10/` (Capacitor 8.1, GHSA-rvm3-566m-v7fv).
 
@@ -71,11 +71,11 @@ Ignore `Archives/2026-12-15/` (builds 3 and 4, both uploaded) and
 >
 > The app was terminated at launch on iPadOS 27.2 because it had not yet adopted
 > the UIScene lifecycle, which iOS 27 requires of apps built with its SDK. Build
-> 1.0 (5) adopts it. We reproduced the crash with the previous build on iPadOS
-> 27.2 and iOS 27.2, and confirmed that 1.0 (5) launches normally on both,
+> 1.0 (6) adopts it. We reproduced the crash with the previous build on iPadOS
+> 27.2 and iOS 27.2, and confirmed that 1.0 (6) launches normally on both,
 > and on iPadOS and iOS 27.3.
 >
-> Build 1.0 (5) is attached to this submission. It also links the privacy policy, the
+> Build 1.0 (6) is attached to this submission. It also links the privacy policy, the
 > terms and support in Settings. The demo account in the review notes is unchanged.
 >
 > Thank you.
@@ -107,10 +107,11 @@ and limits arrive too soon. Every session:
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
 
-- **2026-12-29, a code review of the six fixes below → findings 194–204** (`d2a5f8a`, not
-  published; app code only). Tried on the mock backend: the public page, a lost save
+- **2026-12-29, a code review of the six fixes below → findings 194–204** (`d2a5f8a`,
+  live; app code only). Tried on the mock backend: the public page, a lost save
   and the drafts in the browser, the top row on the SE simulator.
-  - **Not tried:** VoiceOver, and any of it on the live site.
+  - **Not tried:** VoiceOver, and the signed-in parts on the live site (the public
+    page was opened there).
   - **Look out for:** the feed no longer hides `<tags>` or reads `[a][1]` links, so an
     older entry that used them now shows them as typed.
 
@@ -249,7 +250,7 @@ show. Recapture both when you next sign in to those accounts (guide Part 6).
 
 Web app and backend are live at https://retrowaveblog.com. The iOS app was
 rejected (1.0 (2), launch crash) and the fix is waiting to be resubmitted as
-1.0 (5). `docs/app-store-submission-guide.md` is the source of truth for the
+1.0 (6). `docs/app-store-submission-guide.md` is the source of truth for the
 store side.
 
 - **Signing** (2026-10-22): your Apple ID is in Xcode, team `VUHVZ7V5M8`
@@ -354,7 +355,7 @@ store side.
 
 ## Waiting for you
 
-- Attaching 1.0 (5) and the resubmission — "Next".
+- Uploading 1.0 (6) (your yes), attaching it and the resubmission — "Next".
 - Prod writes (SQL, dashboard switches) — you paste/flip, the agent verifies
   read-only; email template pushes work from here (with your OK).
 - Real-device only: the offline banner, and findings 82 and 153 together. Leave the
@@ -389,25 +390,27 @@ be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
 re-check the installed build. All eleven were updated in place, read back and shut
-down 2026-12-28.
+down 2026-12-29.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `3e4bf82` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `3e4bf82` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `3e4bf82` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `3e4bf82` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `3e4bf82` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `3e4bf82` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `3e4bf82` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `3e4bf82` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `3e4bf82` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `3e4bf82` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `3e4bf82` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `0b89c07` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `0b89c07` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `0b89c07` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `0b89c07` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `0b89c07` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `0b89c07` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `0b89c07` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `0b89c07` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `0b89c07` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `0b89c07` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `0b89c07` (Debug) — = iPad15,3 | `ldonald234` |
 
-The `3e4bf82` build is bundle `index-SSGm9kqx.js`, Debug, CFBundleVersion 5. All
-eleven were launched with it on 2026-12-28. Boot **two at a time**: more swamps the
-Mac, and a busy one leaves the splash up past 10 s and drops typed keys.
+The `0b89c07` build is bundle `index-RPISsk2N.js`, Debug, CFBundleVersion 6. All
+eleven were launched with it on 2026-12-29. Boot **two at a time**: more swamps the
+Mac, and a busy one leaves the splash up past 10 s and drops typed keys. After a long
+row of boots, open the 27.2 pair one at a time: both sat on the splash past 15 s at a
+load of 200, and opened in 11–15 s alone (2026-12-29).
 Pick devices by UDID: names repeat across runtimes (27.2 and 27.3 each have
 their own unused iPhone 17, 17e, Air and iPad A16).
 The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
