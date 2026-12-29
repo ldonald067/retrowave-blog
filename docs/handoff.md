@@ -7,8 +7,8 @@ pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 Last rewritten 2026-12-29. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed.
-  **Send 1.0 (6)**: signed 2026-12-29 from `0b89c07`, **not uploaded yet** (ask
-  first), then attach and resubmit (step 1). 1.0 (5) is uploaded and works, but a
+  **Send 1.0 (6)**: uploaded 2026-12-29 from `0b89c07`, not yet attached or
+  resubmitted (step 1). Don't attach 1.0 (5): it works, but a
   second tap on the status ✕ can log a phone out and Markdown can hide a word from the
   filter. Never attach 1.0 (3); 1.0 (4) lacks the in-app privacy link.
 - **The web and build 6 run the same code:** `index-RPISsk2N.js`, everything up to
@@ -25,7 +25,7 @@ Last rewritten 2026-12-29. In short:
 
 ## Next — in this order
 
-1. **App Store Connect — you do this.** Once 1.0 (6) is uploaded and Apple emails that it has
+1. **App Store Connect — you do this.** Once Apple emails that 1.0 (6) has
    processed (it then shows under TestFlight and the version's Build section), attach **6** to
    version 1.0, send the reply below in Resolution Center, paste the App Review notes
    again from the guide (Part 5; the old ones said every public entry is moderated, on
@@ -51,16 +51,16 @@ Last rewritten 2026-12-29. In short:
    the memory note `prod-data-backup`). Before the update make a fresh one plus a
    full dump, and don't start while a reviewer needs `retrodemo`.
 
-**Build 6, signed 2026-12-29, not uploaded:**
+**Build 6, uploaded** 2026-12-29 15:30 (`xcodebuild -exportArchive`, `destination`
+`upload`, log said "Upload succeeded."):
 `~/Library/Developer/Xcode/Archives/2026-12-29/App 2026-12-29 1.0 (6).xcarchive`, with
 the signed `export-1.0-6/App.ipa` beside it (Apple Distribution VUHVZ7V5M8, signature
-valid, `get-task-allow` false, Xcode 27.3, iOS 27.3 SDK). To upload, export the same
-archive again with `destination` `upload`. Against build 5's package only the build
+valid, `get-task-allow` false, Xcode 27.3, iOS 27.3 SDK). Against build 5's package only the build
 number and the web code differ (the native code is the same, byte for byte, once the
 signature is off), and the web code is the live site's, file for file. A Debug build
 of the same commit opens on iPhone 17 Pro and iPad Air on iOS 27.2 and 27.3, and on
 the seven 26.5 simulators. Deep links were last tried on build 4; nothing native has changed since. Recipe: guide
-Part 1. Once 6 is uploaded, any later upload needs `CURRENT_PROJECT_VERSION` 7.
+Part 1. Build 6 is now used: **any later upload needs `CURRENT_PROJECT_VERSION` 7.**
 Build 5 is in `Archives/2026-12-28/`, uploaded that day.
 Ignore `Archives/2026-12-15/` (builds 3 and 4, both uploaded) and
 `Archives/2026-12-10/` (Capacitor 8.1, GHSA-rvm3-566m-v7fv).
@@ -355,7 +355,7 @@ store side.
 
 ## Waiting for you
 
-- Uploading 1.0 (6) (your yes), attaching it and the resubmission — "Next".
+- Attaching 1.0 (6) and the resubmission — "Next".
 - Prod writes (SQL, dashboard switches) — you paste/flip, the agent verifies
   read-only; email template pushes work from here (with your OK).
 - Real-device only: the offline banner, and findings 82 and 153 together. Leave the
