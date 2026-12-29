@@ -35,8 +35,8 @@ React 19 + TypeScript 5.9 + Vite 7 + Tailwind CSS 4 + Framer Motion + Supabase (
 
 ```
 src/components/    # PostCard, Header, Sidebar, ChapterChips, modals, ui/
-src/hooks/         # useAuth, usePosts, useReactions, useBlocks, useChapters, usePublicProfile, useToast, useFocusTrap, useOnlineStatus, useYouTubeInfo
-src/lib/           # supabase, auth-*, errors, retry, validation, cache, moderation, reporting, themes, capacitor, dynamic-type, motion
+src/hooks/         # useAuth, usePosts, useReactions, useBlocks, useChapters, usePublicProfile, useToast, useFocusTrap, useOnlineStatus, useYouTubeInfo, useMediaQuery
+src/lib/           # supabase, auth-*, errors, retry, validation, cache, moderation, publish-check, entry-markdown, drafts, reporting, themes, capacitor, dynamic-type, motion
 src/types/         # post, profile, database
 supabase/          # migrations/ + functions/ (moderate-content, notify-report)
 ios/               # Capacitor iOS app

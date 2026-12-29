@@ -211,6 +211,7 @@ section they belong to — not at the bottom.
 - **react-old-icons** fetches `.webp` from GitHub at runtime, so decorative icons do not render offline.
 - Main chunk `index-*.js` is ~328 KB raw / ~101 KB gzipped, ~906 KB of JS in total, ~76% on the critical path (2026-09-16). Re-run `npm run build` rather than trusting these. On Capacitor the bytes are local, so cold start is JS parse/eval — see `/ios`.
 - **Post bodies render through `ui/MarkdownContent`, never `react-markdown` directly** — it lazy-loads ~120 KB and prefetches on idle. `PostCard.test.tsx` and `PostModal.test.tsx` mock `react-markdown`, so only `ui/__tests__/MarkdownContent.test.tsx` guards the lazy chunk.
+- [2026-12-29] **What Markdown does to an entry is decided in `lib/entry-markdown.tsx`**, and only `import()` may reach it. Link definitions, HTML and indented code are switched off there, because the sanitizer or the parser made people's words vanish. The word filter reads its output (`entryTextForVisitors`), so a change to what visitors see changes what is checked, with no second copy to update.
 - `looseCount`, `chapterFilteredPosts` and `visiblePosts` are memoized in `App.tsx`.
 
 ## Data, environment and hosting

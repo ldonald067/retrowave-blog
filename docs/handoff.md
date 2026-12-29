@@ -4,19 +4,22 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-28. In short:
+Last rewritten 2026-12-29. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed.
   **Send 1.0 (5)**: uploaded 2026-12-28 from `3e4bf82`, not yet attached or
   resubmitted (step 1). Never attach 1.0 (3); 1.0 (4) lacks the in-app privacy link.
 - **The web and build 5 run the same code:** `index-SSGm9kqx.js`, everything up to
   finding 193.
+- **Findings 194–204 are fixed on this Mac but not published.** Committed, not
+  pushed: a push to main puts the site live, so ask first. Build 5 does not have
+  them; the App Store would need build 6.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
 - **The live database changes were tried with build 4** (2026-12-28, step 3 below).
 - **One follow-up from the earlier audits** — step 4 below.
-- Main is clean and CI is green (555 tests, 68 files); Supabase was
-  `ACTIVE_HEALTHY` on 2026-12-28.
+- `npm run check` passes (580 tests, 68 files); CI has not seen 194–204 yet. Supabase
+  was `ACTIVE_HEALTHY` on 2026-12-28.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
@@ -104,12 +107,18 @@ and limits arrive too soon. Every session:
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
 
+- **2026-12-29, a code review of the six fixes below → findings 194–204** (`d2a5f8a`, not
+  published; app code only). Tried on the mock backend: the public page, a lost save
+  and the drafts in the browser, the top row on the SE simulator.
+  - **Not tried:** VoiceOver, and any of it on the live site.
+  - **Look out for:** the feed no longer hides `<tags>` or reads `[a][1]` links, so an
+    older entry that used them now shows them as typed.
+
 - **2026-12-28, six fixes from a UX review → findings 188–193** (`2764b1f`, `d0873a6`, live; app code only). Tried on a mock backend and signed in on the 27.2
   iPhone 17 Pro, which is where the draft question and status box were seen.
   - **From the same review, not built:** writing prompts and "on this day". Neither
     needs moderation or storage.
-  - The merged top row fits at the largest text size. **Not tried:** the SE itself
-    (its 375pt width was, in the browser).
+  - The merged top row fits at the largest text size, on the SE too.
 
 - **2026-12-28, "ur" and unused code → findings 186 and 187** (`541313f`, live; app
   code only). App text says "ur", never "your": your call, don't raise it again. Tried
@@ -131,8 +140,6 @@ Only what still matters. History: the audit plan (by finding number) and `git lo
   - **Not tried:** a real iPhone, VoiceOver, and the Pro Max with the full keyboard.
   - **Left as is:** on the SE, tapping a low line of a long entry shows the cursor
     at the first key pressed, not on the tap.
-  - **Before the next upload:** the App Store shot `03-composer` may show the old
-    field order.
 
 - **2026-12-27, the `/frontend` audit → findings 163–170** (`73061dd`, live; app
   code only). Contrast at rest passed on every screen seen, in all 8 themes; the one
@@ -233,7 +240,9 @@ can't; that session expired within two days last time. A hover can be read back 
 Store shots: originals (1320 × 2868) in `store-assets/screenshots/`, uploaded
 copies (1206 × 2622) in `store-assets/screenshots/1206x2622/`, both gitignored.
 All six are brand-free; 06 is `rainbowpudding`, whose display name "Yes" is your
-placeholder — a shot reads "Hi, Yes!", so recapture if you rename it.
+placeholder. **Two shots show older screens** (seen 2026-12-28): 03 has the title as
+required and the writing box last, and 06 has the "Hi, Yes!" row that phones no longer
+show. Recapture both when you next sign in to those accounts (guide Part 6).
 `retrodemo`'s password lives only in App Store Connect and your password manager.
 
 ## Where the project is
