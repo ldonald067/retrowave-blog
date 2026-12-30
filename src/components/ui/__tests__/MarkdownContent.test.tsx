@@ -75,6 +75,25 @@ describe('MarkdownContent', () => {
     await waitFor(() => expect(container.querySelector('a')).toBeNull());
   });
 
+  it.each([
+    ['\u201chttps://a.co/x\u201d', 'https://a.co/x'],
+    ['https://a.co/x\u2026', 'https://a.co/x'],
+    ['https://a.co/x\u2014look', 'https://a.co/x'],
+    ['https://a.co/x\u2019s', 'https://a.co/x'],
+    ['https://a.co/x\u{1f495}\u{1f495}omg', 'https://a.co/x'],
+    ['https://a.co/x\u2764\ufe0f', 'https://a.co/x'],
+    ['(see https://a.co/A_(b)).', 'https://a.co/A_(b)'],
+    ['(https://a.co/x)', 'https://a.co/x'],
+    ['https://a.co/p/C_a-/', 'https://a.co/p/C_a-/'],
+    ['https://a.co/p/C_a-', 'https://a.co/p/C_a-'],
+    ['https://a.co/?q=caf\u00e9', 'https://a.co/?q=caf\u00e9'],
+  ])('links only the address in %s', async (text, address) => {
+    const { container } = render(<MarkdownContent>{text}</MarkdownContent>);
+    await waitFor(() => expect(container.querySelector('a')).toBeInTheDocument());
+    expect(container.querySelector('a')!.textContent).toBe(address);
+    expect(container.textContent).toBe(text);
+  });
+
   it('never links an address the feed cut short', async () => {
     const { container, rerender } = render(
       <MarkdownContent cut>{'**ok** look https://www.instagram.com/p/DA'}</MarkdownContent>

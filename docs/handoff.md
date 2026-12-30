@@ -23,7 +23,9 @@ Last rewritten 2026-12-30. In short:
   unchanged. Photos themselves stay out (moderation, storage). A push puts it on the
   web; the iPhone app gets it with build 7. Tried on an iPhone 17 Pro (app) and an SE
   (Safari only: that simulator is signed out). No entry with a link was saved to the
-  live site.
+  live site. A code review then found 8 problems (the worst: closing the form crashed the
+  page in Chrome). All are fixed with tests, but **the fixed version has not been tried
+  in a real browser or on an iPhone yet: do that before publishing.**
 - Published code is clean and CI is green (580 tests, 68 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-28.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.

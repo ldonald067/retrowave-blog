@@ -1,11 +1,23 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import PostModal from '../PostModal';
 import type { Post } from '../../types/post';
 
 // The focus trap, framer-motion and the entry renderer are the real ones: "link a
 // post" moves the focus itself, and Escape goes through the trap.
 vi.mock('../../hooks/useYouTubeInfo', () => ({ useYouTubeInfo: vi.fn(() => null) }));
+
+// As in Chrome. The form's effect once handed this promise to React, which ran it as
+// the clean-up: closing the form took the page down. jsdom has no scrollIntoView.
+beforeAll(() => {
+  Object.defineProperty(Element.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: () => Promise.resolve(),
+  });
+});
+afterAll(() => {
+  delete (Element.prototype as Partial<Element>).scrollIntoView;
+});
 
 const PAGE = 'https://www.instagram.com/p/DAbc123/';
 
@@ -118,5 +130,64 @@ describe('PostModal, link a post', () => {
     expect(box().value).toBe('hi');
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByText(/keep/i)).toBeNull();
+  });
+
+  it('stays on the selected words while something else is fixed', () => {
+    open();
+    write('see my pics ok');
+    box().focus();
+    box().setSelectionRange(4, 11);
+    openForm();
+    paste(PAGE);
+    box().focus();
+    write('oh see my pics ok');
+    box().setSelectionRange(0, 0);
+    act(() => address().focus());
+    add();
+    expect(box().value).toBe(`oh see [my pics](${PAGE}) ok`);
+  });
+
+  it('links words selected after the form was opened, and never deletes them', () => {
+    open();
+    write('see my pics ok');
+    openForm();
+    paste(PAGE);
+    box().focus();
+    box().setSelectionRange(4, 11);
+    act(() => address().focus());
+    expect(words()).toHaveValue('my pics');
+    add();
+    expect(box().value).toBe(`see [my pics](${PAGE}) ok`);
+  });
+
+  it('will not close over a pasted link, but closes after never mind', () => {
+    const { onClose } = open();
+    const cancel = () => fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+    openForm();
+    paste(PAGE);
+    cancel();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('add this link b4 u go');
+    expect(address()).toHaveFocus();
+    expect(address()).toHaveValue(PAGE);
+
+    fireEvent.click(screen.getByRole('button', { name: 'never mind' }));
+    cancel();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a pasted link on Escape in the preview, and shows it', async () => {
+    const { onClose } = open();
+    write('hi');
+    openForm();
+    paste(PAGE);
+    fireEvent.click(screen.getByRole('button', { name: '~ preview ~' }));
+    const edit = await screen.findByRole('button', { name: '~ edit ~' });
+    await waitFor(() => expect(document.getElementById('entry-link-address')).toBeNull());
+
+    fireEvent.keyDown(edit, { key: 'Escape' });
+    await waitFor(() => expect(address()).toHaveValue(PAGE));
+    expect(screen.getByRole('alert')).toHaveTextContent('add this link b4 u go');
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

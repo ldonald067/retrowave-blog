@@ -14,7 +14,7 @@ import {
   Pepicon,
 } from './ui';
 import ConfirmDialog from './ConfirmDialog';
-import EntryLinkForm, { LINK_ADDRESS_ID, type EntryLink } from './EntryLinkForm';
+import EntryLinkForm, { LINK_ADDRESS_ID } from './EntryLinkForm';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useYouTubeInfo } from '../hooks/useYouTubeInfo';
 import type { Chapter } from '../hooks/useChapters';
@@ -23,7 +23,16 @@ import { MOOD_SELECT_OPTIONS, SWIPE_DISMISS_THRESHOLD } from '../lib/constants';
 import { formatDate } from '../utils/formatDate';
 import { quickContentCheck } from '../lib/moderation';
 import { draftKey, LEGACY_DRAFT_KEY } from '../lib/drafts';
-import { insertLink, linkAddress, linkMarkdown, linkSpot } from '../lib/entry-link';
+import {
+  aimLink,
+  followEdit,
+  insertLink,
+  isLinkWaiting,
+  linkAddress,
+  newLink,
+  type EntryLink,
+  type Spot,
+} from '../lib/entry-link';
 import { POST_LIMITS } from '../lib/validation';
 import { chapterChangeRepublishes, entryVisibility } from '../utils/chapterPrivacy';
 
@@ -88,7 +97,7 @@ export default function PostModal({
   // The link being added ("link a post"), or null while its form is closed.
   const [link, setLink] = useState<EntryLink | null>(null);
   // Where the cursor was when the writing box was left; null before it is touched.
-  const cursorRef = useRef<[number, number] | null>(null);
+  const cursorRef = useRef<Spot | null>(null);
   const titleInputId = useId();
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftSaveState, setDraftSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -178,11 +187,21 @@ export default function PostModal({
     }
   }, [draftStorageKey]);
 
+  // A link typed in the form but not added yet would be lost without a word, so
+  // saving and closing both go back to it. "never mind" is the way out.
+  const linkWaiting = isLinkWaiting(link);
+  const backToLink = (error: string) => {
+    setLink((l) => l && { ...l, error });
+    setShowPreview(false);
+    document.getElementById(LINK_ADDRESS_ID)?.focus();
+  };
+
   // Check for unsaved changes before closing. A new entry is stored first, so the
   // question can offer to keep it, and the last half second of typing is in it.
   // Where the device will not store it, the only choice is to discard.
   const handleClose = useCallback(() => {
     if (saving) return;
+    if (linkWaiting) return backToLink('add this link b4 u go, or tap never mind');
     if (isDirty()) {
       setClosePrompt(mode === 'create' && storeDraft() ? 'draft' : 'unsaved');
       return;
@@ -191,36 +210,33 @@ export default function PostModal({
     // may still be waiting, and closing cancels it.
     if (mode === 'create' && !hasDraftData) deleteDraft();
     onClose();
-  }, [saving, isDirty, onClose, mode, storeDraft, hasDraftData, deleteDraft]);
+  }, [saving, linkWaiting, isDirty, onClose, mode, storeDraft, hasDraftData, deleteDraft]);
 
-  const openLink = () => {
+  /** Where the cursor is in the writing box, or was when it was left. */
+  const cursor = (): Spot | null => {
     const box = document.activeElement;
-    // Leaving the box records this too, but only after the words are read here.
-    if (box instanceof HTMLTextAreaElement) {
-      cursorRef.current = [box.selectionStart, box.selectionEnd];
-    }
-    setLink({ address: '', words: content.slice(...linkSpot(content, cursorRef.current)).trim() });
+    return box instanceof HTMLTextAreaElement
+      ? [box.selectionStart, box.selectionEnd]
+      : cursorRef.current;
   };
 
   // Back to the writing, in the same moment as the tap, so a phone keeps its keyboard.
-  const closeLink = (text: string, cursor: [number, number]) => {
+  const closeLink = (text: string, [start, end]: Spot) => {
     flushSync(() => {
       setContent(text);
       setLink(null);
     });
     const box = document.getElementById('post-content') as HTMLTextAreaElement | null;
     box?.focus();
-    box?.setSelectionRange(...cursor);
+    box?.setSelectionRange(start, end);
   };
 
-  const cancelLink = () => closeLink(content, linkSpot(content, cursorRef.current));
+  const cancelLink = () => closeLink(content, cursor() ?? [content.length, content.length]);
 
   const addLink = () => {
     if (!link) return;
-    const address = linkAddress(link.address);
-    const markdown = address && linkMarkdown(link.words, address);
-    const next = markdown && insertLink(content, linkSpot(content, cursorRef.current), markdown);
-    const check = quickContentCheck(`${link.words} ${address ?? ''}`);
+    const next = insertLink(content, link);
+    const check = quickContentCheck(`${link.words} ${linkAddress(link.address) ?? ''}`);
     const error = !next
       ? "that doesn't look like a link. copy it from the post + paste it here"
       : !check.allowed
@@ -237,21 +253,22 @@ export default function PostModal({
     closeLink(next.text, [next.cursor, next.cursor]);
   };
 
-  // Escape leaves the link form first, and the entry after that.
-  useFocusTrap(dialogRef, true, link ? cancelLink : handleClose);
+  // Escape leaves the link form first, and the entry after that. The preview hides
+  // the form, and there Escape would have thrown the link away unseen.
+  useFocusTrap(dialogRef, true, link && !showPreview ? cancelLink : handleClose);
 
   useEffect(() => {
     if (mode === 'view') return;
 
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!isDirty()) return;
+      if (!isDirty() && !linkWaiting) return;
       event.preventDefault();
       event.returnValue = '';
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isDirty, mode]);
+  }, [isDirty, linkWaiting, mode]);
 
   // Restore draft on mount (create mode only)
   useEffect(() => {
@@ -430,13 +447,7 @@ export default function PostModal({
     // Never save while the full entry hasn't loaded — the textarea may hold
     // only the truncated preview, and saving it would clobber the real entry.
     if (fullContentError || loadingFullContent) return;
-    // A pasted link that was never added would be lost without a word.
-    if (link?.address.trim()) {
-      setLink({ ...link, error: 'add this link b4 u save, or tap never mind' });
-      setShowPreview(false);
-      document.getElementById(LINK_ADDRESS_ID)?.focus();
-      return;
-    }
+    if (linkWaiting) return backToLink('add this link b4 u save, or tap never mind');
     if (!content.trim()) {
       setFieldErrors({ content: 'write something first' });
       // Focus scrolls the field into view — on a phone the button sits at the
@@ -1089,13 +1100,17 @@ export default function PostModal({
                             value={content}
                             error={fieldErrors.content}
                             onChange={(e) => {
-                              setContent(e.target.value);
+                              const text = e.target.value;
+                              setContent(text);
+                              setLink((l) => l && followEdit(l, content, text));
                               if (fieldErrors.content) {
                                 setFieldErrors((f) => ({ ...f, content: undefined }));
                               }
                             }}
                             onBlur={(e) => {
-                              cursorRef.current = [e.target.selectionStart, e.target.selectionEnd];
+                              const at: Spot = [e.target.selectionStart, e.target.selectionEnd];
+                              cursorRef.current = at;
+                              setLink((l) => l && aimLink(l, content, at));
                             }}
                             className="h-[200px] sm:h-[250px]"
                             placeholder="dear diary... 2day i..."
@@ -1114,7 +1129,7 @@ export default function PostModal({
                           ) : (
                             <button
                               type="button"
-                              onClick={openLink}
+                              onClick={() => setLink(newLink(content, cursor()))}
                               className="xanga-button-ghost mt-3 px-4 py-2 text-xs title-bold min-h-[44px]"
                             >
                               <span aria-hidden="true">🔗</span> link a post

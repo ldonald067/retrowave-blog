@@ -1,11 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { Input } from './ui';
-
-export interface EntryLink {
-  address: string;
-  words: string;
-  error?: string;
-}
+import type { EntryLink } from '../lib/entry-link';
 
 interface EntryLinkFormProps {
   link: EntryLink;
@@ -26,7 +21,11 @@ export default function EntryLinkForm({ link, onChange, onAdd, onCancel }: Entry
 
   // It opens under the writing box, so its button would start off the screen. At
   // once, not smoothly: iOS scrolls to the focused field too, and stopped it midway.
-  useEffect(() => formRef.current?.scrollIntoView?.({ block: 'nearest' }), []);
+  // The braces matter: Chrome's scrollIntoView returns a promise, and React would run
+  // that as the clean-up, which took the whole page down when the form closed.
+  useEffect(() => {
+    formRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
 
   // These fields sit inside the entry's form, where Enter would save the entry.
   const addOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {

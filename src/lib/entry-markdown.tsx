@@ -107,18 +107,37 @@ function closeCut(tree: Root): void {
   });
 }
 
+// Also stopped by what a phone types around an address: curly quotes, "...", a long
+// dash and emoji. A site writes those in code, so they are never part of a copied one.
+const ADDRESS = /https?:\/\/[^\s<>"\u201c\u201d\u2018\u2019\u2026\u2014\p{So}]+/giu;
+
+/**
+ * Without what only ends the sentence: "https://a.co/x)." is "https://a.co/x", but the
+ * bracket in "https://a.co/x_(y)" was opened in the address, so it stays.
+ */
+function withoutEnding(address: string): string {
+  let extra = address.split(')').length - address.split('(').length;
+  let end = address.length;
+  for (; end > 0; end--) {
+    const last = address[end - 1]!;
+    if (last === ')' ? extra <= 0 : /[\p{L}\p{N}\p{M}\p{Cs}/#&=%+$@_-]/u.test(last)) break;
+    if (last === ')') extra--;
+    if (last === '(') extra++;
+  }
+  return address.slice(0, end);
+}
+
 /** The text with each whole address in it as a link. `next` is what follows the text. */
 function splitAddresses(value: string, next: RootContent | undefined, cut: boolean) {
   const parts: PhrasingContent[] = [];
   let from = 0;
-  for (const { 0: run, index } of value.matchAll(/https?:\/\/[^\s<>"]+/gi)) {
+  for (const { 0: run, index } of value.matchAll(ADDRESS)) {
     const end = index + run.length;
     // The rest of the address may be missing: Markdown took part of it as
     // formatting, or the feed cut the entry here. A wrong link is worse than none.
     if (end === value.length && next && next.type !== 'break') continue;
     if (cut && !next && value.slice(end) === CUT_END) continue;
-    // What ends the sentence is not part of the address.
-    const typed = run.replace(run.includes('(') ? /[.,!?;:'*~\]]+$/ : /[.,!?;:'*~\])]+$/, '');
+    const typed = withoutEnding(run);
     const url = linkAddress(typed);
     if (!url) continue;
     if (index > from) parts.push({ type: 'text', value: value.slice(from, index) });
