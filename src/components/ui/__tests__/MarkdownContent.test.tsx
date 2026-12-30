@@ -49,6 +49,43 @@ describe('MarkdownContent', () => {
     expect(container).not.toHaveTextContent('pics.example');
   });
 
+  it('makes pasted addresses tappable for the writer only', async () => {
+    const text = [
+      'pics: https://www.instagram.com/p/DAb_c-1/, and (https://pin.it/abc).',
+      '**https://a.example/b** `https://code.example` [words](https://c.example/d)',
+      '- https://list.example/1',
+      'glued https://e.example/_f_/g and https://nope',
+    ].join('\n\n');
+    const { container, rerender } = render(<MarkdownContent>{text}</MarkdownContent>);
+    await waitFor(() => expect(container.querySelector('a')).toBeInTheDocument());
+
+    const links = [...container.querySelectorAll('a')];
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['https://www.instagram.com/p/DAb_c-1/', 'https://www.instagram.com/p/DAb_c-1/'],
+      ['https://pin.it/abc', 'https://pin.it/abc'],
+      ['https://a.example/b', 'https://a.example/b'],
+      ['words', 'https://c.example/d'],
+      ['https://list.example/1', 'https://list.example/1'],
+    ]);
+    // In the same tab a link took the journal away, and an open entry with it.
+    for (const a of links) expect(a).toHaveAttribute('target', '_blank');
+    expect(container.textContent).toContain('DAb_c-1/, and (https://pin.it/abc).');
+
+    rerender(<MarkdownContent forVisitors>{text}</MarkdownContent>);
+    await waitFor(() => expect(container.querySelector('a')).toBeNull());
+  });
+
+  it('never links an address the feed cut short', async () => {
+    const { container, rerender } = render(
+      <MarkdownContent cut>{'**ok** look https://www.instagram.com/p/DA'}</MarkdownContent>
+    );
+    await waitFor(() => expect(container.querySelector('strong')).toBeInTheDocument());
+    expect(container.querySelector('a')).toBeNull();
+
+    rerender(<MarkdownContent cut>{'**ok** [my pics](https://www.insta'}</MarkdownContent>);
+    await waitFor(() => expect(container.textContent).toBe('ok my pics ...'));
+  });
+
   it('shows what was typed when it only looks like Markdown', async () => {
     // Each of these used to vanish or change: a link definition, HTML, an indented
     // paragraph, and stars taking turns with tildes.

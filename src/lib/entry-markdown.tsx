@@ -5,8 +5,9 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
-import type { Nodes, Root } from 'mdast';
+import type { Nodes, Parent, PhrasingContent, Root, RootContent } from 'mdast';
 import type { Processor } from 'unified';
+import { linkAddress } from './entry-link';
 
 export interface EntryOptions {
   /** Someone else is reading: no pictures, and links as plain text. */
@@ -45,6 +46,23 @@ const VISITOR_COMPONENTS: Components = {
       </>
     );
   },
+};
+
+/**
+ * The writer's own links open beside the journal, not over it: a tap in the same
+ * tab took the page away, and an entry being written with it. In the iPhone app
+ * they open the site's own app, or Safari, where someone is signed in.
+ */
+const WRITER_COMPONENTS: Components = {
+  a: ({ node: _node, ...props }) => (
+    <a
+      {...props}
+      {...(/^https?:/i.test(props.href ?? '') && {
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      })}
+    />
+  ),
 };
 
 /**
@@ -89,6 +107,37 @@ function closeCut(tree: Root): void {
   });
 }
 
+/** The text with each whole address in it as a link. `next` is what follows the text. */
+function splitAddresses(value: string, next: RootContent | undefined, cut: boolean) {
+  const parts: PhrasingContent[] = [];
+  let from = 0;
+  for (const { 0: run, index } of value.matchAll(/https?:\/\/[^\s<>"]+/gi)) {
+    const end = index + run.length;
+    // The rest of the address may be missing: Markdown took part of it as
+    // formatting, or the feed cut the entry here. A wrong link is worse than none.
+    if (end === value.length && next && next.type !== 'break') continue;
+    if (cut && !next && value.slice(end) === CUT_END) continue;
+    // What ends the sentence is not part of the address.
+    const typed = run.replace(run.includes('(') ? /[.,!?;:'*~\]]+$/ : /[.,!?;:'*~\])]+$/, '');
+    const url = linkAddress(typed);
+    if (!url) continue;
+    if (index > from) parts.push({ type: 'text', value: value.slice(from, index) });
+    parts.push({ type: 'link', url, children: [{ type: 'text', value: typed }] });
+    from = index + typed.length;
+  }
+  if (from < value.length) parts.push({ type: 'text', value: value.slice(from) });
+  return parts;
+}
+
+/** Makes an address pasted as it is tappable. For the writer only: visitors get plain text. */
+function linkAddresses(parent: Parent, cut: boolean): void {
+  parent.children = parent.children.flatMap((child, i, all): RootContent[] => {
+    if (child.type === 'text') return splitAddresses(child.value, all[i + 1], cut);
+    if ('children' in child && child.type !== 'link') linkAddresses(child, cut);
+    return [child];
+  });
+}
+
 /**
  * The spacing as typed, for the page visitors read (`.prose-line-breaks` shows the
  * line breaks): the indent of each line, which Markdown drops, and list items as
@@ -120,6 +169,7 @@ function entryLayout({ forVisitors, cut }: EntryOptions) {
   return (tree: Root, file: { value: unknown }) => {
     if (cut) closeCut(tree);
     if (forVisitors) keepSpacing(tree, String(file.value));
+    else linkAddresses(tree, !!cut);
   };
 }
 
@@ -129,7 +179,7 @@ export function renderEntry(text: string, options: EntryOptions = {}): ReactElem
     children: keepDecorations(options.cut ? `${text.trimEnd()}${CUT_END}` : text),
     remarkPlugins: [entrySyntax, [entryLayout, options]],
     rehypePlugins: [rehypeSanitize],
-    components: options.forVisitors ? VISITOR_COMPONENTS : undefined,
+    components: options.forVisitors ? VISITOR_COMPONENTS : WRITER_COMPONENTS,
   });
 }
 

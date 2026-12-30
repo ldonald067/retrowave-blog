@@ -62,4 +62,26 @@ describe('opening the keyboard', () => {
       expect.objectContaining({ block: 'center' })
     );
   });
+
+  it.each([
+    [200, 'the whole small form when there is room for it'],
+    [500, 'only its field when there is not'],
+  ])('shows, at %ipx tall, %s', (height) => {
+    document.body.innerHTML =
+      '<div style="overflow-y: auto"><div data-reveal-together><input /></div></div>';
+    const [scroller, group, field] = ['body > div', '[data-reveal-together]', 'input'].map(
+      (at) => document.querySelector<HTMLElement>(at)!
+    );
+    Object.defineProperty(scroller!, 'clientHeight', { value: 240 });
+    Object.defineProperty(group!, 'offsetHeight', { value: height });
+    group!.scrollIntoView = vi.fn();
+    field!.scrollIntoView = vi.fn();
+    field!.focus();
+
+    listeners.get('keyboardWillShow')!({ keyboardHeight: 328 });
+    vi.runAllTimers();
+
+    expect(group!.scrollIntoView).toHaveBeenCalledTimes(height < 240 ? 1 : 0);
+    expect(field!.scrollIntoView).toHaveBeenCalledTimes(height < 240 ? 0 : 1);
+  });
 });

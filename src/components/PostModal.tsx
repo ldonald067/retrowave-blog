@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useId, useRef, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import MarkdownContent from './ui/MarkdownContent';
 import {
@@ -13,6 +14,7 @@ import {
   Pepicon,
 } from './ui';
 import ConfirmDialog from './ConfirmDialog';
+import EntryLinkForm, { LINK_ADDRESS_ID, type EntryLink } from './EntryLinkForm';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useYouTubeInfo } from '../hooks/useYouTubeInfo';
 import type { Chapter } from '../hooks/useChapters';
@@ -21,6 +23,7 @@ import { MOOD_SELECT_OPTIONS, SWIPE_DISMISS_THRESHOLD } from '../lib/constants';
 import { formatDate } from '../utils/formatDate';
 import { quickContentCheck } from '../lib/moderation';
 import { draftKey, LEGACY_DRAFT_KEY } from '../lib/drafts';
+import { insertLink, linkAddress, linkMarkdown, linkSpot } from '../lib/entry-link';
 import { POST_LIMITS } from '../lib/validation';
 import { chapterChangeRepublishes, entryVisibility } from '../utils/chapterPrivacy';
 
@@ -82,6 +85,10 @@ export default function PostModal({
   // check never runs, and the save path's validation message never reached
   // the person (it became "couldnt post that").
   const [fieldErrors, setFieldErrors] = useState<{ content?: string }>({});
+  // The link being added ("link a post"), or null while its form is closed.
+  const [link, setLink] = useState<EntryLink | null>(null);
+  // Where the cursor was when the writing box was left; null before it is touched.
+  const cursorRef = useRef<[number, number] | null>(null);
   const titleInputId = useId();
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftSaveState, setDraftSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -185,7 +192,53 @@ export default function PostModal({
     if (mode === 'create' && !hasDraftData) deleteDraft();
     onClose();
   }, [saving, isDirty, onClose, mode, storeDraft, hasDraftData, deleteDraft]);
-  useFocusTrap(dialogRef, true, handleClose);
+
+  const openLink = () => {
+    const box = document.activeElement;
+    // Leaving the box records this too, but only after the words are read here.
+    if (box instanceof HTMLTextAreaElement) {
+      cursorRef.current = [box.selectionStart, box.selectionEnd];
+    }
+    setLink({ address: '', words: content.slice(...linkSpot(content, cursorRef.current)).trim() });
+  };
+
+  // Back to the writing, in the same moment as the tap, so a phone keeps its keyboard.
+  const closeLink = (text: string, cursor: [number, number]) => {
+    flushSync(() => {
+      setContent(text);
+      setLink(null);
+    });
+    const box = document.getElementById('post-content') as HTMLTextAreaElement | null;
+    box?.focus();
+    box?.setSelectionRange(...cursor);
+  };
+
+  const cancelLink = () => closeLink(content, linkSpot(content, cursorRef.current));
+
+  const addLink = () => {
+    if (!link) return;
+    const address = linkAddress(link.address);
+    const markdown = address && linkMarkdown(link.words, address);
+    const next = markdown && insertLink(content, linkSpot(content, cursorRef.current), markdown);
+    const check = quickContentCheck(`${link.words} ${address ?? ''}`);
+    const error = !next
+      ? "that doesn't look like a link. copy it from the post + paste it here"
+      : !check.allowed
+        ? check.reason
+        : next.text.length > POST_LIMITS.content.max
+          ? 'this entry is 2 full 4 a link'
+          : undefined;
+    if (!next || error) {
+      setLink({ ...link, error });
+      document.getElementById(LINK_ADDRESS_ID)?.focus();
+      return;
+    }
+    if (fieldErrors.content) setFieldErrors((f) => ({ ...f, content: undefined }));
+    closeLink(next.text, [next.cursor, next.cursor]);
+  };
+
+  // Escape leaves the link form first, and the entry after that.
+  useFocusTrap(dialogRef, true, link ? cancelLink : handleClose);
 
   useEffect(() => {
     if (mode === 'view') return;
@@ -377,6 +430,13 @@ export default function PostModal({
     // Never save while the full entry hasn't loaded — the textarea may hold
     // only the truncated preview, and saving it would clobber the real entry.
     if (fullContentError || loadingFullContent) return;
+    // A pasted link that was never added would be lost without a word.
+    if (link?.address.trim()) {
+      setLink({ ...link, error: 'add this link b4 u save, or tap never mind' });
+      setShowPreview(false);
+      document.getElementById(LINK_ADDRESS_ID)?.focus();
+      return;
+    }
     if (!content.trim()) {
       setFieldErrors({ content: 'write something first' });
       // Focus scrolls the field into view — on a phone the button sits at the
@@ -1034,13 +1094,32 @@ export default function PostModal({
                                 setFieldErrors((f) => ({ ...f, content: undefined }));
                               }
                             }}
+                            onBlur={(e) => {
+                              cursorRef.current = [e.target.selectionStart, e.target.selectionEnd];
+                            }}
                             className="h-[200px] sm:h-[250px]"
                             placeholder="dear diary... 2day i..."
                             required
                             maxLength={50000}
                             charCount={{ current: content.length, max: 50000 }}
-                            hint="use **bold**, *italic*, or [links](url) 4 formatting"
+                            hint="use **bold** or *italic* 4 formatting"
                           />
+                          {link ? (
+                            <EntryLinkForm
+                              link={link}
+                              onChange={setLink}
+                              onAdd={addLink}
+                              onCancel={cancelLink}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={openLink}
+                              className="xanga-button-ghost mt-3 px-4 py-2 text-xs title-bold min-h-[44px]"
+                            >
+                              <span aria-hidden="true">🔗</span> link a post
+                            </button>
+                          )}
                         </motion.div>
                       )}
                     </AnimatePresence>

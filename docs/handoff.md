@@ -4,7 +4,7 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-29. In short:
+Last rewritten 2026-12-30. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed.
   **Send 1.0 (6)**: uploaded 2026-12-29 from `0b89c07`, not yet attached or
@@ -17,7 +17,14 @@ Last rewritten 2026-12-29. In short:
   left open is under "Last done".
 - **The live database changes were tried with build 4** (2026-12-28, step 3 below).
 - **One follow-up from the earlier audits** — step 4 below.
-- Main is clean and CI is green (580 tests, 68 files); Supabase was
+- **"link a post" is committed on this Mac, not pushed and not live** (2026-12-30): a
+  button under the writing box that links to a photo or post on another site, and
+  pasted addresses are tappable in the writer's own journal. Public pages are
+  unchanged. Photos themselves stay out (moderation, storage). A push puts it on the
+  web; the iPhone app gets it with build 7. Tried on an iPhone 17 Pro (app) and an SE
+  (Safari only: that simulator is signed out). No entry with a link was saved to the
+  live site.
+- Published code is clean and CI is green (580 tests, 68 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-28.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 

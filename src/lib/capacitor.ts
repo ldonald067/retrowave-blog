@@ -114,6 +114,9 @@ function setKeyboardInset(height = 0): void {
  * `--typing-room` caps a textarea to what is left of the form around it. A box
  * taller than that kept its lower lines under the editor's buttons, and iOS does
  * not scroll them out: on an iPhone SE the words being typed were not on screen.
+ *
+ * A small form inside the form (`data-reveal-together`) is shown whole when there
+ * is room, so its own button is not left under the keyboard.
  */
 function revealFocusedField(): void {
   const field = document.activeElement;
@@ -124,7 +127,9 @@ function revealFocusedField(): void {
   if (form) {
     document.documentElement.style.setProperty('--typing-room', `${form.clientHeight - 16}px`);
   }
-  field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const group = field.closest<HTMLElement>('[data-reveal-together]');
+  const fits = group && form && group.offsetHeight <= form.clientHeight;
+  (fits ? group : field).scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
 export function initCapacitor(): void {

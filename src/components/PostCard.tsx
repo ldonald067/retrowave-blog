@@ -9,12 +9,6 @@ import ReactionBar from './ui/ReactionBar';
 import YouTubeCard from './ui/YouTubeCard';
 import type { Post } from '../types/post';
 
-/** Truncate post content for feed preview — pure function, no re-creation per render. */
-function truncateContent(content: string, maxLength = FEED_EXCERPT_MAX): string {
-  if (!content) return '';
-  return content.length > maxLength ? content.substring(0, maxLength) + '...' : content;
-}
-
 interface PostCardProps {
   post: Post;
   onView: (post: Post) => void;
@@ -152,8 +146,11 @@ const PostCard = memo(function PostCard({
         )}
 
         {/* Post content - Markdown rendered with XSS protection */}
-        <MarkdownContent className="prose prose-sm max-w-none mb-4">
-          {truncateContent(post.content)}
+        <MarkdownContent
+          className="prose prose-sm max-w-none mb-4"
+          cut={(post.content ?? '').length > FEED_EXCERPT_MAX}
+        >
+          {(post.content ?? '').slice(0, FEED_EXCERPT_MAX)}
         </MarkdownContent>
 
         {/* Read more link — prefer server truncation flag over length guess */}
