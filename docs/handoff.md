@@ -18,20 +18,10 @@ Last rewritten 2026-12-31. In short:
   left open is under "Last done".
 - **The live database changes were tried with build 4** (2026-12-28, step 3 below).
 - **One follow-up from the earlier audits** — step 4 below.
-- **"link a post" was published to the web 2026-12-31** (`ba6820e`, `dcc8443`): a
-  button under the writing box that links to a photo or post on another site, and pasted addresses are tappable in the writer's own
-  journal. Public pages are unchanged: words, then the address as plain text. Photos
-  themselves stay out (moderation, storage). The iPhone app gets it with build 7. It was
-  tried 2026-12-31 on a mock backend, in Chrome 156 (whose
-  `scrollIntoView` returns the promise behind the old crash) and in a copy of the app on
-  the 27.3 iPhone 17 Pro with the software keyboard: opening and closing the form,
-  linking a selected word, save and cancel stopping on an un-added link, saving, and
-  the feed; the link was tapped on the iPhone and opened Safari. In Chrome only: bold
-  kept, a triple-clicked line, changing an existing link, Escape in the preview, a bad
-  address, the public page. **Not tried:** signed in on the live
-  site, VoiceOver, and the fixed version on an SE.
+- **"link a post" is live on the web** (2026-12-31). The iPhone app gets it with build 7.
+  What was tried and what was not: "Last done".
 - Published code is clean and CI is green (653 tests, 70 files); Supabase was
-  `ACTIVE_HEALTHY` on 2026-12-28.
+  `ACTIVE_HEALTHY` on 2026-12-31.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
 ---
@@ -45,9 +35,14 @@ Last rewritten 2026-12-31. In short:
    the server too), and resubmit. You submit; an agent doesn't. If a Missing Compliance
    prompt appears, the answer is no non-exempt encryption (already
    `ITSAppUsesNonExemptEncryption` NO).
-2. **Before resubmitting, check Supabase is still `ACTIVE_HEALTHY`** — it was
-   on 2026-12-28 (management API); it paused once this month, and the
-   reviewer's `retrodemo` account depends on it.
+2. **Before resubmitting, two checks for the reviewer's `retrodemo` account.**
+   - Supabase is still `ACTIVE_HEALTHY` (an agent can check). It was on 2026-12-31, with
+     auth, database, API and pooler healthy too, but it paused once this month: check
+     again if days have passed.
+   - **You sign in as `retrodemo` once, with the exact email and password in the review
+     notes.** The last sign-in was 2026-10-22, so the password is untested since then,
+     and an agent can't test it. The account itself is fine (read from prod
+     2026-12-31: email confirmed, not banned, 3 entries). Only sign in; change nothing.
 3. **Done 2026-12-28: the writes the December database changes touched.** Tried on
    the live site with build 4's own web code (`index-CK2fTV8H.js`) on 27.2 and 27.3
    iPhone simulators, each step compared with a snapshot of the live rows: a new
@@ -119,6 +114,17 @@ and limits arrive too soon. Every session:
 ## Last done
 
 Only what still matters. History: the audit plan (by finding number) and `git log`.
+
+- **2026-12-31, "link a post"** (`ba6820e`, `dcc8443`, live on the web; app code only). A
+  button under the writing box links to a photo or post on another site, and pasted
+  addresses are tappable in the writer's own journal. Public pages show the words, then
+  the address as plain text. Photos themselves stay out (moderation, storage).
+  - Tried on a mock backend, in Chrome 156 and in a copy of the app on the 27.3 iPhone 17
+    Pro with the software keyboard: opening and closing the form, linking a selected
+    word, save and cancel stopping on an un-added link, saving, the feed. In Chrome only:
+    bold kept, a triple-clicked line, changing a link, Escape in the preview, a bad
+    address, the public page. Tapping the link was tried on the iPhone only.
+  - **Not tried:** signed in on the live site, VoiceOver, and the fixed version on an SE.
 
 - **2026-12-29, a code review of the six fixes below → findings 194–204** (`d2a5f8a`,
   live; app code only). Tried on the mock backend: the public page, a lost save
@@ -368,7 +374,7 @@ store side.
 
 ## Waiting for you
 
-- Attaching 1.0 (6) and the resubmission — "Next".
+- Signing in as `retrodemo` once, then attaching 1.0 (6) and the resubmission — "Next".
 - Prod writes (SQL, dashboard switches) — you paste/flip, the agent verifies
   read-only; email template pushes work from here (with your OK).
 - Real-device only: the offline banner, and findings 82 and 153 together. Leave the
