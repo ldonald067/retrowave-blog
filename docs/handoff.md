@@ -403,27 +403,31 @@ be checked on the newest — 26.5 hides the crash Apple saw. 27.3 also created
 default devices (iPhone 18 Pro, 18 Pro Max, Duo…), unused. Sessions live in
 `UserDefaults` and survive reboots and in-place installs; boot first and
 re-check the installed build. All eleven were updated in place, read back and shut
-down 2026-12-29.
+down 2026-12-31.
 
 | Simulator                  | Runtime | Build                          | Session      |
 | -------------------------- | ------- | ------------------------------ | ------------ |
-| iPhone 17 Pro Max          | 26.5    | `0b89c07` (Debug)              | signed out   |
-| iPhone 17 Pro              | 26.5    | `0b89c07` (Debug)              | `ldonald234` |
-| iPhone 17                  | 26.5    | `0b89c07` (Debug)              | signed out   |
-| iPhone Air                 | 26.5    | `0b89c07` (Debug)              | signed out   |
-| iPhone 17e                 | 26.5    | `0b89c07` (Debug)              | `ldonald234` |
-| iPhone SE (3rd generation) | 26.5    | `0b89c07` (Debug)              | signed out   |
-| iPad (A16)                 | 26.5    | `0b89c07` (Debug)              | signed out   |
-| iPhone 17 Pro (iOS 27.2)   | 27.2    | `0b89c07` (Debug)              | `ldonald234` |
-| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `0b89c07` (Debug) — = iPad15,3 | signed out   |
-| iPhone 17 Pro (iOS 27.3)   | 27.3    | `0b89c07` (Debug)              | signed out   |
-| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `0b89c07` (Debug) — = iPad15,3 | `ldonald234` |
+| iPhone 17 Pro Max          | 26.5    | `dcc8443` (Debug)              | signed out   |
+| iPhone 17 Pro              | 26.5    | `dcc8443` (Debug)              | `ldonald234` |
+| iPhone 17                  | 26.5    | `dcc8443` (Debug)              | signed out   |
+| iPhone Air                 | 26.5    | `dcc8443` (Debug)              | signed out   |
+| iPhone 17e                 | 26.5    | `dcc8443` (Debug)              | `ldonald234` |
+| iPhone SE (3rd generation) | 26.5    | `dcc8443` (Debug)              | signed out   |
+| iPad (A16)                 | 26.5    | `dcc8443` (Debug)              | signed out   |
+| iPhone 17 Pro (iOS 27.2)   | 27.2    | `dcc8443` (Debug)              | `ldonald234` |
+| iPad Air 11 M3 (iOS 27.2)  | 27.2    | `dcc8443` (Debug) — = iPad15,3 | signed out   |
+| iPhone 17 Pro (iOS 27.3)   | 27.3    | `dcc8443` (Debug)              | signed out   |
+| iPad Air 11 M3 (iOS 27.3)  | 27.3    | `dcc8443` (Debug) — = iPad15,3 | `ldonald234` |
 
-The `0b89c07` build is bundle `index-RPISsk2N.js`, Debug, CFBundleVersion 6. All
-eleven were launched with it on 2026-12-29. Boot **two at a time**: more swamps the
-Mac, and a busy one leaves the splash up past 10 s and drops typed keys. After a long
-row of boots, open the 27.2 pair one at a time: both sat on the splash past 15 s at a
-load of 200, and opened in 11–15 s alone (2026-12-29).
+The `dcc8443` build is bundle `index-m8EyPeZy.js`, the live web code: build 6 plus "link
+a post". Debug, and still CFBundleVersion 6, so tell it from the uploaded build by the
+bundle name. All eleven were opened with it on 2026-12-31 and kept their sessions. Boot
+**two at a time** at most and shut each down after: a pair took the load average past 300,
+and a busy Mac leaves the splash up past 10 s and drops typed keys. The 27.x iPhones and
+iPads are the slowest to leave it (up to about 25 s), so open those alone. **Look at the
+picture before calling one opened:** the splash is still, so "two equal screenshots" passed
+on it, and on the 27.x iPads the app is a small window on the wallpaper, which fooled a
+check for a header.
 Pick devices by UDID: names repeat across runtimes (27.2 and 27.3 each have
 their own unused iPhone 17, 17e, Air and iPad A16).
 The 27.3 iPad shows the enlarge/rotate buttons; the 27.2
