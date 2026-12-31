@@ -11,27 +11,26 @@ Last rewritten 2026-12-31. In short:
   resubmitted (step 1). Don't attach 1.0 (5): it works, but a
   second tap on the status ✕ can log a phone out and Markdown can hide a word from the
   filter. Never attach 1.0 (3); 1.0 (4) lacks the in-app privacy link.
-- **The web and build 6 run the same code:** `index-RPISsk2N.js`, everything up to
-  finding 204. Build 5 stops at 193.
+- **The web is one feature ahead of build 6:** it has "link a post"
+  (`index-m8EyPeZy.js`); build 6 is `index-RPISsk2N.js`, everything up to finding 204.
+  Build 5 stops at 193.
 - **The code audit you asked for is done** (findings 144–153, all live). What it
   left open is under "Last done".
 - **The live database changes were tried with build 4** (2026-12-28, step 3 below).
 - **One follow-up from the earlier audits** — step 4 below.
-- **"link a post" is finished and tried, committed on this Mac, not pushed and not
-  live** (waiting for your OK to publish): a button under the writing box that links to
-  a photo or post on another site, and pasted addresses are tappable in the writer's own
+- **"link a post" was published to the web 2026-12-31** (`ba6820e`, `dcc8443`): a
+  button under the writing box that links to a photo or post on another site, and pasted addresses are tappable in the writer's own
   journal. Public pages are unchanged: words, then the address as plain text. Photos
-  themselves stay out (moderation, storage). A push puts it on the web; the iPhone app
-  gets it with build 7. `npm run check` passes (653 tests, 70 files). The version with
-  the 8 review fixes was tried 2026-12-31 on a mock backend, in Chrome 156 (whose
+  themselves stay out (moderation, storage). The iPhone app gets it with build 7. It was
+  tried 2026-12-31 on a mock backend, in Chrome 156 (whose
   `scrollIntoView` returns the promise behind the old crash) and in a copy of the app on
   the 27.3 iPhone 17 Pro with the software keyboard: opening and closing the form,
   linking a selected word, save and cancel stopping on an un-added link, saving, and
   the feed; the link was tapped on the iPhone and opened Safari. In Chrome only: bold
   kept, a triple-clicked line, changing an existing link, Escape in the preview, a bad
-  address, the public page. **Not tried:** the live site, VoiceOver, and the fixed
-  version on an SE.
-- Published code is clean and CI is green (580 tests, 68 files); Supabase was
+  address, the public page. **Not tried:** signed in on the live
+  site, VoiceOver, and the fixed version on an SE.
+- Published code is clean and CI is green (653 tests, 70 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-28.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
 
@@ -71,7 +70,7 @@ Last rewritten 2026-12-31. In short:
 the signed `export-1.0-6/App.ipa` beside it (Apple Distribution VUHVZ7V5M8, signature
 valid, `get-task-allow` false, Xcode 27.3, iOS 27.3 SDK). Against build 5's package only the build
 number and the web code differ (the native code is the same, byte for byte, once the
-signature is off), and the web code is the live site's, file for file. A Debug build
+signature is off), and the web code was the live site's that day, file for file. A Debug build
 of the same commit opens on iPhone 17 Pro and iPad Air on iOS 27.2 and 27.3, and on
 the seven 26.5 simulators. Deep links were last tried on build 4; nothing native has changed since. Recipe: guide
 Part 1. Build 6 is now used: **any later upload needs `CURRENT_PROJECT_VERSION` 7.**
