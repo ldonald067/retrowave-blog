@@ -4,7 +4,7 @@
 pointers only — lessons live in `.claude/docs/gotchas.md`, history in
 `docs/audit/ui-audit-plan.md`. Keep it short: every session reads it.
 
-Last rewritten 2026-12-30. In short:
+Last rewritten 2026-12-31. In short:
 
 - **App Review rejected 1.0 (2)** for a launch crash on iPadOS 27.2. Fixed.
   **Send 1.0 (6)**: uploaded 2026-12-29 from `0b89c07`, not yet attached or
@@ -17,15 +17,20 @@ Last rewritten 2026-12-30. In short:
   left open is under "Last done".
 - **The live database changes were tried with build 4** (2026-12-28, step 3 below).
 - **One follow-up from the earlier audits** — step 4 below.
-- **"link a post" is committed on this Mac, not pushed and not live** (2026-12-30): a
-  button under the writing box that links to a photo or post on another site, and
-  pasted addresses are tappable in the writer's own journal. Public pages are
-  unchanged. Photos themselves stay out (moderation, storage). A push puts it on the
-  web; the iPhone app gets it with build 7. Tried on an iPhone 17 Pro (app) and an SE
-  (Safari only: that simulator is signed out). No entry with a link was saved to the
-  live site. A code review then found 8 problems (the worst: closing the form crashed the
-  page in Chrome). All are fixed with tests, but **the fixed version has not been tried
-  in a real browser or on an iPhone yet: do that before publishing.**
+- **"link a post" is finished and tried, committed on this Mac, not pushed and not
+  live** (waiting for your OK to publish): a button under the writing box that links to
+  a photo or post on another site, and pasted addresses are tappable in the writer's own
+  journal. Public pages are unchanged: words, then the address as plain text. Photos
+  themselves stay out (moderation, storage). A push puts it on the web; the iPhone app
+  gets it with build 7. `npm run check` passes (653 tests, 70 files). The version with
+  the 8 review fixes was tried 2026-12-31 on a mock backend, in Chrome 156 (whose
+  `scrollIntoView` returns the promise behind the old crash) and in a copy of the app on
+  the 27.3 iPhone 17 Pro with the software keyboard: opening and closing the form,
+  linking a selected word, save and cancel stopping on an un-added link, saving, and
+  the feed; the link was tapped on the iPhone and opened Safari. In Chrome only: bold
+  kept, a triple-clicked line, changing an existing link, Escape in the preview, a bad
+  address, the public page. **Not tried:** the live site, VoiceOver, and the fixed
+  version on an SE.
 - Published code is clean and CI is green (580 tests, 68 files); Supabase was
   `ACTIVE_HEALTHY` on 2026-12-28.
 - Mood art is on hold (your call, 2026-09-30) — don't raise it.
